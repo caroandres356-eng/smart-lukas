@@ -96,7 +96,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   "no se puede determinar" si faltan datos; escenarios (atraso de cobro N días, variación de cambio ±X %).
   Reutilizar ideas de `motor/rutas.py` (validación de cobertura por fecha). *Hecho:* tests con casos
   hechos a mano.
-- [ ] **2.2 Cobrador.** `motor/cobrador.py`: registrar cobro esperado, conciliar contra depósitos de
+- [x] **2.2 Cobrador.** `motor/cobrador.py`: registrar cobro esperado, conciliar contra depósitos de
   `belo_list_transactions` (total, parcial, excedente, vencido), redactar recordatorio (texto, no envío
   automático). *Hecho:* tests de conciliación.
 - [ ] **2.3 Metas y reglas.** `motor/metas.py`: analizar gastos por categoría desde transacciones, proponer
