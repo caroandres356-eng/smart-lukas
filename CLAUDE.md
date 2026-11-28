@@ -19,7 +19,8 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 - **Todo queda en local: nadie hace push** (ni el agente ni el script). La persona sube los cambios cuando quiera.
 - No reescribas el historial ni borres ramas.
 - Puedes tocar TODAS las carpetas del repo (incluidas `banco/`, `ui/`, `aprobaciones/` de otras personas).
-  Integra `origin/visualizacion` con `git merge origin/visualizacion` (tarea 5.1) y resuelve conflictos tú.
+  Para traer trabajo de otra rama usa SIEMPRE `git merge --squash origin/<rama>` y un commit propio: un merge
+  normal arrastra commits ajenos que pueden traer atribución a IA (ya pasó con `visualizacion`).
 
 ## Seguridad (no negociable)
 

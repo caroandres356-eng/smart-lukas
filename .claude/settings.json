@@ -33,7 +33,6 @@
       "Bash(git fetch:*)",
       "Bash(git branch:*)",
       "Bash(git rev-parse:*)",
-      "Bash(git merge origin/visualizacion:*)",
       "Bash(git merge --abort:*)",
       "Bash(git merge --continue:*)",
       "Bash(git checkout origin/visualizacion -- :*)",
@@ -51,7 +50,8 @@
       "Bash(echo:*)",
       "Bash(cd:*)",
       "Bash(touch:*)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(git merge --squash:*)"
     ],
     "deny": [
       "Bash(git push:*)",
@@ -188,7 +188,8 @@
       "Bash(rtk proxy cat .env:*)",
       "Bash(rtk cat ./.env:*)",
       "Bash(rtk bypass cat ./.env:*)",
-      "Bash(rtk proxy cat ./.env:*)"
+      "Bash(rtk proxy cat ./.env:*)",
+      "Bash(git merge origin/:*)"
     ]
   }
 }
