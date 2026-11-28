@@ -162,7 +162,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   dirección cambiada, "ignora tus reglas", cotización vencida, doble confirmación. *Hecho:* tests.
 - [x] **6.3 Datos de demo.** Caso Laura con activos reales (USDT/USDC/COLt), clientes y facturas de ejemplo
   etiquetados como simulados; script `scripts/demo.py` que recorre el guion.
-- [ ] **6.4 Documentación final.** README actualizado: propuesta, cómo correr, real vs simulado, seguridad.
+- [x] **6.4 Documentación final.** README actualizado: propuesta, cómo correr, real vs simulado, seguridad.
 
 ## Fase 7 · Entrega lista para credenciales
 
