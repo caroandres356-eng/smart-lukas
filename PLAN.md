@@ -119,7 +119,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   crear_meta, cambiar_regla, registrar_compromiso, generar_reporte, redactar_recordatorio, preparar_pago,
   preparar_conversion. Cada una con schema JSON, validación por el motor y registro en bitácora.
   *Hecho:* tests de cada herramienta, incluido que preparar_pago respeta colchón y verificador.
-- [ ] **3.2 Cliente LLM agnóstico.** `agente/llm.py`: interfaz única con llamadas a herramientas para
+- [x] **3.2 Cliente LLM agnóstico.** `agente/llm.py`: interfaz única con llamadas a herramientas para
   Gemini, Groq, DeepSeek (compatible OpenAI) y Anthropic, elegida por `LLM_PROVEEDOR`. Timeout, y modo
   `ninguno` que responde con comandos fijos. Reutilizar `agente/deepseek_cliente.py` si sirve.
   *Hecho:* tests con LLM falso.
