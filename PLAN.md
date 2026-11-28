@@ -62,7 +62,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   `PUBLIC_BASE_URL`, `LLM_PROVEEDOR` (gemini|groq|deepseek|anthropic|ninguno), `LLM_API_KEY`, `LLM_MODELO`,
   `BELO_MCP_URL=https://b2b.belo.app/mcp`, `BELO_OAUTH_CLIENT_ID`, `DATABASE_URL` (por defecto sqlite),
   `CIFRADO_LLAVE`. *Hecho:* instala limpio y pytest pasa.
-- [ ] **0.2 Almacén.** `almacen/` con SQLAlchemy y `DATABASE_URL` (SQLite por defecto). Tablas: usuarios
+- [x] **0.2 Almacén.** `almacen/` con SQLAlchemy y `DATABASE_URL` (SQLite por defecto). Tablas: usuarios
   (chat_id de Telegram ↔ usuario), tokens_belo (cifrados con `CIFRADO_LLAVE`), politicas (versionadas),
   cobros_esperados, compromisos, metas, bitacora, avisos_enviados. *Hecho:* repositorio con CRUD y tests.
 - [ ] **0.3 Activos reales en el dominio.** Agregar (solo agregar) en `core/modelos.py` soporte para activos
