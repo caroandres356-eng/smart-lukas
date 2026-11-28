@@ -33,3 +33,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 6.4 README final: propuesta, cómo correr, real vs simulado, seguridad y mapa del repo.
 - 7.1 Arranque: scripts/arrancar.py (validación de .env sin imprimir valores, servidor + bot), docs/como-conectar.md, tests/test_arrancar.py.
 - 7.2 Verificación final: scripts/probar_sin_credenciales.py (OK/FALLA por paso), docs/PR_RESUMEN.md, tests/test_verificacion_final.py.
+2026-11-28 · Entrega · 29/29 tareas, 406 tests en verde, prueba sin credenciales OK (4/4); listo para llenar .env y conectar.
