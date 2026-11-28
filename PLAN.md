@@ -86,7 +86,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   imitar las 18 tools con el mismo formato: contactos, redes con comisiones distintas, bóvedas, depósitos
   entrantes de clientes, flujo preview → confirm → `awaiting_approval` → aprobado. *Hecho:* tests del flujo
   completo y de idempotencia.
-- [ ] **1.4 Fábrica.** `banco/fabrica.py` entrega el adaptador nuevo según `BANCO_MODO` y un reloj real
+- [x] **1.4 Fábrica.** `banco/fabrica.py` entrega el adaptador nuevo según `BANCO_MODO` y un reloj real
   en modos `api`/`mcp`. *Hecho:* tests de la fábrica.
 
 ## Fase 2 · Motor de valor (determinista)

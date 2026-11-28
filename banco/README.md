@@ -4,7 +4,7 @@ Adaptadores de `BancoPort`, `MercadoPort` y `Reloj`. El resto del código los ob
 
 | Archivo | Qué hace |
 |---|---|
-| `fabrica.py` | Elige adaptador según `BANCO_MODO` (`fakes`, `simulado`, ...). |
+| `fabrica.py` | Elige adaptador según `BANCO_MODO`; `obtener_banco_belo()` entrega `BeloMcpBanco` (sobre `BeloSimulado` en simulado, MCP real en `mcp`); reloj real (`RelojReal`) en `api`/`mcp`. Tests: `test_fabrica.py`. |
 | `simulado.py` | Banco simulado (`fuente="simulado"`). |
 | `belo_mcp.py` | `BeloMcpBanco` sobre `mcp_cliente`: 11 tools de lectura + preview y confirm de escritura (apagada salvo `BELO_ESCRITURA_HABILITADA=true`). Tests: `test_belo_mcp.py`. |
 | `belo_simulado.py` | `BeloSimulado`: imita las 18 tools `belo_*` (contactos, redes con comisiones distintas, bóvedas, depósitos de clientes, preview → confirm → `awaiting_approval` → `aprobar()`), idempotente. Se pasa como `cliente=` a `BeloMcpBanco`. Tests: `test_belo_simulado.py`. |

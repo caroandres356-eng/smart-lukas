@@ -39,6 +39,11 @@ def obtener_reloj() -> Reloj:
 
         return RelojFalso()
 
+    if modo in ("api", "mcp"):
+        from banco.reloj import RelojReal
+
+        return RelojReal()
+
     from banco.reloj import RelojSimulado
 
     return RelojSimulado(_FECHA_INICIO_SIMULADO)
@@ -88,3 +93,29 @@ def obtener_banco(reloj: Reloj | None = None) -> BancoPort:
     if banco.esta_configurado():
         return banco
     raise _pendiente("mcp", "obtener_banco")
+
+
+def obtener_banco_belo(reloj: Reloj | None = None):
+    """Adaptador `BeloMcpBanco` (las 18 tools de Belo) según BANCO_MODO.
+
+    - `simulado`/`fakes`: BeloMcpBanco sobre `BeloSimulado` en memoria (escritura habilitada, sin red).
+    - `mcp`: BeloMcpBanco real (URL de `BELO_MCP_URL`; escritura según `BELO_ESCRITURA_HABILITADA`).
+    - `api`: no aplica (no hay API REST para este adaptador).
+    """
+    modo = modo_actual()
+    from banco.belo_mcp import BeloMcpBanco
+
+    if modo in ("fakes", "simulado"):
+        from banco.belo_simulado import BeloSimulado
+
+        reloj = reloj or obtener_reloj()
+        sim = BeloSimulado(ahora=reloj.ahora)
+        return BeloMcpBanco(caller=sim.llamar, escritura=True)
+
+    if modo == "mcp":
+        banco = BeloMcpBanco()
+        if banco.esta_configurado():
+            return banco
+        raise _pendiente("mcp", "obtener_banco_belo")
+
+    raise _pendiente("api", "obtener_banco_belo (usa BANCO_MODO=mcp)")

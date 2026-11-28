@@ -22,7 +22,7 @@ flowchart TD
 |---|---|---|---|
 | `core/` | Contrato: modelos y puertos | `modelos.py`, `puertos.py` | todas |
 | `almacen/` | Persistencia SQLAlchemy: usuarios, tokens cifrados, políticas, cobros, metas | `repositorio.py`, `cifrado.py` | bot, agente, servidor |
-| `banco/` | Adaptadores de banco, mercado y reloj | `fabrica.py`, `simulado.py`, `belo_mcp.py`, `mcp_cliente.py` | motor, ui |
+| `banco/` | Adaptadores de banco, mercado y reloj | `fabrica.py` (`obtener_banco_belo`), `simulado.py`, `belo_mcp.py`, `mcp_cliente.py` | motor, ui |
 | `motor/` | Política, rutas, decisor, explicador | `decisor.py`, `rutas.py` | ui, aprobaciones |
 | `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
 | `agente/` | Cliente LLM (solo texto) | `deepseek_cliente.py` | motor |

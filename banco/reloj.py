@@ -40,3 +40,13 @@ class RelojSimulado:
     def avanzar_segundos(self, s: float) -> None:
         """Avanza el reloj la cantidad de segundos indicada."""
         self._ahora += timedelta(seconds=s)
+
+
+class RelojReal:
+    """Reloj del sistema (UTC). Se usa en los modos `api` y `mcp`."""
+
+    def hoy(self) -> date:
+        return self.ahora().date()
+
+    def ahora(self) -> datetime:
+        return datetime.now(timezone.utc)
