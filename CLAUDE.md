@@ -16,7 +16,7 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 - Commits pequeños, uno por tarea, con `pytest` pasando.
 - **NUNCA agregues líneas `Co-Authored-By` ni menciones a Claude/Anthropic en commits o PRs.** Un hook
   `commit-msg` rechaza esos commits; si te rechaza, corrige el mensaje (nunca `--no-verify`).
-- El agente NO hace push: lo hace `scripts/loop_agente.sh` al final de cada iteración. Nunca `--force`.
+- **Todo queda en local: nadie hace push** (ni el agente ni el script). La persona sube los cambios cuando quiera.
 - No reescribas el historial ni borres ramas.
 - Puedes tocar TODAS las carpetas del repo (incluidas `banco/`, `ui/`, `aprobaciones/` de otras personas).
   Integra `origin/visualizacion` con `git merge origin/visualizacion` (tarea 5.1) y resuelve conflictos tú.
@@ -53,7 +53,7 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 
 ## Loop autónomo (cómo trabajar en cada iteración)
 
-Lo lanza `bash scripts/loop_agente.sh`: cada iteración es una sesión NUEVA que hace UNA sola tarea y termina.
+Lo lanza `bash scripts/loop_agente.sh` (guía completa en `docs/loop-agente.md`): cada iteración es una sesión NUEVA que hace UNA sola tarea y termina.
 Nadie va a contestar preguntas ni aprobar nada: decide tú con sensatez y deja la decisión escrita en PROGRESO.md.
 
 1. `git status` limpio y en `feat/copiloto`. Si hay basura sin commit, `git stash -u` y sigue.
@@ -74,6 +74,14 @@ Nadie va a contestar preguntas ni aprobar nada: decide tú con sensatez y deja l
 - Prohibido: subagentes, búsquedas web, programar despertadores/cron, lanzar `claude`, instalar herramientas
   globales. Solo `pip install` dentro del `.venv` si un import falla.
 - Una tarea por sesión. Al hacer el commit, para: no "aproveches" para seguir con la siguiente.
+- Si ves un aviso de límite de uso o de presupuesto, no reintentes: guarda lo que sirva, commit si los
+  tests pasan, y termina.
+
+### Sin credenciales
+
+Nunca habrá token de Telegram, llave de LLM ni OAuth de Belo durante el loop. Todo debe funcionar y probarse
+con `.env` vacío: `BANCO_MODO=simulado`, `LLM_PROVEEDOR=ninguno` (o LLM falso en tests) y objetos falsos de
+Telegram. Cuando la persona ponga sus credenciales, debe bastar con llenar `.env` y arrancar.
 
 ## Entorno local
 

@@ -173,6 +173,7 @@ un aviso con el responsable en vez de romperse.
 - Se integra a `main` en **dos momentos**: a mitad del día y al final, siempre con `pytest` pasando.
 - A medida que implementas, **quita el `skip`** de tus tests.
 - **Nunca** subir el `.env`.
+- Agente autónomo en `feat/copiloto`: ver [`docs/loop-agente.md`](docs/loop-agente.md) (cómo lanzarlo, frenos de gasto y permisos).
 
 ## 10. Tareas por persona
 
