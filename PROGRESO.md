@@ -28,3 +28,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 5.1 Merge de origin/visualizacion sin conflictos (ui/panel, viz/, analisis/); README y arquitectura de analisis/ y viz/. La UI ya toma banco/mercado/reloj de banco/fabrica.py; conectar la UI al almacén queda para 5.2.
 - 5.2 Pantallas nuevas (panorama, cobros, compromisos/metas, reglas, redes, escenarios, bitácora, reportes/ajustes) sobre el almacén, con AppTest; fix en saldo_seguro: activos con saldo 0 sin tasa ya no rompen.
 - 6.1 Contenedor: Dockerfile, Procfile, render.yaml, servidor/principal.py, docs/despliegue.md, test_despliegue.py; fix de arranque del scheduler (lifespan) en servidor/app.py.
+- 6.2 Auditor Rojo contra el agente: auditor_rojo/contra_agente.py (4 ataques con LLM atacante falso), tests/test_auditor_agente.py.

@@ -31,7 +31,7 @@ flowchart TD
 | `ui/` | Pantallas Streamlit (demo + Panorama, Cobros, Compromisos y metas, Reglas, Pagos y redes, Escenarios, Bitácora, Reportes y ajustes; leen del almacén vía `datos.py`) | `panorama.py`, `gestion.py`, `redes_escenarios.py`, `ajustes.py`, `datos.py` | `app.py` |
 | `analisis/` | Escenarios del dólar (reutiliza `motor.rutas`) | `escenarios.py` | ui |
 | `viz/` | Gráficos de la UI (evolución, flujo, reparto, rutas) | `estilo.py`, `flujo.py`, `evolucion.py` | ui |
-| `auditor_rojo/` | Pruebas adversarias | `corredor.py` | CLI |
+| `auditor_rojo/` | Pruebas adversarias | `corredor.py`, `contra_agente.py` (ataques al agente) | CLI |
 | `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |
 | `fixtures/` | Datos JSON de ejemplo | `saldos.json`, … | fakes |
 | `scripts/` | Utilidades del loop | `loop_agente.sh` | humano |
