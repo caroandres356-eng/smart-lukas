@@ -1,37 +1,45 @@
-"""Pantalla 1: Llega el pago."""
+"""Pantalla: Llega el pago. Qué llegó, con qué tasas y qué se aparta antes de decidir."""
+
+from html import escape
 
 import streamlit as st
 
 from fakes import fakes
+from ui import componentes as c
 from ui import estado
+from viz.flujo import opciones_flujo
 
 
 def render() -> None:
-    st.title("💵 Llega el pago")
     s = st.session_state
     banco = s["banco"]
-    estado.etiqueta_fuente(estado.fuente_actual())
+    c.encabezado("Llega el pago", "Antes de convertir nada, el agente aparta lo que no se toca.",
+                 simulado=estado.fuente_actual() == "simulado")
 
     ingresos = [m for m in banco.movimientos() if m.tipo == "ingreso"]
     ingreso = ingresos[-1] if ingresos else fakes.cargar_ingreso_ejemplo()
-    st.success(f"Llegó un pago de **{estado.fmt_usd(ingreso.monto, ingreso.moneda)}** el {ingreso.fecha:%d/%m/%Y}: {ingreso.descripcion}")
-
-    st.subheader("Saldos")
-    cols = st.columns(3)
-    for col, saldo in zip(cols, banco.saldos()):
-        valor = estado.fmt_cop(saldo.monto) if saldo.moneda == "COP" else estado.fmt_usd(saldo.monto, saldo.moneda)
-        col.metric(saldo.moneda, valor)
-
     cot = banco.cotizacion("USD", "COP")
     rend = banco.rendimiento("USDT")
-    c1, c2 = st.columns(2)
-    c1.metric("TRM hoy (USD→COP)", estado.fmt_cop(cot.tasa), help=f"Spread de Belo: {cot.spread * 100:.0f} %")
-    c2.metric("Rendimiento USDT", f"{rend.tasa_anual * 100:.0f} % anual")
+    c.cifra_principal("Llegó un pago", c.dolares(ingreso.monto, ingreso.moneda),
+                      f"{c.fecha_corta(ingreso.fecha)} · {escape(ingreso.descripcion)}")
+
+    saldos = "".join(
+        f"<div class='sl-kpi'><div class='k'>Saldo en {s.moneda}</div>"
+        f"<div class='v'>{c.pesos(s.monto) if s.moneda == 'COP' else c.fmt_usd(s.monto)}"
+        f"{'' if s.moneda == 'COP' else f' <small>{s.moneda}</small>'}</div></div>"
+        for s in banco.saldos()
+    )
+    c._html(
+        "<div class='sl-kpis'>" + saldos +
+        f"<div class='sl-kpi'><div class='k'>Mercado hoy</div><div class='v'>{c.pesos(cot.tasa)}</div>"
+        f"<div class='d'>TRM · spread de Belo {cot.spread * 100:.0f} % · USDT rinde {rend.tasa_anual * 100:.0f} % anual</div></div>"
+        "</div>"
+    )
 
     pol = estado.politica()
-    st.subheader("Qué se separa antes de decidir")
-    st.write(
-        f"- Impuestos: **{pol.impuestos_pct} %** del ingreso se guarda en USDT\n"
-        f"- Colchón: **{estado.fmt_usd(pol.colchon_usd)}** que nunca se convierte"
-    )
-    estado.pendiente_diseno()
+    prop = estado.propuesta()
+    with st.container(border=True, key="card_pago_flujo"):
+        c._html("<div class='sl-ct'><h2>Así se reparte tu pago</h2>"
+                f"<p>El {pol.impuestos_pct} % se guarda en USDT para impuestos y {c.dolares(pol.colchon_usd)} quedan de colchón. "
+                "Del disponible, la ruta elegida convierte hoy lo justo para tus gastos.</p></div>")
+        c.echarts(opciones_flujo(prop, pol), alto=340, clave="pago_flujo")

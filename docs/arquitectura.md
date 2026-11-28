@@ -29,6 +29,8 @@ flowchart TD
 | `canales/` | Canales de entrada: bot de Telegram (comandos, texto libre → agente, botones, reportes) | `telegram_bot.py` | arranque local, servidor |
 | `servidor/` | FastAPI: webhook de Telegram, OAuth de Belo, avisos y conciliación diarios (APScheduler), ejecutor de operaciones aprobadas | `app.py`, `tareas.py`, `ejecutor.py` | despliegue |
 | `ui/` | Pantallas Streamlit | `pago.py`, `rutas.py`, … | `app.py` |
+| `analisis/` | Escenarios del dólar (reutiliza `motor.rutas`) | `escenarios.py` | ui |
+| `viz/` | Gráficos de la UI (evolución, flujo, reparto, rutas) | `estilo.py`, `flujo.py`, `evolucion.py` | ui |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py` | CLI |
 | `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |
 | `fixtures/` | Datos JSON de ejemplo | `saldos.json`, … | fakes |

@@ -25,3 +25,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 4.1 FastAPI: `servidor/app.py` (salud, webhook, OAuth con state de un solo uso, APScheduler) y `tareas.py` (avisos, conciliación), `repo.listar_usuarios`, `test_servidor.py`.
 
 - 4.2 Ejecutor (`servidor/ejecutor.py`): preview→confirm→estado con reintentos, bandera de escritura, idempotente y con bitácora; probado con BeloSimulado (incl. timeout).
+- 5.1 Merge de origin/visualizacion sin conflictos (ui/panel, viz/, analisis/); README y arquitectura de analisis/ y viz/. La UI ya toma banco/mercado/reloj de banco/fabrica.py; conectar la UI al almacén queda para 5.2.
