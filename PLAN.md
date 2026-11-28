@@ -141,7 +141,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 - [x] **4.1 FastAPI.** `servidor/app.py`: `/salud`, `/telegram/webhook`, `/oauth/belo/inicio` y
   `/oauth/belo/callback` (vincula chat_id ↔ tokens), tarea programada diaria de avisos y de conciliación
   de cobros (APScheduler). *Hecho:* tests con TestClient.
-- [ ] **4.2 Ejecutor.** `servidor/ejecutor.py`: toma operaciones aprobadas, preview → confirm →
+- [x] **4.2 Ejecutor.** `servidor/ejecutor.py`: toma operaciones aprobadas, preview → confirm →
   espera `awaiting_approval` → consulta estado con reintentos seguros → bitácora. Respeta
   `BELO_ESCRITURA_HABILITADA`. *Hecho:* tests con el simulado, incluido timeout.
 

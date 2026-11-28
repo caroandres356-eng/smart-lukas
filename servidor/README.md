@@ -7,8 +7,9 @@ Servidor FastAPI: recibe el webhook de Telegram, hace el OAuth de Belo y corre l
 | `__init__.py` | Paquete. |
 | `app.py` | `crear_app(repo, procesar_update=, url_autorizacion=, intercambiar_codigo=, enviar=, crear_herramientas=, secreto_webhook=, programar=)`. Rutas: `GET /salud`, `POST /telegram/webhook` (secreto opcional), `GET /oauth/belo/inicio?chat_id=` (state de un solo uso, 10 min), `GET /oauth/belo/callback` (guarda el token cifrado y avisa por Telegram). Con `programar=True` usa APScheduler: conciliación y avisos diarios. |
 | `tareas.py` | `conciliar_cobros(repo, crear_herramientas)` (marca cobrados los pagados) y `enviar_avisos(repo, crear_herramientas, enviar, avisos_activos)` (cobros vencidos/parciales, sin repetir). |
+| `ejecutor.py` | `Ejecutor(banco, repo, usuario_id=, intentos=, espera_s=, dormir=).ejecutar(op, destino=None)`: preview → confirm → consulta estado con reintentos → bitácora. Respeta `BELO_ESCRITURA_HABILITADA`; idempotente por `operacion.id`; tras timeout solo consulta estado. Si la persona aún no aprueba en Belo devuelve `ok=False` (pendiente), sin mover dinero. |
 
 - **Uso:** `app = crear_app(repo, procesar_update=..., programar=True)`; `uvicorn` lo sirve.
 - **Depende de:** `almacen/`, `fastapi`, `apscheduler`. **La usa:** arranque de despliegue.
-- **Tests:** `tests/test_servidor.py` (TestClient, sin red).
+- **Tests:** `tests/test_servidor.py`, `tests/test_ejecutor.py` (TestClient, sin red).
 - **Estado:** probado con fakes. Pendiente (humano): client ID OAuth de Belo y `PUBLIC_BASE_URL`; `url_autorizacion` e `intercambiar_codigo` se inyectan desde `banco/mcp_cliente.py` cuando haya credenciales.
