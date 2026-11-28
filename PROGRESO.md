@@ -12,3 +12,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 2026-11-28 · 1.4 Fábrica · RelojReal en api/mcp y obtener_banco_belo() (BeloMcpBanco sobre BeloSimulado o MCP real), test_fabrica.py
 2026-11-28 · 2.1 Saldo seguro · motor/saldo_seguro.py (libre/comprometido por fecha, cobros estimados, escenarios, indeterminable sin tasa), test_saldo_seguro.py
 2.2 Cobrador: registro, conciliación (total/parcial/excedente/vencido) y recordatorio en texto, con tests
+2026-11-28 · 2.3 Metas y reglas · motor/metas.py (gastos por categoría, evaluar_meta libre/recortes/imposible, cambiar_regla validada y versionada), test_metas.py

@@ -99,7 +99,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 - [x] **2.2 Cobrador.** `motor/cobrador.py`: registrar cobro esperado, conciliar contra depósitos de
   `belo_list_transactions` (total, parcial, excedente, vencido), redactar recordatorio (texto, no envío
   automático). *Hecho:* tests de conciliación.
-- [ ] **2.3 Metas y reglas.** `motor/metas.py`: analizar gastos por categoría desde transacciones, proponer
+- [x] **2.3 Metas y reglas.** `motor/metas.py`: analizar gastos por categoría desde transacciones, proponer
   de dónde sale una meta, validar que no rompa compromisos ni colchón; `cambiar_regla` con validación vía
   `Politica` y versionado en el almacén. *Hecho:* tests (meta posible, imposible, regla inválida).
 - [ ] **2.4 Redes y verificación.** `motor/redes.py`: elegir la red más barata dentro de límites;
