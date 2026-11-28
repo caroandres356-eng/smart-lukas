@@ -105,7 +105,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 - [x] **2.4 Redes y verificación.** `motor/redes.py`: elegir la red más barata dentro de límites;
   calcular comisión pagada de más en el historial. `motor/verificador.py`: destinatario conocido / nuevo /
   dirección cambiada → APTO / SOSPECHOSO / BLOQUEADO con motivo. *Hecho:* tests incluyendo dirección cambiada.
-- [ ] **2.5 Reportes.** `motor/reportes.py`: Excel (openpyxl: hojas Resumen, Ingresos por cliente, Gastos,
+- [x] **2.5 Reportes.** `motor/reportes.py`: Excel (openpyxl: hojas Resumen, Ingresos por cliente, Gastos,
   Comisiones, Metas) y Word (python-docx: resumen narrativo con la plantilla del explicador).
   *Hecho:* tests que abren los archivos generados y verifican contenido.
 - [ ] **2.6 Avisos.** `motor/avisos.py`: reglas que generan avisos con datos (cobro vencido, compromiso

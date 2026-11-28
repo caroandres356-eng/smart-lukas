@@ -14,3 +14,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 2.2 Cobrador: registro, conciliación (total/parcial/excedente/vencido) y recordatorio en texto, con tests
 2026-11-28 · 2.3 Metas y reglas · motor/metas.py (gastos por categoría, evaluar_meta libre/recortes/imposible, cambiar_regla validada y versionada), test_metas.py
 - 2.4 Redes y verificación: `motor/redes.py` y `motor/verificador.py` con tests (dirección cambiada → BLOQUEADO).
+2026-11-28 · 2.5 Reportes · motor/reportes.py (Excel 5 hojas y Word narrativo desde DatosReporte), test_reportes.py

@@ -13,6 +13,7 @@ Reglas y cuentas deterministas.
 | `metas.py` | `gastos_por_categoria()`, `evaluar_meta()` (sale del saldo libre o de recortes; imposible con motivo), `cambiar_regla()` validada con `Politica` y versionada en el almacén. |
 | `redes.py` | `elegir_red()` (más barata dentro de límite y redes permitidas), `comision_pagada_de_mas()` sobre el historial. |
 | `verificador.py` | `verificar_destinatario()`: APTO / SOSPECHOSO / BLOQUEADO (nuevo, dirección cambiada, lista negra) con motivo. |
+| `reportes.py` | `generar_excel()` (hojas Resumen, Ingresos por cliente, Gastos, Comisiones, Metas) y `generar_word()` (resumen narrativo) desde `DatosReporte`. |
 | `backtest.py` | Qué ruta habría ganado cada mes. |
 
-- **Depende de:** `core`. **La usan:** `ui/`, `aprobaciones/`. **Tests:** `tests/test_motor.py`, `tests/test_saldo_seguro.py`, `tests/test_cobrador.py`, `tests/test_metas.py`, `tests/test_redes_verificador.py`. **Estado:** real.
+- **Depende de:** `core`. **La usan:** `ui/`, `aprobaciones/`. **Tests:** `tests/test_motor.py`, `tests/test_saldo_seguro.py`, `tests/test_cobrador.py`, `tests/test_metas.py`, `tests/test_redes_verificador.py`, `tests/test_reportes.py`. **Estado:** real.
