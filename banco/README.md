@@ -7,6 +7,7 @@ Adaptadores de `BancoPort`, `MercadoPort` y `Reloj`. El resto del código los ob
 | `fabrica.py` | Elige adaptador según `BANCO_MODO` (`fakes`, `simulado`, ...). |
 | `simulado.py` | Banco simulado (`fuente="simulado"`). |
 | `belo_mcp.py` | Adaptador del MCP de Belo (caller inyectable). |
+| `mcp_cliente.py` | Cliente MCP (SDK `mcp`, Streamable HTTP) con OAuth 2.1 PKCE, cliente público, scopes de lectura; tokens cifrados vía `almacen/`. `ClienteMcp.llamar_tool[_sync]`, `crear_autenticacion`, `AlmacenTokensMcp`. |
 | `belo_api.py` | Adaptador REST de Belo (`httpx`). |
 | `mercado.py` | TRM real vía Socrata con caché y fallbacks. |
 | `reloj.py` | Reloj simulado para la demo. |
@@ -14,5 +15,5 @@ Adaptadores de `BancoPort`, `MercadoPort` y `Reloj`. El resto del código los ob
 | `mandatos.py` | Mandatos firmados estilo AP2. |
 | `datos/` | Caché de TRM. |
 
-- **Tests:** `test_banco_simulado`, `test_belo_adaptadores`, `test_contrato_banco`, `test_esqueletos_conectores`, `test_mandatos`, `test_mercado_socrata`, `test_reloj_registro`.
+- **Tests:** `test_banco_simulado`, `test_belo_adaptadores`, `test_contrato_banco`, `test_esqueletos_conectores`, `test_mandatos`, `test_mcp_cliente`, `test_mercado_socrata`, `test_reloj_registro`.
 - **Estado:** simulado real; Belo MCP/API pendientes de credenciales.

@@ -6,3 +6,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 2026-11-28 · 0.1 Dependencias y entorno · .env.example con variables del copiloto (requirements ya estaba)
 2026-11-28 · 0.2 Almacén · almacen/ con 8 tablas, CRUD, tokens cifrados (Fernet) y políticas versionadas
 2026-11-28 · 0.3 Activos reales · tipo Activo validado + 7 modelos nuevos en core/modelos.py, docs/cambios-contrato.md
+2026-11-28 · 1.1 Cliente MCP con OAuth · banco/mcp_cliente.py (PKCE, cliente público, tokens cifrados) probado con servidor MCP falso

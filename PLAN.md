@@ -72,7 +72,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 1 · Conector MCP de Belo
 
-- [ ] **1.1 Cliente MCP con OAuth.** `banco/mcp_cliente.py` con el SDK oficial `mcp` (Streamable HTTP),
+- [x] **1.1 Cliente MCP con OAuth.** `banco/mcp_cliente.py` con el SDK oficial `mcp` (Streamable HTTP),
   OAuth 2.1 con PKCE S256, cliente público, refresh token, scopes de lectura por defecto
   (`account:read transactions:read contacts:read deposits:read transfers:read vaults:read`).
   Almacenamiento de tokens vía `almacen/` (cifrado). *Hecho:* tests con un servidor MCP falso en memoria;

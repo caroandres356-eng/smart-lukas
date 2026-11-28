@@ -15,3 +15,4 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
   Colombia, flujo de aprobación y vencimiento de cotizaciones.
 - [ ] **Cuentas de despliegue:** Railway o Render (back y bot) y Streamlit Community Cloud (web).
 - [x] **Coordinar con el equipo:** autorizado tocar todas las carpetas e integrar `origin/visualizacion`.
+- [ ] **Probar el OAuth real de 1.1** (banco/mcp_cliente.py): client ID/registro dinámico de Belo, redirect URI y login. Lo hace una persona.
