@@ -25,7 +25,7 @@ flowchart TD
 | `banco/` | Adaptadores de banco, mercado y reloj | `fabrica.py` (`obtener_banco_belo`), `simulado.py`, `belo_mcp.py`, `mcp_cliente.py` | motor, ui |
 | `motor/` | Política, rutas, decisor, explicador | `decisor.py`, `rutas.py`, `saldo_seguro.py`, `cobrador.py`, `metas.py`, `redes.py`, `verificador.py`, `reportes.py`, `avisos.py` | ui, aprobaciones |
 | `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
-| `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero) y cliente LLM | `herramientas.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
+| `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero) y cliente LLM | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
 | `ui/` | Pantallas Streamlit | `pago.py`, `rutas.py`, … | `app.py` |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py` | CLI |
 | `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |
@@ -35,7 +35,7 @@ flowchart TD
 
 ## Flujo de un mensaje de Telegram hasta Belo (objetivo)
 
-Telegram → bot → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → bandeja (aprobación de la persona) → adaptador de banco → Belo MCP. Hoy el bot y el agente no existen aún; solo el motor, la bandeja y la UI.
+Telegram → bot → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → bandeja (aprobación de la persona) → adaptador de banco → Belo MCP. Hoy el agente (`agente/agente.py`) existe pero el bot aún no; solo el motor, la bandeja y la UI.
 
 ## Real vs simulado
 

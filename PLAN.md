@@ -123,7 +123,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   Gemini, Groq, DeepSeek (compatible OpenAI) y Anthropic, elegida por `LLM_PROVEEDOR`. Timeout, y modo
   `ninguno` que responde con comandos fijos. Reutilizar `agente/deepseek_cliente.py` si sirve.
   *Hecho:* tests con LLM falso.
-- [ ] **3.3 Bucle del agente.** `agente/agente.py`: recibe mensaje + usuario, arma contexto, deja que el
+- [x] **3.3 Bucle del agente.** `agente/agente.py`: recibe mensaje + usuario, arma contexto, deja que el
   LLM elija herramientas propias, ejecuta, responde. Verifica que todo número de la respuesta salga de
   resultados de herramientas (como `motor/explicador.py`). *Hecho:* tests, incluido un intento de
   "ignora tus reglas" que no cambia nada.
