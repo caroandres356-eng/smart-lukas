@@ -20,7 +20,7 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
-Moneda = Literal["USD", "COP", "USDT"]
+Moneda = Literal["USD", "COP", "USDT", "USDC", "COLt"]  # USDC y COLt agregados (tarea 1.3)
 Fuente = Literal["simulado", "belo"]
 
 _PATRON_ACTIVO = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,11}$")

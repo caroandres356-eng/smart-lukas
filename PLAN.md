@@ -82,7 +82,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   implementadas pero protegidas por una bandera `BELO_ESCRITURA_HABILITADA=false` por defecto.
   Conservar compatibilidad con `BancoPort`. *Hecho:* tests con respuestas grabadas sintéticas basadas en
   los schemas; los tests viejos del adaptador se actualizan a los nombres reales.
-- [ ] **1.3 Simulado alineado.** Extender `banco/simulado.py` (o un `banco/belo_simulado.py` nuevo) para
+- [x] **1.3 Simulado alineado.** Extender `banco/simulado.py` (o un `banco/belo_simulado.py` nuevo) para
   imitar las 18 tools con el mismo formato: contactos, redes con comisiones distintas, bóvedas, depósitos
   entrantes de clientes, flujo preview → confirm → `awaiting_approval` → aprobado. *Hecho:* tests del flujo
   completo y de idempotencia.

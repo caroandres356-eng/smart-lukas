@@ -8,3 +8,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 2026-11-28 · 0.3 Activos reales · tipo Activo validado + 7 modelos nuevos en core/modelos.py, docs/cambios-contrato.md
 2026-11-28 · 1.1 Cliente MCP con OAuth · banco/mcp_cliente.py (PKCE, cliente público, tokens cifrados) probado con servidor MCP falso
 2026-11-28 · 1.2 BeloMcpBanco real · banco/belo_mcp.py sobre mcp_cliente con tools belo_* (escritura tras bandera), test_belo_mcp.py
+2026-11-28 · 1.3 Simulado alineado · banco/belo_simulado.py (18 tools, preview→confirm→aprobar, idempotente), test_belo_simulado.py; Moneda admite USDC/COLt
