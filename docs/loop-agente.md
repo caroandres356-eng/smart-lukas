@@ -27,7 +27,40 @@ touch DETENER                               # para el loop antes de la siguiente
 | `CLAUDE.md` | Reglas del proyecto y del loop que el agente lee en cada sesión. |
 | `PLAN.md` | Lista de tareas. `[ ]` pendiente, `[x]` hecha, `[!]` bloqueada. |
 | `PROGRESO.md` / `PENDIENTES.md` | Bitácora de lo hecho y de lo que necesita a una persona. |
-| `logs/loop/` | Salida de cada iteración (`iter_NN.json`, `iter_NN.err`, `pytest_NN.txt`) y `resumen.txt`. No va a git. |
+| `logs/loop/` | Salida de cada iteración (`iter_NN.jsonl`, `iter_NN.err`, `pytest_NN.txt`) y `resumen.txt`. No va a git. |
+| `scripts/ver_agente.py` | Muestra en vivo y en simple lo que hace el agente. |
+| `scripts/estado_loop.sh` | Foto rápida: tareas hechas/pendientes/bloqueadas, commits, gasto. |
+| `docs/arquitectura.md` + `<carpeta>/README.md` | Documentación que el agente mantiene al día en cada tarea. |
+
+## Cómo ver lo que va haciendo
+
+| Quiero ver… | Dónde |
+|---|---|
+| **En vivo**, paso a paso (archivos que edita, comandos, lo que piensa) | Otra terminal: `python scripts/ver_agente.py` |
+| Avance general, siguiente tarea, bloqueos, gasto | `bash scripts/estado_loop.sh` |
+| Qué hizo cada iteración, costo y por qué paró | `logs/loop/resumen.txt` |
+| Qué quedó hecho, en una línea por tarea | `PROGRESO.md` |
+| Qué necesita a una persona | `PENDIENTES.md` y las tareas `[!]` de `PLAN.md` |
+| Cómo está construido el proyecto | `docs/arquitectura.md` y el `README.md` de cada carpeta |
+| El código exacto de cada tarea | `git log --oneline` y `git show <commit>` |
+| Cuánto límite del plan llevas | `/usage` en Claude Code |
+
+`ver_agente.py` solo lee los logs locales: no consume tokens. Ctrl+C lo cierra sin detener el loop.
+
+## Documentación que mantiene el agente
+
+En cada tarea, en el mismo commit, el agente actualiza `docs/arquitectura.md` (mapa global, capas, diagrama,
+flujo de datos, real vs simulado) y el `README.md` de cada carpeta que toca (archivos, funciones públicas,
+ejemplo de uso, dependencias, tests, estado). `tests/test_documentacion.py` falla si alguna carpeta queda sin
+README o fuera del mapa, y como el loop se detiene cuando un test falla, la documentación no se puede saltar.
+
+## Recomendaciones antes de dejarlo solo
+
+- **Que el PC no se suspenda:** Configuración → Sistema → Energía → "Suspender" en *Nunca* mientras corre
+  (enchufado). Si se suspende, la iteración en curso se corta por tiempo y el loop sigue al despertar.
+- Lánzalo en una terminal de Git Bash propia y no la cierres; usa otra para mirar.
+- Cierra las sesiones interactivas de Claude que no uses: también gastan límite.
+- Primera vez: `MAX_ITER=3` y revisa antes de soltarlo del todo.
 
 ## Variables del script
 

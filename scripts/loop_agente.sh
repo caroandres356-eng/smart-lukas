@@ -15,6 +15,7 @@
 #     o si un commit trae atribución a IA.
 #
 # Uso (Git Bash, desde la raíz):  bash scripts/loop_agente.sh
+# Ver en vivo (otra terminal): python scripts/ver_agente.py · Estado: bash scripts/estado_loop.sh
 # Variables: MAX_ITER=30 PRESUPUESTO_USD=3 PRESUPUESTO_TOTAL_USD=20 TIMEOUT_MIN=40 MODELO=sonnet
 set -u
 cd "$(dirname "$0")/.."
@@ -73,26 +74,18 @@ for i in $(seq 1 "$MAX_ITER"); do
     --model "$MODELO" \
     --permission-mode acceptEdits \
     --max-budget-usd "$PRESUPUESTO_USD" \
-    --output-format json \
-    > "$LOGS/iter_$n.json" 2> "$LOGS/iter_$n.err"
+    --output-format stream-json --verbose \
+    > "$LOGS/iter_$n.jsonl" 2> "$LOGS/iter_$n.err"
   salida=$?
 
-  # Costo estimado de esta iteración (si no se puede leer, se asume el peor caso).
-  costo=$(python - "$LOGS/iter_$n.json" "$PRESUPUESTO_USD" <<'EOF'
-import json, sys
-try:
-    d = json.load(open(sys.argv[1], encoding="utf-8"))
-    print(float(d.get("total_cost_usd")))
-except Exception:
-    print(float(sys.argv[2]))
-EOF
-)
+  # Costo estimado y si terminó con error, leídos del evento final "result" (peor caso si falta).
+  read -r costo es_error < <(python scripts/_leer_resultado.py "$LOGS/iter_$n.jsonl" "$PRESUPUESTO_USD")
   gastado=$(python -c "print(round(float('$gastado')+float('$costo'),4))")
   log "    salida=$salida · costo≈\$$costo · acumulado≈\$$gastado"
 
   # Solo se considera límite si la sesión terminó con error (evita falsos positivos por texto del agente).
-  if { [ "$salida" -ne 0 ] || grep -qE '"is_error": *true' "$LOGS/iter_$n.json"; } && \
-     grep -qiE "$LIMITE_RE" "$LOGS/iter_$n.json" "$LOGS/iter_$n.err" 2>/dev/null; then
+  if { [ "$salida" -ne 0 ] || [ "$es_error" = "si" ]; } && \
+     { tail -n 3 "$LOGS/iter_$n.jsonl"; cat "$LOGS/iter_$n.err"; } 2>/dev/null | grep -qiE "$LIMITE_RE"; then
     log "Claude avisa que llegaste al límite de tu plan. Me detengo (no reintento). Revisa /usage."
     [ -n "$(git status --porcelain)" ] && git stash push -u -m "loop iter $i cortada por límite" >/dev/null
     break

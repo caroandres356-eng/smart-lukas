@@ -50,6 +50,12 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 0 · Base
 
+- [ ] **0.0 Documentación base.** Crear `docs/arquitectura.md` (capas, diagrama Mermaid, tabla de carpetas,
+  flujo de datos, real vs simulado) y un `README.md` en cada carpeta de código existente (`agente/`,
+  `aprobaciones/`, `auditor_rojo/`, `banco/`, `core/`, `fakes/`, `fixtures/`, `motor/`, `scripts/`, `tests/`,
+  `ui/`) describiendo lo que hay HOY, según la regla de documentación de `CLAUDE.md`. Crear
+  `tests/test_documentacion.py`: toda carpeta de primer nivel con archivos `.py` (o `fixtures/`) debe tener
+  `README.md` no vacío y aparecer en `docs/arquitectura.md`. *Hecho:* el test pasa.
 - [ ] **0.1 Dependencias y entorno.** (requirements.txt e instalación YA hechos; falta solo `.env.example`.) Paquetes: `mcp`, `fastapi`, `uvicorn`,
   `python-telegram-bot>=21`, `openpyxl`, `python-docx`, `apscheduler`, `sqlalchemy>=2`, `cryptography`,
   `hypothesis` (ya está). Actualizar `.env.example` con: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MODO` (polling|webhook),

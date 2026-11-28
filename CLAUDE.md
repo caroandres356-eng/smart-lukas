@@ -60,7 +60,7 @@ Nadie va a contestar preguntas ni aprobar nada: decide tú con sensatez y deja l
 2. Toma la **primera tarea `- [ ]`** de `PLAN.md` (ignora las `[x]` y las `[!]` bloqueadas).
 3. Implementa lo mínimo que cumpla su criterio de "hecho", con tests sin red.
 4. Corre el test del módulo y, antes del commit, la suite completa. Todo debe pasar.
-5. Marca `[x]` en `PLAN.md`, una línea en `PROGRESO.md` y UN commit. **Luego termina la sesión.**
+5. Actualiza la documentación (ver abajo), marca `[x]` en `PLAN.md`, una línea en `PROGRESO.md` y UN commit. **Luego termina la sesión.**
 6. Si la tarea necesita algo humano (credenciales, OAuth real, cuenta de despliegue): implementa todo lo
    posible con fakes, deja la parte humana en `PENDIENTES.md`, marca `[x]` si el criterio se cumple con fakes;
    si no se puede avanzar nada, marca `[!]`, explica en `PENDIENTES.md`, commit y termina.
@@ -76,6 +76,21 @@ Nadie va a contestar preguntas ni aprobar nada: decide tú con sensatez y deja l
 - Una tarea por sesión. Al hacer el commit, para: no "aproveches" para seguir con la siguiente.
 - Si ves un aviso de límite de uso o de presupuesto, no reintentes: guarda lo que sirva, commit si los
   tests pasan, y termina.
+
+### Documentación (obligatoria en cada tarea)
+
+La persona revisa el proyecto leyendo la documentación, así que cada tarea la deja al día **en el mismo commit**:
+
+- **`docs/arquitectura.md`**: mapa global. Capas (core → banco → motor → agente/canales/servidor → ui),
+  diagrama en Mermaid, tabla *carpeta → responsabilidad → módulos clave → quién la usa*, flujo de un mensaje
+  de Telegram hasta Belo, y qué es real vs simulado. Actualiza solo las filas/secciones que tu tarea cambia.
+- **`<carpeta>/README.md`** en cada carpeta de código: para qué sirve, cada archivo y qué hace, clases y
+  funciones públicas, ejemplo corto de uso, de qué depende y quién la usa, tests que la cubren, y estado
+  (real / simulado / pendiente de credenciales). Si creas una carpeta, crea su README.
+- Docstring corto al inicio de cada módulo nuevo.
+- `tests/test_documentacion.py` (tarea 0.0) falla si una carpeta de código no tiene README o no aparece en
+  `docs/arquitectura.md`: no lo saltes ni lo debilites.
+- Sé breve y concreto: tablas y viñetas, nada de relleno. Edita la sección afectada, no reescribas todo.
 
 ### Sin credenciales
 
