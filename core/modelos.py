@@ -15,12 +15,26 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Literal, Optional
+import re
+from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 Moneda = Literal["USD", "COP", "USDT"]
 Fuente = Literal["simulado", "belo"]
+
+_PATRON_ACTIVO = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,11}$")
+
+
+def _validar_activo(valor: str) -> str:
+    valor = valor.strip()
+    if not _PATRON_ACTIVO.match(valor):
+        raise ValueError(f"Activo inválido: {valor!r} (ej. USDC, USDT, COLt)")
+    return valor
+
+
+# Activo real de Belo como texto validado (USDC, USDT, COLt, ...). Respeta mayúsculas.
+Activo = Annotated[str, AfterValidator(_validar_activo)]
 
 
 def nuevo_id() -> str:
@@ -177,3 +191,91 @@ class Politica(_Base):
     vence_en_segundos: int = Field(ge=0)
     max_interrupciones_dia: int = Field(ge=0)
     reglas_aprendidas: list[CambioPolitica] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- copiloto (0.3)
+
+
+class CobroEsperado(_Base):
+    """Plata que se espera recibir. NUNCA cuenta como disponible (es estimado)."""
+
+    id: str = Field(default_factory=nuevo_id)
+    cliente: str
+    monto: Decimal = Field(gt=0)
+    activo: Activo = "USDC"
+    fecha_esperada: date
+    estado: Literal["esperado", "recibido", "cancelado"] = "esperado"
+    origen: Literal["observado", "confirmado", "estimado"] = "estimado"
+
+
+class Compromiso(_Base):
+    """Pago futuro conocido (arriendo, impuestos, suscripción)."""
+
+    id: str = Field(default_factory=nuevo_id)
+    nombre: str
+    monto: Decimal = Field(gt=0)
+    activo: Activo = "COLt"
+    fecha: date
+    recurrente: bool = False
+    origen: Literal["observado", "confirmado", "estimado"] = "confirmado"
+
+
+class Meta(_Base):
+    """Meta de ahorro definida por la persona (lo proyectado no es ahorro)."""
+
+    id: str = Field(default_factory=nuevo_id)
+    nombre: str
+    objetivo: Decimal = Field(gt=0)
+    activo: Activo = "USDC"
+    apartado: Decimal = Field(default=Decimal("0"), ge=0)
+    fecha_limite: Optional[date] = None
+
+
+class ContactoBelo(_Base):
+    """Contacto guardado en Belo (destinatario verificable)."""
+
+    id: str
+    nombre: str
+    redes: list[str] = Field(default_factory=list)
+    verificado: bool = False
+    fuente: Fuente = "belo"
+
+
+class RedTransferencia(_Base):
+    """Red por la que se puede enviar un activo."""
+
+    nombre: str
+    activo: Activo
+    comision: Decimal = Field(default=Decimal("0"), ge=0)
+    fuente: Fuente = "belo"
+
+
+class CotizacionBelo(_Base):
+    """Cotización de swap de Belo con id y vencimiento (no se usa vencida)."""
+
+    id: str
+    activo_origen: Activo
+    activo_destino: Activo
+    monto_origen: Decimal = Field(gt=0)
+    monto_destino: Decimal = Field(gt=0)
+    vence_en: datetime
+    fuente: Fuente = "belo"
+
+    @field_validator("vence_en")
+    @classmethod
+    def _vence_utc(cls, v: datetime) -> datetime:
+        return _a_utc(v)
+
+    def vencida(self, ahora: Optional[datetime] = None) -> bool:
+        return _a_utc(ahora or datetime.now(timezone.utc)) >= self.vence_en
+
+
+class EstadoTransaccion(_Base):
+    """Estado de una transacción en Belo (se consulta antes de reintentar)."""
+
+    id: str
+    estado: Literal["pendiente", "completada", "fallida", "cancelada", "desconocido"]
+    activo: Optional[Activo] = None
+    monto: Optional[Decimal] = None
+    detalle: str = ""
+    fuente: Fuente = "belo"

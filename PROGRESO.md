@@ -5,3 +5,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 2026-11-28 · 0.0 Documentación base · docs/arquitectura.md, README en 11 carpetas y tests/test_documentacion.py
 2026-11-28 · 0.1 Dependencias y entorno · .env.example con variables del copiloto (requirements ya estaba)
 2026-11-28 · 0.2 Almacén · almacen/ con 8 tablas, CRUD, tokens cifrados (Fernet) y políticas versionadas
+2026-11-28 · 0.3 Activos reales · tipo Activo validado + 7 modelos nuevos en core/modelos.py, docs/cambios-contrato.md

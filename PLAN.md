@@ -65,7 +65,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 - [x] **0.2 Almacén.** `almacen/` con SQLAlchemy y `DATABASE_URL` (SQLite por defecto). Tablas: usuarios
   (chat_id de Telegram ↔ usuario), tokens_belo (cifrados con `CIFRADO_LLAVE`), politicas (versionadas),
   cobros_esperados, compromisos, metas, bitacora, avisos_enviados. *Hecho:* repositorio con CRUD y tests.
-- [ ] **0.3 Activos reales en el dominio.** Agregar (solo agregar) en `core/modelos.py` soporte para activos
+- [x] **0.3 Activos reales en el dominio.** Agregar (solo agregar) en `core/modelos.py` soporte para activos
   como texto validado (`USDC`, `USDT`, `COLt`, ...) sin romper `Moneda` existente; modelos nuevos
   `CobroEsperado`, `Compromiso`, `Meta`, `ContactoBelo`, `RedTransferencia`, `Cotizacion Belo` (con id y
   vencimiento), `EstadoTransaccion`. Documentar en `docs/cambios-contrato.md`. *Hecho:* tests de modelos.
