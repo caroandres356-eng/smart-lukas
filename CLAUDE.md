@@ -14,9 +14,12 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 
 - Trabaja SOLO en la rama `feat/copiloto`. Nunca hagas checkout, merge ni push a `main` o `develop`.
 - Commits pequeños, uno por tarea, con `pytest` pasando.
-- **NUNCA agregues líneas `Co-Authored-By` ni menciones a Claude/Anthropic en commits o PRs.**
-- Push solo a `origin feat/copiloto`. Nunca `--force`.
+- **NUNCA agregues líneas `Co-Authored-By` ni menciones a Claude/Anthropic en commits o PRs.** Un hook
+  `commit-msg` rechaza esos commits; si te rechaza, corrige el mensaje (nunca `--no-verify`).
+- El agente NO hace push: lo hace `scripts/loop_agente.sh` al final de cada iteración. Nunca `--force`.
 - No reescribas el historial ni borres ramas.
+- Puedes tocar TODAS las carpetas del repo (incluidas `banco/`, `ui/`, `aprobaciones/` de otras personas).
+  Integra `origin/visualizacion` con `git merge origin/visualizacion` (tarea 5.1) y resuelve conflictos tú.
 
 ## Seguridad (no negociable)
 
@@ -48,18 +51,29 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 - Código y mensajes al usuario en español, tono cercano y simple.
 - Mantén `requirements.txt` actualizado con versiones mínimas.
 
-## Cómo trabajar en cada iteración del loop
+## Loop autónomo (cómo trabajar en cada iteración)
 
-1. `git status` limpio y en `feat/copiloto`. Si no, arréglalo antes de seguir.
-2. Abre `PLAN.md` y toma la **primera tarea sin marcar** cuyas dependencias estén hechas.
-3. Implementa lo mínimo que cumpla su criterio de "hecho", con tests.
-4. Corre `python -m pytest -q`. Todo debe pasar (los skips existentes de otras personas pueden quedar).
-5. Marca la tarea `[x]` en `PLAN.md`, agrega una línea en `PROGRESO.md` (fecha, tarea, qué quedó) y commit.
-6. Cada 3 tareas completadas, `git push origin feat/copiloto`.
-7. Si una tarea necesita algo humano (credenciales, OAuth, cuenta de despliegue, decisión de producto),
-   anótala en `PENDIENTES.md` con qué se necesita y por qué, y pasa a la siguiente tarea desbloqueada.
-8. Cuando no queden tareas desbloqueadas: push, y abre (o actualiza) un PR de `feat/copiloto` hacia
-   `develop` con el resumen de lo hecho y de `PENDIENTES.md`. Luego detén el loop.
+Lo lanza `bash scripts/loop_agente.sh`: cada iteración es una sesión NUEVA que hace UNA sola tarea y termina.
+Nadie va a contestar preguntas ni aprobar nada: decide tú con sensatez y deja la decisión escrita en PROGRESO.md.
+
+1. `git status` limpio y en `feat/copiloto`. Si hay basura sin commit, `git stash -u` y sigue.
+2. Toma la **primera tarea `- [ ]`** de `PLAN.md` (ignora las `[x]` y las `[!]` bloqueadas).
+3. Implementa lo mínimo que cumpla su criterio de "hecho", con tests sin red.
+4. Corre el test del módulo y, antes del commit, la suite completa. Todo debe pasar.
+5. Marca `[x]` en `PLAN.md`, una línea en `PROGRESO.md` y UN commit. **Luego termina la sesión.**
+6. Si la tarea necesita algo humano (credenciales, OAuth real, cuenta de despliegue): implementa todo lo
+   posible con fakes, deja la parte humana en `PENDIENTES.md`, marca `[x]` si el criterio se cumple con fakes;
+   si no se puede avanzar nada, marca `[!]`, explica en `PENDIENTES.md`, commit y termina.
+
+### Frenos contra consumo infinito (obligatorios)
+
+- Máximo **3 intentos** para hacer pasar un test que falla. Al tercero: `git restore`/`git stash` lo de esa
+  tarea, márcala `[!]` con el motivo en `PENDIENTES.md`, commit y termina.
+- Nunca repitas el mismo comando fallido más de 2 veces sin cambiar algo.
+- No leas archivos que no necesitas; usa Grep + Read con `offset`/`limit`. No releas lo que acabas de editar.
+- Prohibido: subagentes, búsquedas web, programar despertadores/cron, lanzar `claude`, instalar herramientas
+  globales. Solo `pip install` dentro del `.venv` si un import falla.
+- Una tarea por sesión. Al hacer el commit, para: no "aproveches" para seguir con la siguiente.
 
 ## Entorno local
 

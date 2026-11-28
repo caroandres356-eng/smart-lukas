@@ -128,7 +128,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   opcional, solo si hay proveedor de transcripción (dejar en PENDIENTES si no). *Hecho:* tests de handlers
   con objetos falsos de Telegram.
 - [ ] **3.5 Bandeja.** Implementar `aprobaciones/bandeja.py` según su docstring y quitar los skips de
-  `tests/test_bandeja.py` (coordinar: era tarea de Persona 3; anotar en PROGRESO). *Hecho:* tests pasan.
+  `tests/test_bandeja.py` (autorizado tocarla aunque era de Persona 3; anotar en PROGRESO). *Hecho:* tests pasan.
 
 ## Fase 4 · Servidor
 
@@ -141,8 +141,8 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 5 · Web (panorama)
 
-- [ ] **5.1 Datos compartidos.** La UI lee del mismo almacén y de la fábrica; integrar o reutilizar lo útil
-  de `origin/visualizacion` sin romper `develop` (si hay conflictos, anotarlos en PENDIENTES).
+- [ ] **5.1 Datos compartidos.** La UI lee del mismo almacén y de la fábrica; integrar `origin/visualizacion` con
+  `git merge origin/visualizacion` y resolver los conflictos (autorizado); la suite debe seguir pasando.
 - [ ] **5.2 Pantallas.** Panorama, Cobros, Compromisos y metas (editable), Reglas (editable, misma validación
   que el bot), Pagos y redes, Escenarios, Bitácora, Reportes y ajustes (descargas, avisos, conectar Belo y
   Telegram). Etiqueta visible "Datos simulados" cuando aplique. *Hecho:* la app abre con
@@ -157,3 +157,14 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 - [ ] **6.3 Datos de demo.** Caso Laura con activos reales (USDT/USDC/COLt), clientes y facturas de ejemplo
   etiquetados como simulados; script `scripts/demo.py` que recorre el guion.
 - [ ] **6.4 Documentación final.** README actualizado: propuesta, cómo correr, real vs simulado, seguridad.
+
+## Fase 7 · Entrega lista para credenciales
+
+- [ ] **7.1 Arranque con credenciales.** `scripts/arrancar.py`: valida `.env` (dice qué variable falta, sin
+  imprimir valores), y levanta bot (polling) + servidor + avisos con un solo comando. `docs/como-conectar.md`:
+  los únicos pasos humanos (token de Telegram, llave del LLM, client ID OAuth de Belo y probar `/conectar`).
+  *Hecho:* tests de la validación de `.env` con variables falsas; con `.env` vacío todo corre en simulado.
+- [ ] **7.2 Verificación final.** Suite completa en verde, test de humo que importa cada módulo y cada
+  pantalla, `scripts/demo.py` corre sin red en simulado. Escribir `docs/PR_RESUMEN.md` (texto del PR hacia
+  `develop`: qué se hizo + lo que queda en `PENDIENTES.md`). *Hecho:* todo pasa y el resumen existe.
+
