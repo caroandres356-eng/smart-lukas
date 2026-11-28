@@ -91,7 +91,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 2 · Motor de valor (determinista)
 
-- [ ] **2.1 Saldo seguro.** `motor/saldo_seguro.py`: libre vs comprometido por fecha en un horizonte;
+- [x] **2.1 Saldo seguro.** `motor/saldo_seguro.py`: libre vs comprometido por fecha en un horizonte;
   compromisos confirmados, cobros esperados marcados como estimados, colchón, impuestos;
   "no se puede determinar" si faltan datos; escenarios (atraso de cobro N días, variación de cambio ±X %).
   Reutilizar ideas de `motor/rutas.py` (validación de cobertura por fecha). *Hecho:* tests con casos
