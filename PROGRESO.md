@@ -15,3 +15,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 2026-11-28 · 2.3 Metas y reglas · motor/metas.py (gastos por categoría, evaluar_meta libre/recortes/imposible, cambiar_regla validada y versionada), test_metas.py
 - 2.4 Redes y verificación: `motor/redes.py` y `motor/verificador.py` con tests (dirección cambiada → BLOQUEADO).
 2026-11-28 · 2.5 Reportes · motor/reportes.py (Excel 5 hojas y Word narrativo desde DatosReporte), test_reportes.py
+2026-11-28 · 2.6 Avisos · motor/avisos.py (4 reglas, tope semanal, sin repetir, con fuente), test_avisos.py

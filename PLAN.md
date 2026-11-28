@@ -108,7 +108,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 - [x] **2.5 Reportes.** `motor/reportes.py`: Excel (openpyxl: hojas Resumen, Ingresos por cliente, Gastos,
   Comisiones, Metas) y Word (python-docx: resumen narrativo con la plantilla del explicador).
   *Hecho:* tests que abren los archivos generados y verifican contenido.
-- [ ] **2.6 Avisos.** `motor/avisos.py`: reglas que generan avisos con datos (cobro vencido, compromiso
+- [x] **2.6 Avisos.** `motor/avisos.py`: reglas que generan avisos con datos (cobro vencido, compromiso
   próximo cubierto/no cubierto, dinero quieto vs bóveda, comisiones de más). Máximo configurable por
   semana, sin repetir. Cada aviso cita su fuente. *Hecho:* tests.
 
