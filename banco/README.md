@@ -6,7 +6,7 @@ Adaptadores de `BancoPort`, `MercadoPort` y `Reloj`. El resto del código los ob
 |---|---|
 | `fabrica.py` | Elige adaptador según `BANCO_MODO` (`fakes`, `simulado`, ...). |
 | `simulado.py` | Banco simulado (`fuente="simulado"`). |
-| `belo_mcp.py` | Adaptador del MCP de Belo (caller inyectable). |
+| `belo_mcp.py` | `BeloMcpBanco` sobre `mcp_cliente`: 11 tools de lectura + preview y confirm de escritura (apagada salvo `BELO_ESCRITURA_HABILITADA=true`). Tests: `test_belo_mcp.py`. |
 | `mcp_cliente.py` | Cliente MCP (SDK `mcp`, Streamable HTTP) con OAuth 2.1 PKCE, cliente público, scopes de lectura; tokens cifrados vía `almacen/`. `ClienteMcp.llamar_tool[_sync]`, `crear_autenticacion`, `AlmacenTokensMcp`. |
 | `belo_api.py` | Adaptador REST de Belo (`httpx`). |
 | `mercado.py` | TRM real vía Socrata con caché y fallbacks. |

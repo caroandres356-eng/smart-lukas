@@ -77,7 +77,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   (`account:read transactions:read contacts:read deposits:read transfers:read vaults:read`).
   Almacenamiento de tokens vía `almacen/` (cifrado). *Hecho:* tests con un servidor MCP falso en memoria;
   NO probar contra Belo real (queda en `PENDIENTES.md`).
-- [ ] **1.2 Adaptador `BeloMcpBanco` real.** Reescribir `banco/belo_mcp.py` sobre `mcp_cliente` usando los
+- [x] **1.2 Adaptador `BeloMcpBanco` real.** Reescribir `banco/belo_mcp.py` sobre `mcp_cliente` usando los
   nombres `belo_*` exactos. Métodos de lectura para las 11 tools de lectura. Escrituras (preview/confirm)
   implementadas pero protegidas por una bandera `BELO_ESCRITURA_HABILITADA=false` por defecto.
   Conservar compatibilidad con `BancoPort`. *Hecho:* tests con respuestas grabadas sintéticas basadas en

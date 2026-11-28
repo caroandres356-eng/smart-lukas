@@ -1,168 +1,214 @@
-"""Adaptador del servidor MCP de Belo cumpliendo `BancoPort`.
+"""Adaptador del MCP de Belo sobre `banco.mcp_cliente` cumpliendo `BancoPort`.
 
-Usa `BELO_MCP_URL` del `.env` (o parámetros explícitos). Puede operar de dos formas:
-1. Mediante un `caller` inyectable (función `(nombre_tool, argumentos) -> Any`).
-2. Mediante JSON-RPC 2.0 HTTP sobre `httpx` contra `BELO_MCP_URL`.
+Usa los nombres `belo_*` exactos de `docs/belo/belo-mcp-input-schemas.json`.
+- Lectura: las 11 tools de lectura, siempre disponibles.
+- Escritura (preview/confirm): implementada pero apagada; se activa con
+  `BELO_ESCRITURA_HABILITADA=true`. Nunca se llama `belo_accept_pix_payout_terms`
+  (acto legal de la persona). Tras un timeout se consulta `belo_get_transaction`.
 
-Todo lo que devuelve lleva `fuente="belo"`. El dinero se convierte a `Decimal`
-sin pasar por `float` usando los mismos parsers que `belo_api.py`.
+Todo lo que devuelve lleva `fuente="belo"`; el dinero pasa a `Decimal` desde string.
 """
 
 from __future__ import annotations
 
-import json
 import os
-from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any, Callable
 
-import httpx
-
 from banco.belo_api import (
     PENDIENTE,
-    _a_decimal,
-    _decodificar_json,
     _limpiar,
     _parsear_cotizacion,
     _parsear_movimientos,
     _parsear_rendimiento,
-    _parsear_resultado,
     _parsear_saldos,
-    _serializar_operacion,
 )
 from core.modelos import Cotizacion, Moneda, Movimiento, Operacion, Rendimiento, Resultado, Saldo
 
-# Mapeo predeterminado: método Python → nombre de herramienta MCP de Belo.
+# Método Python → herramienta MCP real.
 TOOLS_POR_DEFECTO: dict[str, str] = {
-    "saldos": "get_balances",
-    "cotizacion": "get_quote",
-    "rendimiento": "get_yields",
-    "ejecutar": "execute_transaction",
-    "movimientos": "list_transactions",
+    "saldos": "belo_get_balances",
+    "rendimiento": "belo_list_vaults",
+    "movimientos": "belo_list_transactions",
+    "transaccion": "belo_get_transaction",
+    "direcciones_deposito": "belo_get_deposit_addresses",
+    "redes": "belo_get_transfer_networks",
+    "contactos": "belo_list_contacts",
+    "contacto": "belo_get_contact",
+    "bovedas": "belo_list_vaults",
+    "boveda": "belo_get_vault",
+    "destinatario_pix": "belo_find_pix_recipient",
+    "precio_pix": "belo_get_pix_payout_price",
+    # Escritura (protegidas por bandera):
+    "preview_swap": "belo_preview_swap",
+    "preview_transfer": "belo_preview_transfer",
+    "preview_pix": "belo_preview_pix_payout",
+    "confirm_swap": "belo_confirm_swap",
+    "confirm_transfer": "belo_confirm_transfer",
+    "confirm_pix": "belo_confirm_pix_payout",
 }
 
-_JSONRPC_ID = 1
+TOOLS_LECTURA = frozenset(
+    {
+        "belo_get_balances", "belo_get_deposit_addresses", "belo_list_transactions",
+        "belo_get_transaction", "belo_get_transfer_networks", "belo_list_contacts",
+        "belo_get_contact", "belo_list_vaults", "belo_get_vault",
+        "belo_find_pix_recipient", "belo_get_pix_payout_price",
+    }
+)
+TOOLS_ESCRITURA = frozenset(
+    {
+        "belo_preview_swap", "belo_preview_transfer", "belo_preview_pix_payout",
+        "belo_confirm_swap", "belo_confirm_transfer", "belo_confirm_pix_payout",
+    }
+)
 
 
-def _extraer_resultado_jsonrpc(cuerpo: Any) -> Any:
-    """Extrae el contenido útil de una respuesta JSON-RPC 2.0 de un servidor MCP."""
-    if not isinstance(cuerpo, Mapping):
-        return cuerpo
+class EscrituraDeshabilitada(RuntimeError):
+    """Se intentó una tool de escritura con `BELO_ESCRITURA_HABILITADA` apagada."""
 
-    # Formato JSON-RPC estándar: {"jsonrpc": "2.0", "id": ..., "result": {...}}
-    if "result" in cuerpo:
-        resultado = cuerpo["result"]
-        # Soporte structuredContent (MCP extendido)
-        if isinstance(resultado, Mapping) and "structuredContent" in resultado:
-            return resultado["structuredContent"]
-        # Soporte content[0].text con JSON incrustado
-        if isinstance(resultado, Mapping) and "content" in resultado:
-            contenido = resultado["content"]
-            if isinstance(contenido, list) and contenido:
-                primer = contenido[0]
-                if isinstance(primer, Mapping) and "text" in primer:
-                    try:
-                        return _decodificar_json(primer["text"])
-                    except Exception:
-                        return primer["text"]
-        return resultado
 
-    # Si no hay "result", devolver tal cual (puede ser error o formato distinto)
-    return cuerpo
+def _bandera(valor: str | None) -> bool:
+    return (valor or "").strip().lower() in ("1", "true", "yes", "si", "sí")
+
+
+def _limpio(args: dict) -> dict:
+    return dict((k, v) for k, v in args.items() if v is not None)
 
 
 class BeloMcpBanco:
-    """Adaptador del servidor MCP de Belo cumpliendo `BancoPort`.
-
-    Variables de entorno soportadas cuando no se pasan al constructor:
-    - `BELO_MCP_URL`: URL del servidor MCP de Belo.
+    """Adaptador del MCP de Belo.
 
     Parámetros:
-        url:        URL base del servidor MCP (JSON-RPC 2.0 vía HTTP/SSE).
-        caller:     Función `(nombre_tool, argumentos) -> Any` inyectable para tests y
-                    entornos con cliente MCP propio. Si se provee, tiene prioridad sobre `url`.
-        transport:  Transport `httpx` inyectable (para tests con `MockTransport`).
-        timeout:    Segundos de espera por llamada HTTP (por defecto 10 s).
+        url:        URL del MCP (por defecto `BELO_MCP_URL`).
+        cliente:    `ClienteMcp` ya armado (con OAuth) o un fake con `llamar_tool_sync`.
+        caller:     función `(tool, argumentos) -> Any`; tiene prioridad sobre `cliente`.
+        escritura:  fuerza la bandera de escritura (por defecto `BELO_ESCRITURA_HABILITADA`).
     """
 
     def __init__(
         self,
         url: str | None = None,
         *,
+        cliente: Any = None,
         caller: Callable[[str, dict], Any] | None = None,
-        transport: httpx.BaseTransport | None = None,
-        timeout: float = 10.0,
+        escritura: bool | None = None,
     ) -> None:
         self.url: str | None = _limpiar(os.getenv("BELO_MCP_URL") if url is None else url, quitar_barra=True)
+        self._cliente = cliente
         self._caller = caller
-        self._transport = transport
-        self.timeout = timeout
+        self.escritura_habilitada = (
+            _bandera(os.getenv("BELO_ESCRITURA_HABILITADA")) if escritura is None else escritura
+        )
 
     def esta_configurado(self) -> bool:
-        """Retorna `True` si hay URL del MCP o caller inyectado."""
-        return bool(self.url or self._caller is not None)
+        """`True` si hay URL, cliente o caller."""
+        return bool(self.url or self._cliente is not None or self._caller is not None)
 
     # ---------------------------------------------------------------------- interno
 
     def _llamar_tool(self, nombre_tool: str, argumentos: dict) -> Any:
-        """Invoca una herramienta MCP y devuelve el resultado parseado.
-
-        - Sin configuración: lanza `NotImplementedError`.
-        - Con `caller`: delega directamente.
-        - Con `url`: envía JSON-RPC 2.0 y extrae `result`.
-        """
+        if nombre_tool not in TOOLS_LECTURA and nombre_tool not in TOOLS_ESCRITURA:
+            raise ValueError(f"Tool no permitida: {nombre_tool}")
+        if nombre_tool in TOOLS_ESCRITURA and not self.escritura_habilitada:
+            raise EscrituraDeshabilitada(
+                f"{nombre_tool}: escritura apagada (BELO_ESCRITURA_HABILITADA=false)"
+            )
         if not self.esta_configurado():
             raise NotImplementedError(PENDIENTE)
-
         if self._caller is not None:
             return self._caller(nombre_tool, argumentos)
+        if self._cliente is None:
+            from banco.mcp_cliente import ClienteMcp
 
-        # Llamada HTTP JSON-RPC 2.0
-        payload = {
-            "jsonrpc": "2.0",
-            "id": _JSONRPC_ID,
-            "method": "tools/call",
-            "params": {"name": nombre_tool, "arguments": argumentos},
-        }
-        with httpx.Client(
-            timeout=self.timeout,
-            transport=self._transport,
-        ) as client:
-            respuesta = client.post(
-                self.url or "",
-                json=payload,
-                headers={"Content-Type": "application/json", "Accept": "application/json"},
-            )
-            respuesta.raise_for_status()
-            cuerpo = _decodificar_json(respuesta.text)
+            self._cliente = ClienteMcp(self.url)
+        return self._cliente.llamar_tool_sync(nombre_tool, argumentos)
 
-        return _extraer_resultado_jsonrpc(cuerpo)
+    def _t(self, clave: str, **args: Any) -> Any:
+        return self._llamar_tool(TOOLS_POR_DEFECTO[clave], _limpio(args))
+
+    # ---------------------------------------------------------------------- lectura
+
+    def saldos(self) -> list[Saldo]:
+        return _parsear_saldos(self._t("saldos"))
+
+    def rendimiento(self, moneda: Moneda) -> Rendimiento:
+        """Rendimiento anual leído de las bóvedas (`belo_list_vaults`)."""
+        return _parsear_rendimiento(self._t("rendimiento", currencyCode=moneda), moneda=moneda)
+
+    def movimientos(self, **filtros: Any) -> list[Movimiento]:
+        return _parsear_movimientos(self._t("movimientos", **filtros))
+
+    def transaccion(self, transaccion_id: str) -> Any:
+        return self._t("transaccion", transactionId=transaccion_id)
+
+    def direcciones_deposito(self, moneda: Moneda | None = None) -> Any:
+        return self._t("direcciones_deposito", currency=moneda)
+
+    def redes_transferencia(self, moneda: Moneda) -> Any:
+        return self._t("redes", currency=moneda)
+
+    def contactos(self, tipo: str | None = None, buscar: str | None = None) -> Any:
+        return self._t("contactos", addressType=tipo, search=buscar)
+
+    def contacto(self, contacto_id: str) -> Any:
+        return self._t("contacto", contactId=contacto_id)
+
+    def bovedas(self, moneda: Moneda | None = None) -> Any:
+        return self._t("bovedas", currencyCode=moneda)
+
+    def boveda(self, boveda_id: str) -> Any:
+        return self._t("boveda", vaultId=boveda_id)
+
+    def buscar_destinatario_pix(self, direccion: str) -> Any:
+        return self._t("destinatario_pix", address=direccion)
+
+    def precio_pix(self, monto_brl: str | Decimal) -> Any:
+        return self._t("precio_pix", brlAmount=str(monto_brl))
+
+    # ---------------------------------------------------------------------- escritura (protegida)
+
+    def preview_swap(self, par: str, monto: str | Decimal, moneda_monto: Moneda, tipo: str) -> Any:
+        return self._t(
+            "preview_swap", pairCode=par, quoteAmount=str(monto), quoteCurrency=moneda_monto, type=tipo
+        )
+
+    def preview_transfer(
+        self,
+        direccion: str,
+        tipo_direccion: str | None,
+        monto: str | Decimal,
+        moneda: Moneda,
+        moneda_monto: Moneda | None = None,
+    ) -> Any:
+        return self._t(
+            "preview_transfer", address=direccion, addressType=tipo_direccion,
+            quoteAmount=str(monto), currency=moneda, quoteCurrency=moneda_monto,
+        )
+
+    def preview_pix(self, direccion: str, monto: str | Decimal) -> Any:
+        return self._t("preview_pix", address=direccion, amount=str(monto))
+
+    def confirmar(self, tipo: str, transaccion_id: str, esperar_aprobacion: bool = False) -> Any:
+        """Confirma un preview (`swap`, `transfer` o `pix`); la aprobación final es de la persona en Belo."""
+        claves = {"swap": "confirm_swap", "transfer": "confirm_transfer", "pix": "confirm_pix"}
+        if tipo not in claves:
+            raise ValueError(f"Tipo de confirmación desconocido: {tipo}")
+        try:
+            return self._t(claves[tipo], transactionId=transaccion_id, waitForApproval=esperar_aprobacion)
+        except (TimeoutError, OSError):
+            # Nunca reintentar a ciegas: consultar el estado primero.
+            return self.transaccion(transaccion_id)
 
     # ---------------------------------------------------------------------- BancoPort
 
-    def saldos(self) -> list[Saldo]:
-        """Consulta saldos actuales invocando `get_balances` en el MCP."""
-        datos = self._llamar_tool(TOOLS_POR_DEFECTO["saldos"], {})
-        return _parsear_saldos(datos)
-
     def cotizacion(self, desde: Moneda, hacia: Moneda) -> Cotizacion:
-        """Cotiza cambio de divisas invocando `get_quote` en el MCP."""
-        datos = self._llamar_tool(TOOLS_POR_DEFECTO["cotizacion"], {"from": desde, "to": hacia})
+        """Cotiza con `belo_preview_swap` (requiere escritura habilitada: un preview crea transacción)."""
+        datos = self._t(
+            "preview_swap", pairCode=f"{desde}-{hacia}", quoteAmount="1", quoteCurrency=desde, type="sell"
+        )
         return _parsear_cotizacion(datos, desde=desde, hacia=hacia)
 
-    def rendimiento(self, moneda: Moneda) -> Rendimiento:
-        """Consulta rendimiento anual invocando `get_yields` en el MCP."""
-        datos = self._llamar_tool(TOOLS_POR_DEFECTO["rendimiento"], {"currency": moneda})
-        return _parsear_rendimiento(datos, moneda=moneda)
-
     def ejecutar(self, op: Operacion) -> Resultado:
-        """Ejecuta conversión o pago vía `execute_transaction` del MCP (idempotente por `op.id`)."""
-        payload = _serializar_operacion(op)
-        payload["idempotency_key"] = op.id
-        datos = self._llamar_tool(TOOLS_POR_DEFECTO["ejecutar"], payload)
-        return _parsear_resultado(datos, op.id)
-
-    def movimientos(self) -> list[Movimiento]:
-        """Lista movimientos históricos invocando `list_transactions` en el MCP."""
-        datos = self._llamar_tool(TOOLS_POR_DEFECTO["movimientos"], {})
-        return _parsear_movimientos(datos)
+        """La ejecución real es preview → confirmar con aprobación de la persona; no hay atajo."""
+        raise NotImplementedError("Usa preview_*/confirmar con aprobación de la persona en Belo")
