@@ -133,7 +133,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   envío de archivos de reporte. Modo polling para local y webhook para despliegue. Notas de voz:
   opcional, solo si hay proveedor de transcripción (dejar en PENDIENTES si no). *Hecho:* tests de handlers
   con objetos falsos de Telegram.
-- [ ] **3.5 Bandeja.** Implementar `aprobaciones/bandeja.py` según su docstring y quitar los skips de
+- [x] **3.5 Bandeja.** Implementar `aprobaciones/bandeja.py` según su docstring y quitar los skips de
   `tests/test_bandeja.py` (autorizado tocarla aunque era de Persona 3; anotar en PROGRESO). *Hecho:* tests pasan.
 
 ## Fase 4 · Servidor

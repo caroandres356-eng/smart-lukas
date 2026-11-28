@@ -4,7 +4,7 @@ Bandeja de aprobaciones: control humano antes de operaciones importantes.
 
 | Archivo | Qué hace |
 |---|---|
-| `bandeja.py` | Lógica de la bandeja (encolar, aprobar, rechazar). |
+| `bandeja.py` | `Bandeja`: `crear_solicitud`, `responder`, `actualizar_vencidas`, `pendientes`, `en_cola`, `historial`. |
 
 - **Usa:** `core`. **La usa:** `ui/bandeja.py`. **Tests:** `tests/test_bandeja.py`.
-- **Estado:** real sobre el banco simulado.
+- **Estado:** implementada (en memoria, con Reloj inyectado); no ejecuta operaciones, solo devuelve `CambioPolitica`.
