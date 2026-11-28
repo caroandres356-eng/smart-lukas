@@ -91,7 +91,7 @@ def calcular_saldo_seguro(
     def usd(activo: str, monto: Decimal) -> Decimal:
         return monto * _tasa(activo, tasas, ajuste)  # type: ignore[operator]
 
-    observado = sum((usd(a, m) for a, m in saldos.items()), Decimal("0"))
+    observado = sum((usd(a, m) for a, m in saldos.items() if m != 0), Decimal("0"))
     colchon = Decimal(colchon_usd)
     comprometido = sum((usd(c.activo, c.monto) for c in vig_comp), Decimal("0"))
     bruto_cobros = sum((usd(c.activo, c.monto) for c in vig_cobros), Decimal("0"))

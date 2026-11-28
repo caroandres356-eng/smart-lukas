@@ -149,7 +149,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 - [x] **5.1 Datos compartidos.** La UI lee del mismo almacén y de la fábrica; integrar `origin/visualizacion` con
   `git merge origin/visualizacion` y resolver los conflictos (autorizado); la suite debe seguir pasando.
-- [ ] **5.2 Pantallas.** Panorama, Cobros, Compromisos y metas (editable), Reglas (editable, misma validación
+- [x] **5.2 Pantallas.** Panorama, Cobros, Compromisos y metas (editable), Reglas (editable, misma validación
   que el bot), Pagos y redes, Escenarios, Bitácora, Reportes y ajustes (descargas, avisos, conectar Belo y
   Telegram). Etiqueta visible "Datos simulados" cuando aplique. *Hecho:* la app abre con
   `BANCO_MODO=simulado` sin errores; test de humo que importa cada pantalla.

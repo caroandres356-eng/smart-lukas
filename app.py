@@ -16,12 +16,21 @@ load_dotenv()
 
 import streamlit as st  # noqa: E402
 
-from ui import bandeja, cierre, componentes, estado, operaciones, pago, panel, politica, rutas  # noqa: E402
+from ui import (ajustes, bandeja, cierre, componentes, estado, gestion, operaciones, pago, panel,  # noqa: E402
+                panorama, politica, redes_escenarios, rutas)
 
 MARCA = Path(__file__).parent / "ui" / "marca.svg"
 
 # (título, función, ícono, ruta en la URL)
 PANTALLAS: list[tuple[str, Callable[[], None], str, str]] = [
+    ("Panorama", panorama.render, ":material/home:", "panorama"),
+    ("Cobros", gestion.render_cobros, ":material/request_quote:", "cobros"),
+    ("Compromisos y metas", gestion.render_compromisos, ":material/flag:", "compromisos"),
+    ("Reglas", gestion.render_reglas, ":material/rule:", "reglas"),
+    ("Pagos y redes", redes_escenarios.render_redes, ":material/lan:", "redes"),
+    ("Escenarios", redes_escenarios.render_escenarios, ":material/query_stats:", "escenarios"),
+    ("Bitácora", gestion.render_bitacora, ":material/history:", "bitacora"),
+    ("Reportes y ajustes", ajustes.render, ":material/settings:", "ajustes"),
     ("Panel", panel.render, ":material/dashboard:", "panel"),
     ("Llega el pago", pago.render, ":material/payments:", "pago"),
     ("Rutas", rutas.render, ":material/alt_route:", "rutas"),
