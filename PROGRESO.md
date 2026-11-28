@@ -19,3 +19,5 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 2026-11-28 · 3.1 Herramientas propias · agente/herramientas.py (17 herramientas, schemas, bitácora, preparar_* sin ejecutar), test_herramientas.py
 2026-11-28 · 3.2 Cliente LLM agnóstico · agente/llm.py (OpenAI-compatible, Anthropic, ninguno con comandos fijos; timeout), test_llm.py
 2026-11-28 · 3.3 Bucle del agente · agente/agente.py (herramientas propias, verificación de números, tope de pasos, fallback sin IA), test_agente.py
+
+2026-11-28 · 3.4 Bot de Telegram · canales/telegram_bot.py (comandos, texto libre→agente, botones sin ejecución, reporte, avisos, polling/webhook), test_telegram_bot.py

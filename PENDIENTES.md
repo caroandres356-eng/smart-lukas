@@ -18,3 +18,5 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
 - [ ] **Probar el OAuth real de 1.1** (banco/mcp_cliente.py): client ID/registro dinámico de Belo, redirect URI y login. Lo hace una persona.
 - [ ] **Ampliar Moneda** (core/modelos.py): Saldo/Movimiento/Rendimiento solo aceptan USD/COP/USDT; Belo devuelve USDC/COLt. Pasar a Activo (1.3/1.4). Además cotizacion usa belo_preview_swap (solo con escritura habilitada) y el formato real de respuestas está por verificar con cuenta real.
 - 3.2: `llm.py` probado solo con transporte falso; validar con llave real (Gemini/Groq/DeepSeek/Anthropic) y modelo por defecto en `.env`.
+
+- **3.4 Telegram (humano):** probar con TELEGRAM_BOT_TOKEN real; /conectar necesita inyectar url_conectar (OAuth Belo); notas de voz sin proveedor de transcripción (el bot pide escribir).

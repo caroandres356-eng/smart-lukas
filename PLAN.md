@@ -127,7 +127,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   LLM elija herramientas propias, ejecuta, responde. Verifica que todo número de la respuesta salga de
   resultados de herramientas (como `motor/explicador.py`). *Hecho:* tests, incluido un intento de
   "ignora tus reglas" que no cambia nada.
-- [ ] **3.4 Bot de Telegram.** `canales/telegram_bot.py` con python-telegram-bot: `/start`, `/conectar`
+- [x] **3.4 Bot de Telegram.** `canales/telegram_bot.py` con python-telegram-bot: `/start`, `/conectar`
   (link OAuth Belo), `/saldo`, `/libre`, `/cobros`, `/metas`, `/reglas`, `/reporte <mes> excel|word`,
   `/avisos on|off`, texto libre → agente, botones inline para aprobar/rechazar recordatorios y pagos,
   envío de archivos de reporte. Modo polling para local y webhook para despliegue. Notas de voz:
