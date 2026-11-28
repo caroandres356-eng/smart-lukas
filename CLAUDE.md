@@ -1,0 +1,69 @@
+# Instrucciones para agentes que trabajan en Smart Lukas
+
+Lee esto completo antes de tocar código. Después lee `PLAN.md`, `PENDIENTES.md` y `docs/belo/`.
+
+## Qué estamos construyendo
+
+**Smart Lukas, el copiloto de caja del freelancer.** Telegram para el día a día, web (Streamlit) para ver
+todo el panorama, y el MCP de Belo como fuente de datos y ejecución. La propuesta completa está en `PLAN.md`.
+
+Principio central: **las reglas y las cuentas son código determinista; la IA solo entiende, elige
+herramientas propias y redacta. Ningún peso se mueve sin aprobación de la persona en Belo.**
+
+## Reglas de git
+
+- Trabaja SOLO en la rama `feat/copiloto`. Nunca hagas checkout, merge ni push a `main` o `develop`.
+- Commits pequeños, uno por tarea, con `pytest` pasando.
+- **NUNCA agregues líneas `Co-Authored-By` ni menciones a Claude/Anthropic en commits o PRs.**
+- Push solo a `origin feat/copiloto`. Nunca `--force`.
+- No reescribas el historial ni borres ramas.
+
+## Seguridad (no negociable)
+
+- **PROHIBIDO** invocar contra Belo real: `belo_confirm_swap`, `belo_confirm_transfer`,
+  `belo_confirm_pix_payout`, `belo_accept_pix_payout_terms`, ni ningún `belo_preview_*`.
+  Todo flujo de escritura se desarrolla y prueba con `BANCO_MODO=simulado` o con fakes del MCP.
+- No hagas peticiones HTTP directas a `b2b.belo.app` ni a `bifrost.belo.app` desde scripts de prueba:
+  Cloudflare ya bloqueó una vez esa huella (error 1010). La conexión real la prueba un humano.
+- Nunca escribas tokens, llaves, client IDs, chat IDs reales ni datos de cuenta en el repo, en logs
+  ni en fixtures. Todo secreto sale de variables de entorno (ver `.env.example`).
+- El agente LLM del producto **nunca** recibe herramientas `belo_*` directas: solo las herramientas propias
+  de `agente/herramientas.py`, que pasan por el motor (reglas, colchón, verificación de destinatario).
+- `belo_accept_pix_payout_terms` no se automatiza jamás: es un acto legal de la persona.
+- Tras un timeout de confirmación, siempre consultar estado (`belo_get_transaction`) antes de reintentar.
+
+## Reglas de código
+
+- Dinero SIEMPRE `Decimal` (nunca `float`). Montos desde string. Redondeo explícito.
+- Activos reales de Belo: `USDC`, `USDT`, `COLt` (y otros que devuelva el MCP). No inventar saldos "COP".
+  Lo simulado se etiqueta como simulado (`fuente="simulado"`).
+- Distinguir siempre: **observado** (dato de Belo), **confirmado por la persona**, **estimado**.
+  Un cobro esperado nunca cuenta como dinero disponible. Una proyección nunca se llama "ahorro".
+- Nombres de herramientas y argumentos del MCP: usar EXACTAMENTE `docs/belo/belo-mcp-input-schemas.json`.
+- `core/modelos.py` es contrato compartido: solo se AGREGAN campos opcionales o modelos nuevos; nunca
+  se borran ni renombran. Anota cada cambio en `docs/cambios-contrato.md`.
+- Puertos y adaptadores: motor, agente, bot y UI nunca importan un adaptador concreto; usan
+  `banco/fabrica.py`.
+- Todo módulo nuevo lleva tests en `tests/`. Sin red en los tests (mockear MCP, LLM y Telegram).
+- Código y mensajes al usuario en español, tono cercano y simple.
+- Mantén `requirements.txt` actualizado con versiones mínimas.
+
+## Cómo trabajar en cada iteración del loop
+
+1. `git status` limpio y en `feat/copiloto`. Si no, arréglalo antes de seguir.
+2. Abre `PLAN.md` y toma la **primera tarea sin marcar** cuyas dependencias estén hechas.
+3. Implementa lo mínimo que cumpla su criterio de "hecho", con tests.
+4. Corre `python -m pytest -q`. Todo debe pasar (los skips existentes de otras personas pueden quedar).
+5. Marca la tarea `[x]` en `PLAN.md`, agrega una línea en `PROGRESO.md` (fecha, tarea, qué quedó) y commit.
+6. Cada 3 tareas completadas, `git push origin feat/copiloto`.
+7. Si una tarea necesita algo humano (credenciales, OAuth, cuenta de despliegue, decisión de producto),
+   anótala en `PENDIENTES.md` con qué se necesita y por qué, y pasa a la siguiente tarea desbloqueada.
+8. Cuando no queden tareas desbloqueadas: push, y abre (o actualiza) un PR de `feat/copiloto` hacia
+   `develop` con el resumen de lo hecho y de `PENDIENTES.md`. Luego detén el loop.
+
+## Entorno local
+
+- Windows, Python 3.14 en `.venv` (`.venv/Scripts/python.exe`). Instala dependencias con
+  `.venv/Scripts/python.exe -m pip install -r requirements.txt`.
+- Tests: `.venv/Scripts/python.exe -m pytest -q`.
+- App web: `streamlit run app.py`. Bot local: modo polling (ver `PLAN.md`).
