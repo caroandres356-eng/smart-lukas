@@ -10,6 +10,7 @@ Utilidades del loop autónomo y diagnóstico.
 | `_leer_resultado.py` | Lee costo/error del log stream-json. |
 | `verificar_conectores.py` | Diagnóstico de conectores. |
 | `demo.py` | Demo del caso Laura (datos simulados, sin red): `python scripts/demo.py`. Test: `tests/test_demo.py`. |
+| `arrancar.py` | Valida el `.env` (solo nombres de variables) y levanta servidor + avisos + bot: `python scripts/arrancar.py [--validar]`. Guía: `docs/como-conectar.md`. Test: `tests/test_arrancar.py`. |
 | `hooks/` | Hooks de git (anti-atribución). |
 
 - **Tests:** `tests/test_scripts_loop.py`. **Estado:** real.

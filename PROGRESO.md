@@ -31,3 +31,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 6.2 Auditor Rojo contra el agente: auditor_rojo/contra_agente.py (4 ataques con LLM atacante falso), tests/test_auditor_agente.py.
 - 6.3 Datos de demo: scripts/demo.py (caso Laura, USDC/USDT/COLt simulados, guion de 8 pasos vía herramientas del agente), tests/test_demo.py.
 - 6.4 README final: propuesta, cómo correr, real vs simulado, seguridad y mapa del repo.
+- 7.1 Arranque: scripts/arrancar.py (validación de .env sin imprimir valores, servidor + bot), docs/como-conectar.md, tests/test_arrancar.py.

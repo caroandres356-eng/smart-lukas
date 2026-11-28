@@ -166,7 +166,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 7 · Entrega lista para credenciales
 
-- [ ] **7.1 Arranque con credenciales.** `scripts/arrancar.py`: valida `.env` (dice qué variable falta, sin
+- [x] **7.1 Arranque con credenciales.** `scripts/arrancar.py`: valida `.env` (dice qué variable falta, sin
   imprimir valores), y levanta bot (polling) + servidor + avisos con un solo comando. `docs/como-conectar.md`:
   los únicos pasos humanos (token de Telegram, llave del LLM, client ID OAuth de Belo y probar `/conectar`).
   *Hecho:* tests de la validación de `.env` con variables falsas; con `.env` vacío todo corre en simulado.
