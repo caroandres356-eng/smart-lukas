@@ -50,7 +50,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 0 · Base
 
-- [ ] **0.1 Dependencias y entorno.** Agregar a `requirements.txt`: `mcp`, `fastapi`, `uvicorn`,
+- [ ] **0.1 Dependencias y entorno.** (requirements.txt e instalación YA hechos; falta solo `.env.example`.) Paquetes: `mcp`, `fastapi`, `uvicorn`,
   `python-telegram-bot>=21`, `openpyxl`, `python-docx`, `apscheduler`, `sqlalchemy>=2`, `cryptography`,
   `hypothesis` (ya está). Actualizar `.env.example` con: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MODO` (polling|webhook),
   `PUBLIC_BASE_URL`, `LLM_PROVEEDOR` (gemini|groq|deepseek|anthropic|ninguno), `LLM_API_KEY`, `LLM_MODELO`,

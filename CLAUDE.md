@@ -63,7 +63,26 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 
 ## Entorno local
 
-- Windows, Python 3.14 en `.venv` (`.venv/Scripts/python.exe`). Instala dependencias con
-  `.venv/Scripts/python.exe -m pip install -r requirements.txt`.
-- Tests: `.venv/Scripts/python.exe -m pytest -q`.
+- Windows, Python 3.14 en `.venv`. Las dependencias del plan YA están instaladas (mcp, fastapi, uvicorn,
+  python-telegram-bot, openpyxl, python-docx, apscheduler, sqlalchemy, cryptography, httpx, streamlit,
+  hypothesis). No reinstales nada salvo que un import falle.
 - App web: `streamlit run app.py`. Bot local: modo polling (ver `PLAN.md`).
+
+## Ahorro de tokens (obligatorio)
+
+`rtk` está instalado y un hook comprime automáticamente la salida de `git`, `pytest`, `pip`, `ls`, `grep`, etc.
+Trata esa salida como completa. Para aprovecharlo:
+
+- **Tests SIEMPRE así** (activando el venv para que rtk use el pytest correcto):
+  - módulo que estás tocando: `source .venv/Scripts/activate && pytest -q tests/test_<modulo>.py`
+  - suite completa solo antes de cada commit: `source .venv/Scripts/activate && pytest -q`
+  - NO uses `.venv/Scripts/python.exe -m pytest` (rtk no lo comprime y lista todos los skips).
+- Si un comando sale vacío o ilegible, repítelo con `rtk bypass <comando>`.
+- Junta comandos relacionados en una sola llamada (`git add -A && git commit -m "..."`).
+- No leas archivos enteros si no hace falta: usa Grep para ubicar y Read con `offset`/`limit`.
+  No vuelvas a leer un archivo que acabas de editar.
+- No leas `docs/belo/*.md` completos en cada iteración: consulta solo la sección que necesitas.
+  Los schemas exactos de las tools están en `docs/belo/belo-mcp-input-schemas.json` (usa Grep por nombre).
+- Escribe código completo en un solo Write en vez de muchas ediciones pequeñas cuando crees un archivo nuevo.
+- Respuestas cortas: al terminar una tarea, una línea de resumen, no explicaciones largas.
+- `PROGRESO.md`: una línea por tarea. `PENDIENTES.md`: una entrada corta por bloqueo.
