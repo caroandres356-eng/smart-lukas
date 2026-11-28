@@ -22,3 +22,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 
 2026-11-28 · 3.4 Bot de Telegram · canales/telegram_bot.py (comandos, texto libre→agente, botones sin ejecución, reporte, avisos, polling/webhook), test_telegram_bot.py
 - 3.5 Bandeja: `aprobaciones/bandeja.py` implementada en memoria (pendiente/en_cola/vencida, siempre→centena, nunca→bloquear), skips quitados de test_bandeja (autorizado tocar código de Persona 3).
+- 4.1 FastAPI: `servidor/app.py` (salud, webhook, OAuth con state de un solo uso, APScheduler) y `tareas.py` (avisos, conciliación), `repo.listar_usuarios`, `test_servidor.py`.

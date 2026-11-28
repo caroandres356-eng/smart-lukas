@@ -1,0 +1,95 @@
+"""Tests del servidor FastAPI con TestClient (sin red)."""
+from datetime import date
+
+from fastapi.testclient import TestClient
+
+from almacen.repositorio import crear_repositorio
+from servidor import tareas
+from servidor.app import crear_app
+
+
+class Herr:
+    def __init__(self, cobros):
+        self.cobros = cobros
+
+    def ejecutar(self, nombre, args=None):
+        return {"ok": True, "cobros": self.cobros}
+
+
+def _repo(tmp_path):
+    return crear_repositorio(f"sqlite:///{tmp_path / 't.db'}", "a" * 43 + "=")
+
+
+def test_salud(tmp_path):
+    assert TestClient(crear_app(_repo(tmp_path))).get("/salud").json() == {"ok": True}
+
+
+def test_webhook_secreto_y_proceso(tmp_path):
+    recibidos = []
+    c = TestClient(crear_app(_repo(tmp_path), procesar_update=recibidos.append, secreto_webhook="s"))
+    assert c.post("/telegram/webhook", json={"a": 1}).status_code == 403
+    r = c.post("/telegram/webhook", json={"a": 1}, headers={"X-Telegram-Bot-Api-Secret-Token": "s"})
+    assert r.status_code == 200 and recibidos == [{"a": 1}]
+
+
+def test_webhook_sin_bot(tmp_path):
+    assert TestClient(crear_app(_repo(tmp_path))).post("/telegram/webhook", json={}).status_code == 503
+
+
+def test_oauth_flujo_completo(tmp_path):
+    repo = _repo(tmp_path)
+    u = repo.obtener_o_crear_usuario("42", "Ana")
+    enviados = []
+    app = crear_app(repo, url_autorizacion=lambda s: f"https://auth.ejemplo/x?state={s}",
+                    intercambiar_codigo=lambda code: "tok-" + code, enviar=lambda c, t: enviados.append((c, t)))
+    c = TestClient(app)
+    r = c.get("/oauth/belo/inicio?chat_id=42", follow_redirects=False)
+    assert r.status_code == 302
+    state = r.headers["location"].split("state=")[1]
+    assert c.get(f"/oauth/belo/callback?state={state}&code=abc").status_code == 200
+    assert repo.leer_token(u.id) == "tok-abc" and enviados[0][0] == "42"
+    assert c.get(f"/oauth/belo/callback?state={state}&code=abc").status_code == 400  # state de un solo uso
+
+
+def test_oauth_errores(tmp_path):
+    repo = _repo(tmp_path)
+    assert TestClient(crear_app(repo)).get("/oauth/belo/inicio?chat_id=1").status_code == 503
+    c = TestClient(crear_app(repo, url_autorizacion=lambda s: "x"))
+    assert c.get("/oauth/belo/inicio?chat_id=1").status_code == 404
+    assert c.get("/oauth/belo/callback?state=no&code=x").status_code == 400
+
+
+def test_oauth_estado_vencido(tmp_path):
+    repo = _repo(tmp_path)
+    repo.obtener_o_crear_usuario("1")
+    t = [0.0]
+    c = TestClient(crear_app(repo, url_autorizacion=lambda s: f"https://a/?state={s}",
+                             intercambiar_codigo=lambda x: "t", reloj=lambda: t[0]))
+    state = c.get("/oauth/belo/inicio?chat_id=1", follow_redirects=False).headers["location"].split("state=")[1]
+    t[0] = 10_000
+    assert c.get(f"/oauth/belo/callback?state={state}&code=x").status_code == 400
+
+
+def test_avisos_sin_repetir_y_respeta_apagado(tmp_path):
+    repo = _repo(tmp_path)
+    repo.obtener_o_crear_usuario("7")
+    herr = Herr([{"cobro_id": "1", "cliente": "Acme", "estado": "vencido", "pendiente": "100",
+                  "esperado": "100", "recibido": "0"}])
+    out = []
+    assert tareas.enviar_avisos(repo, lambda uid: herr, lambda c, t: out.append(c), lambda uid: False) == 0
+    assert tareas.enviar_avisos(repo, lambda uid: herr, lambda c, t: out.append(c)) == 1
+    assert tareas.enviar_avisos(repo, lambda uid: herr, lambda c, t: out.append(c)) == 0
+    assert out == ["7"]
+
+
+def test_conciliar_marca_cobrados(tmp_path):
+    repo = _repo(tmp_path)
+    u = repo.obtener_o_crear_usuario("8")
+    cid = repo.crear_cobro(u.id, "Acme", "10", "USDC", date(2026, 1, 1))
+    herr = Herr([{"cobro_id": str(cid), "estado": "total"}])
+    assert tareas.conciliar_cobros(repo, lambda uid: herr) == {u.id: 1}
+
+
+def test_tareas_programadas_expuestas(tmp_path):
+    app = crear_app(_repo(tmp_path))
+    assert callable(app.state.tarea_avisos) and callable(app.state.tarea_conciliacion)

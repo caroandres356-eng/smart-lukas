@@ -27,6 +27,7 @@ flowchart TD
 | `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
 | `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero) y cliente LLM | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
 | `canales/` | Canales de entrada: bot de Telegram (comandos, texto libre → agente, botones, reportes) | `telegram_bot.py` | arranque local, servidor |
+| `servidor/` | FastAPI: webhook de Telegram, OAuth de Belo, avisos y conciliación diarios (APScheduler) | `app.py`, `tareas.py` | despliegue |
 | `ui/` | Pantallas Streamlit | `pago.py`, `rutas.py`, … | `app.py` |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py` | CLI |
 | `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |
@@ -36,7 +37,7 @@ flowchart TD
 
 ## Flujo de un mensaje de Telegram hasta Belo (objetivo)
 
-Telegram → bot → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → bandeja (aprobación de la persona) → adaptador de banco → Belo MCP. Hoy existen el agente (`agente/agente.py`) y el bot (`canales/telegram_bot.py`, probado con fakes); falta el servidor/OAuth.
+Telegram → bot → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → bandeja (aprobación de la persona) → adaptador de banco → Belo MCP. Hoy existen el agente (`agente/agente.py`) y el bot (`canales/telegram_bot.py`, probado con fakes); el servidor (`servidor/app.py`) recibe el webhook y el OAuth de Belo (probado con fakes; falta el ejecutor y las credenciales reales).
 
 ## Real vs simulado
 

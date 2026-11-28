@@ -42,6 +42,10 @@ class Repositorio:
                 s.commit()
             return u
 
+    def listar_usuarios(self) -> list[Usuario]:
+        with self._sesion() as s:
+            return list(s.scalars(select(Usuario).order_by(Usuario.id)).all())
+
     def usuario_por_chat(self, chat_id: str) -> Usuario | None:
         with self._sesion() as s:
             return s.scalar(select(Usuario).where(Usuario.chat_id == str(chat_id)))

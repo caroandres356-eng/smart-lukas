@@ -138,7 +138,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 4 · Servidor
 
-- [ ] **4.1 FastAPI.** `servidor/app.py`: `/salud`, `/telegram/webhook`, `/oauth/belo/inicio` y
+- [x] **4.1 FastAPI.** `servidor/app.py`: `/salud`, `/telegram/webhook`, `/oauth/belo/inicio` y
   `/oauth/belo/callback` (vincula chat_id ↔ tokens), tarea programada diaria de avisos y de conciliación
   de cobros (APScheduler). *Hecho:* tests con TestClient.
 - [ ] **4.2 Ejecutor.** `servidor/ejecutor.py`: toma operaciones aprobadas, preview → confirm →
