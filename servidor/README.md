@@ -13,3 +13,5 @@ Servidor FastAPI: recibe el webhook de Telegram, hace el OAuth de Belo y corre l
 - **Depende de:** `almacen/`, `fastapi`, `apscheduler`. **La usa:** arranque de despliegue.
 - **Tests:** `tests/test_servidor.py`, `tests/test_ejecutor.py` (TestClient, sin red).
 - **Estado:** probado con fakes. Pendiente (humano): client ID OAuth de Belo y `PUBLIC_BASE_URL`; `url_autorizacion` e `intercambiar_codigo` se inyectan desde `banco/mcp_cliente.py` cuando haya credenciales.
+
+- `principal.py`: entrada de producción (`uvicorn servidor.principal:app`); `crear_desde_entorno(env)` arma la app con `DATABASE_URL`/`CIFRADO_LLAVE`. Test: `tests/test_despliegue.py`.

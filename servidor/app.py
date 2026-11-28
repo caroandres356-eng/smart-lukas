@@ -5,6 +5,7 @@ se prueba con ``TestClient`` sin red. Los tokens de Belo se guardan cifrados ví
 """
 from __future__ import annotations
 
+import contextlib
 import inspect
 import secrets
 import time
@@ -27,7 +28,16 @@ def crear_app(repo, *, procesar_update: Callable | None = None,
               secreto_webhook: str | None = None, programar: bool = False,
               hora_avisos: int = 9, reloj: Callable[[], float] = time.time) -> FastAPI:
     """Arma la app. ``programar=True`` activa APScheduler (conciliación y avisos diarios)."""
-    app = FastAPI(title="Smart Lukas")
+    @contextlib.asynccontextmanager
+    async def _vida(a: FastAPI):
+        sched = getattr(a.state, "scheduler", None)
+        if sched:
+            sched.start()
+        yield
+        if sched and sched.running:
+            sched.shutdown(wait=False)
+
+    app = FastAPI(title="Smart Lukas", lifespan=_vida)
     estados: dict[str, tuple[int, float]] = {}  # state -> (usuario_id, vence)
 
     async def _llamar(f, *a):
@@ -100,6 +110,4 @@ def crear_app(repo, *, procesar_update: Callable | None = None,
         sched.add_job(_conciliar, "cron", hour=max(hora_avisos - 1, 0), id="conciliacion")
         sched.add_job(_avisos, "cron", hour=hora_avisos, id="avisos")
         app.state.scheduler = sched
-        app.add_event_handler("startup", sched.start)
-        app.add_event_handler("shutdown", lambda: sched.shutdown(wait=False))
     return app

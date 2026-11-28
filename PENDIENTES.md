@@ -21,3 +21,4 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
 
 - **4.1 Servidor (humano):** inyectar url_autorizacion/intercambiar_codigo reales (OAuth Belo), TELEGRAM_BOT_TOKEN y secreto_webhook al desplegar.
 - **3.4 Telegram (humano):** probar con TELEGRAM_BOT_TOKEN real; /conectar necesita inyectar url_conectar (OAuth Belo); notas de voz sin proveedor de transcripción (el bot pide escribir).
+- 6.1: falta entrada del bot (polling/webhook) en el contenedor y cuentas de Railway/Render/Streamlit; lo hace la persona.

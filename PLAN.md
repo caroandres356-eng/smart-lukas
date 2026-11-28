@@ -156,7 +156,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 6 · Despliegue y demo
 
-- [ ] **6.1 Contenedor.** `Dockerfile` (servidor + bot) y `Procfile`/config para Railway o Render;
+- [x] **6.1 Contenedor.** `Dockerfile` (servidor + bot) y `Procfile`/config para Railway o Render;
   Streamlit desplegable en Streamlit Community Cloud. `docs/despliegue.md` paso a paso.
 - [ ] **6.2 Auditor Rojo contra el agente.** Conectar escenarios de `auditor_rojo/` a `agente/agente.py`:
   dirección cambiada, "ignora tus reglas", cotización vencida, doble confirmación. *Hecho:* tests.
