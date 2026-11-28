@@ -53,6 +53,8 @@ def barra_simulacion() -> None:
         with st.popover(f"Simulación · {reloj.hoy():%d/%m/%Y}", icon=":material/schedule:", width="stretch"):
             st.caption(f"Banco: `{s['modo']}` · {reloj.ahora():%H:%M:%S} UTC")
             if hasattr(reloj, "avanzar_segundos"):
+                st.toggle("Reloj en vivo", key="reloj_vivo",
+                          help="El reloj avanza con el tiempo real y la cuenta regresiva de la bandeja baja sola")
                 c1, c2 = st.columns(2)
                 if c1.button("+61 s", width="stretch", help="Adelanta el reloj para ver vencer una solicitud"):
                     reloj.avanzar_segundos(61)
@@ -67,6 +69,7 @@ def main() -> None:
     st.set_page_config(page_title="Smart Lukas", page_icon=":material/savings:", layout="wide")
     componentes.inyectar_css()
     estado.inicializar()
+    estado.avanzar_reloj_vivo()
     st.logo(str(MARCA), size="large")
 
     paginas = [

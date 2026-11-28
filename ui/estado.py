@@ -6,6 +6,8 @@ Claves en st.session_state:
     politica                -> Politica vigente (cambia cuando el usuario responde "Siempre"/"Nunca")
     bandeja                 -> aprobaciones.bandeja.Bandeja
     avisos                  -> {clave: mensaje} de módulos aún no implementados
+    reloj_vivo, reloj_tick  -> reloj de simulación en vivo (ver avanzar_reloj_vivo)
+    bandeja_claves, respuestas, ejecuciones -> ver la sección «bandeja ↔ motor ↔ banco»
 """
 
 from __future__ import annotations
@@ -90,6 +92,7 @@ def inicializar() -> None:
         politica=politica,
         bandeja=Bandeja(reloj, politica.vence_en_segundos, politica.max_interrupciones_dia),
         avisos=avisos,
+        reloj_vivo=True,
     )
 
 
@@ -112,6 +115,87 @@ def propuesta() -> Propuesta:
 def solicitudes() -> list[Solicitud]:
     """Historial de la bandeja (Persona 3); si aún no existe, las de ejemplo."""
     return intentar(st.session_state["bandeja"].historial, respaldo=fakes.cargar_solicitudes_ejemplo)
+
+
+# --------------------------------------------------------------------------- bandeja ↔ motor ↔ banco
+#   bandeja_claves  -> {clave_operacion: id de la última solicitud de esa operación}
+#   respuestas      -> {id solicitud: {"respuesta", "hora", "cambio"}}
+#   ejecuciones     -> {id solicitud: Resultado del banco}
+
+
+def sincronizar_bandeja(prop: Propuesta) -> None:
+    """Lleva a la bandeja, UNA sola vez, cada operación que el motor marcó como `requiere_aprobacion`.
+
+    Se usa la clave estable (no op.id), porque proponer() genera ids nuevos en cada recarga.
+    """
+    from aprobaciones.bandeja import clave_operacion
+
+    s = st.session_state
+    claves = s.setdefault("bandeja_claves", {})
+    for v in prop.veredictos:
+        if v.estado != "requiere_aprobacion" or clave_operacion(v.operacion) in claves:
+            continue
+        sol = intentar(s["bandeja"].crear_solicitud, v.operacion, v.motivo)
+        if sol is None:
+            return
+        claves[clave_operacion(v.operacion)] = sol.id
+
+
+def pedir_de_nuevo(sol: Solicitud) -> None:
+    """Crea una solicitud nueva para una operación cuya solicitud venció (misma operación, mismo id)."""
+    from aprobaciones.bandeja import clave_operacion
+
+    s = st.session_state
+    nueva = s["bandeja"].crear_solicitud(sol.operacion, sol.motivo)
+    s.setdefault("bandeja_claves", {})[clave_operacion(sol.operacion)] = nueva.id
+
+
+def estados_bandeja() -> dict:
+    """{clave_operacion: estado de su última solicitud}. Lo usa el calendario para mostrar lo aprobado."""
+    s = st.session_state
+    try:
+        por_id = {sol.id: sol.estado for sol in s["bandeja"].historial()}
+    except NotImplementedError:
+        return {}
+    return {k: por_id[i] for k, i in s.get("bandeja_claves", {}).items() if i in por_id}
+
+
+def responder(solicitud_id: str, respuesta: str) -> None:
+    """Responde en la bandeja, aplica lo aprendido a la política y, si quedó aprobada, la ejecuta en el banco."""
+    from core.modelos import Resultado
+    from motor.politica import aplicar_cambio
+
+    s = st.session_state
+    try:
+        cambio = s["bandeja"].responder(solicitud_id, respuesta)
+    except ValueError as e:  # venció justo antes del clic, o ya estaba respondida
+        st.toast(f"No se pudo responder: {e}", icon=":material/schedule:")
+        return
+    s.setdefault("respuestas", {})[solicitud_id] = {"respuesta": respuesta, "hora": s["reloj"].ahora(), "cambio": cambio}
+    if cambio is not None:
+        s["politica"] = intentar(aplicar_cambio, s["politica"], cambio, respaldo=lambda: s["politica"])
+    sol = next(x for x in s["bandeja"].historial() if x.id == solicitud_id)
+    if sol.estado == "aprobada":
+        try:
+            resultado = s["banco"].ejecutar(sol.operacion)
+        except NotImplementedError as e:
+            resultado = Resultado(operacion_id=sol.operacion.id, ok=False, mensaje=str(e))
+        s.setdefault("ejecuciones", {})[solicitud_id] = resultado
+
+
+def avanzar_reloj_vivo() -> None:
+    """Con «Reloj en vivo», el reloj de simulación avanza los segundos reales que pasaron desde la última vez.
+
+    Así la cuenta regresiva de la bandeja baja sola. Apagado, el reloj solo se mueve con +61 s / +1 día.
+    """
+    import time
+
+    s = st.session_state
+    ahora = time.monotonic()
+    ultimo, s["reloj_tick"] = s.get("reloj_tick"), ahora
+    reloj = s["reloj"]
+    if s.get("reloj_vivo", True) and ultimo is not None and hasattr(reloj, "avanzar_segundos"):
+        reloj.avanzar_segundos(ahora - ultimo)
 
 
 def fuente_actual() -> str:
