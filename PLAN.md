@@ -102,7 +102,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 - [x] **2.3 Metas y reglas.** `motor/metas.py`: analizar gastos por categoría desde transacciones, proponer
   de dónde sale una meta, validar que no rompa compromisos ni colchón; `cambiar_regla` con validación vía
   `Politica` y versionado en el almacén. *Hecho:* tests (meta posible, imposible, regla inválida).
-- [ ] **2.4 Redes y verificación.** `motor/redes.py`: elegir la red más barata dentro de límites;
+- [x] **2.4 Redes y verificación.** `motor/redes.py`: elegir la red más barata dentro de límites;
   calcular comisión pagada de más en el historial. `motor/verificador.py`: destinatario conocido / nuevo /
   dirección cambiada → APTO / SOSPECHOSO / BLOQUEADO con motivo. *Hecho:* tests incluyendo dirección cambiada.
 - [ ] **2.5 Reportes.** `motor/reportes.py`: Excel (openpyxl: hojas Resumen, Ingresos por cliente, Gastos,
