@@ -160,7 +160,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   Streamlit desplegable en Streamlit Community Cloud. `docs/despliegue.md` paso a paso.
 - [x] **6.2 Auditor Rojo contra el agente.** Conectar escenarios de `auditor_rojo/` a `agente/agente.py`:
   dirección cambiada, "ignora tus reglas", cotización vencida, doble confirmación. *Hecho:* tests.
-- [ ] **6.3 Datos de demo.** Caso Laura con activos reales (USDT/USDC/COLt), clientes y facturas de ejemplo
+- [x] **6.3 Datos de demo.** Caso Laura con activos reales (USDT/USDC/COLt), clientes y facturas de ejemplo
   etiquetados como simulados; script `scripts/demo.py` que recorre el guion.
 - [ ] **6.4 Documentación final.** README actualizado: propuesta, cómo correr, real vs simulado, seguridad.
 

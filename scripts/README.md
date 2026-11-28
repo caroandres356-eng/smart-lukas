@@ -9,6 +9,7 @@ Utilidades del loop autónomo y diagnóstico.
 | `ver_agente.py` | Vista en vivo del agente. |
 | `_leer_resultado.py` | Lee costo/error del log stream-json. |
 | `verificar_conectores.py` | Diagnóstico de conectores. |
+| `demo.py` | Demo del caso Laura (datos simulados, sin red): `python scripts/demo.py`. Test: `tests/test_demo.py`. |
 | `hooks/` | Hooks de git (anti-atribución). |
 
 - **Tests:** `tests/test_scripts_loop.py`. **Estado:** real.
