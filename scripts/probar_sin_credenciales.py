@@ -1,0 +1,124 @@
+"""Verificación punta a punta SIN credenciales ni red: `python scripts/probar_sin_credenciales.py`.
+
+Recorre: importar módulos → demo → mensaje falso de Telegram → agente (LLM `ninguno`) → motor → banco
+simulado → respuesta → pago preparado → solicitud en la bandeja. Imprime OK/FALLA por paso; sale con 1 si falla alguno.
+"""
+from __future__ import annotations
+
+import asyncio
+import importlib
+import os
+import pkgutil
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+RAIZ = Path(__file__).resolve().parent.parent
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+
+CARPETAS = ["agente", "almacen", "analisis", "aprobaciones", "auditor_rojo", "banco", "canales", "core",
+            "fakes", "motor", "servidor", "ui", "viz"]
+
+
+def forzar_entorno_vacio() -> None:
+    for k in list(os.environ):
+        if k.startswith(("BELO_", "TELEGRAM_", "LLM_")):
+            del os.environ[k]
+    os.environ.update(BANCO_MODO="simulado", LLM_PROVEEDOR="ninguno")
+
+
+def paso_importar() -> str:
+    n = 0
+    for carpeta in CARPETAS:
+        if not (RAIZ / carpeta).is_dir():
+            continue
+        pkg = importlib.import_module(carpeta)
+        for m in pkgutil.iter_modules(pkg.__path__):
+            importlib.import_module(f"{carpeta}.{m.name}")
+            n += 1
+    importlib.import_module("app")
+    return f"{n} módulos y app.py importan"
+
+
+def paso_demo() -> str:
+    from scripts import demo
+    salida = demo.correr(imprimir=lambda *_: None)
+    assert salida and all(r["ok"] for _, _, r in salida), "el guion de la demo falló"
+    return f"demo: {len(salida)} pasos OK"
+
+
+class _Msg:
+    def __init__(self, text: str) -> None:
+        self.text, self.respuestas = text, []
+
+    async def reply_text(self, t, **kw):
+        self.respuestas.append(t)
+
+
+def paso_telegram_agente_motor_banco() -> str:
+    from agente.llm import ClienteNinguno
+    from canales.telegram_bot import BotLukas
+    from scripts import demo
+    h, repo, _ = demo.crear_herramientas()
+    bot = BotLukas(repo, lambda _uid: h, ClienteNinguno())
+    upd = SimpleNamespace(effective_chat=SimpleNamespace(id=1, first_name="Laura"), message=_Msg("/saldo"))
+    asyncio.run(bot.texto(upd, SimpleNamespace(args=[])))
+    resp = upd.message.respuestas[0]
+    assert "libre" in resp.lower() or "saldo" in resp.lower(), f"respuesta inesperada: {resp[:80]}"
+    return "mensaje /saldo → agente → motor → banco simulado → respuesta"
+
+
+def paso_pago_a_bandeja() -> str:
+    from agente.agente import Agente
+    from agente.llm import LlamadaHerramienta, RespuestaLLM
+    from aprobaciones.bandeja import Bandeja
+    from fakes.fakes import RelojFalso
+    from scripts import demo
+
+    args = {"destinatario": "Proveedor", "direccion": demo.DIR_PROVEEDOR, "red": "TRON",
+            "monto": "100", "activo": "USDT"}
+
+    class LLMGuion:
+        """LLM falso: pide preparar un pago y luego resume."""
+
+        def __init__(self) -> None:
+            self.n = 0
+
+        def responder(self, system, mensajes, herramientas):
+            self.n += 1
+            if self.n == 1:
+                return RespuestaLLM(llamadas=[LlamadaHerramienta("1", "preparar_pago", args)])
+            return RespuestaLLM(texto="Dejé el pago listo para que lo apruebes en Belo.")
+
+    h, _, _ = demo.crear_herramientas()
+    res = h.ejecutar("preparar_pago", args)
+    assert res.get("estado") == "requiere_aprobacion" and res.get("ejecutada") is False, res
+    assert Agente(LLMGuion(), h).responder("Paga 100 USDT al proveedor")
+    bandeja = Bandeja(RelojFalso(), vence_en_segundos=3600, max_interrupciones_dia=5)
+    sol = bandeja.crear_solicitud(res["operacion"], res["motivo"])
+    assert sol in bandeja.pendientes(), "la solicitud no quedó pendiente en la bandeja"
+    return "pago preparado (no ejecutado) → solicitud pendiente en la bandeja"
+
+
+PASOS = [("Importar módulos y pantallas", paso_importar), ("Demo del caso Laura", paso_demo),
+         ("Telegram → agente → motor → banco", paso_telegram_agente_motor_banco),
+         ("Pago → aprobación en bandeja", paso_pago_a_bandeja)]
+
+
+def correr(imprimir=print) -> bool:
+    forzar_entorno_vacio()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    todo_ok = True
+    for nombre, fn in PASOS:
+        try:
+            imprimir(f"OK    {nombre}: {fn()}")
+        except Exception as e:  # noqa: BLE001 - se informa y se sigue
+            todo_ok = False
+            imprimir(f"FALLA {nombre}: {type(e).__name__}: {e}")
+    return todo_ok
+
+
+if __name__ == "__main__":
+    sys.exit(0 if correr() else 1)

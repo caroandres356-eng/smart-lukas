@@ -170,7 +170,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   imprimir valores), y levanta bot (polling) + servidor + avisos con un solo comando. `docs/como-conectar.md`:
   los únicos pasos humanos (token de Telegram, llave del LLM, client ID OAuth de Belo y probar `/conectar`).
   *Hecho:* tests de la validación de `.env` con variables falsas; con `.env` vacío todo corre en simulado.
-- [ ] **7.2 Verificación final sin credenciales.** Suite completa en verde, test de humo que importa cada
+- [x] **7.2 Verificación final sin credenciales.** Suite completa en verde, test de humo que importa cada
   módulo y cada pantalla, `scripts/demo.py` corre sin red en simulado, y `scripts/probar_sin_credenciales.py`
   recorre punta a punta con `.env` vacío: mensaje falso de Telegram → agente (LLM `ninguno`) → motor → banco
   simulado → respuesta y aprobación en bandeja. Imprime OK/FALLA por paso. Escribir `docs/PR_RESUMEN.md` (texto del PR hacia

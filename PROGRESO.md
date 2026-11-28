@@ -32,3 +32,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 6.3 Datos de demo: scripts/demo.py (caso Laura, USDC/USDT/COLt simulados, guion de 8 pasos vía herramientas del agente), tests/test_demo.py.
 - 6.4 README final: propuesta, cómo correr, real vs simulado, seguridad y mapa del repo.
 - 7.1 Arranque: scripts/arrancar.py (validación de .env sin imprimir valores, servidor + bot), docs/como-conectar.md, tests/test_arrancar.py.
+- 7.2 Verificación final: scripts/probar_sin_credenciales.py (OK/FALLA por paso), docs/PR_RESUMEN.md, tests/test_verificacion_final.py.
