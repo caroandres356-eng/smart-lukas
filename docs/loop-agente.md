@@ -68,19 +68,19 @@ README o fuera del mapa, y como el loop se detiene cuando un test falla, la docu
 |---|---|---|
 | `MAX_ITER` | `30` | Iteraciones máximas (≈ tareas). |
 | `PRESUPUESTO_USD` | `3` | Tope de costo estimado por iteración (`--max-budget-usd`). |
-| `PRESUPUESTO_TOTAL_USD` | `20` | Tope de costo estimado sumando todas las iteraciones. |
+| `PRESUPUESTO_TOTAL_USD` | `0` (apagado) | Opcional: tope de costo estimado sumando iteraciones. Con `0` solo frena el límite del plan. |
 | `TIMEOUT_MIN` | `40` | Minutos máximos por iteración. |
 | `MODELO` | `sonnet` | Modelo del agente. `opus` es más fuerte pero gasta bastante más límite. |
 | `SIN_AVANCE_MAX` | `2` | Iteraciones seguidas sin commit antes de detenerse. |
 
-Ejemplo: `MAX_ITER=10 PRESUPUESTO_TOTAL_USD=8 bash scripts/loop_agente.sh`
+Ejemplo: `MAX_ITER=10 bash scripts/loop_agente.sh`
 
 ## Frenos contra consumo infinito
 
 El loop **siempre termina**. Se detiene en cuanto pasa cualquiera de estas cosas:
 
 1. Llega a `MAX_ITER` iteraciones.
-2. El costo acumulado más una iteración más superaría `PRESUPUESTO_TOTAL_USD` (para *antes* de pasarse).
+2. (Solo si lo activas) el costo acumulado superaría `PRESUPUESTO_TOTAL_USD`.
 3. Claude responde que llegaste al límite de tu plan (no reintenta).
 4. Dos iteraciones seguidas sin commit nuevo.
 5. No quedan tareas `[ ]` en `PLAN.md`.
@@ -102,15 +102,15 @@ dos casos, y el loop protege los dos:
 | **Créditos de uso encendidos** (`/usage-credits`): al pasar el límite, Claude sigue y cobra aparte. | Mantenlos **apagados**. Así, al llegar al límite Claude se detiene y no te cobra; el script lo detecta y para. Revísalo con `/usage` (debe decir *"Usage credits are off"*). |
 | **`ANTHROPIC_API_KEY` en el entorno**: Claude usaría la API pagando por uso, en vez de tu plan. | El script se niega a arrancar si encuentra `ANTHROPIC_API_KEY` o `ANTHROPIC_AUTH_TOKEN`. (El `LLM_API_KEY` del `.env` del producto es otra cosa: el agente no lo usa.) |
 
-### Cómo calibrar el tope a tu plan
+### (Opcional) Tope propio en dólares
 
-El script mide **costo estimado en dólares**; tu plan mide **porcentaje de uso**. Para traducir uno al otro:
+No hace falta: con los créditos de uso apagados, el límite del plan ya frena todo. Solo si quieres guardar parte de tu semana para otras cosas:
 
 1. Mira `/usage` y anota el % semanal (por ejemplo 48 %).
 2. Corre `MAX_ITER=3 bash scripts/loop_agente.sh`.
 3. Mira otra vez `/usage` (por ejemplo 54 %) y el `acumulado≈$` en `logs/loop/resumen.txt` (por ejemplo $3).
 4. Aquí $3 ≈ 6 % → $1 ≈ 2 %. Si quieres dejar un 15 % de margen y te queda 46 %, puedes gastar ~31 % ≈ $15.
-5. Siguiente corrida: `PRESUPUESTO_TOTAL_USD=15 bash scripts/loop_agente.sh`.
+5. Ejemplo: `PRESUPUESTO_TOTAL_USD=15 bash scripts/loop_agente.sh`.
 
 Dónde ver tu uso: `/usage` en Claude Code, o claude.ai → Configuración → Uso. El límite semanal se
 reinicia en la fecha que muestra `/usage`; el loop retoma donde quedó.

@@ -6,7 +6,7 @@
 # Frenos duros contra consumo infinito y cobros:
 #   - Se niega a arrancar si hay ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN en el entorno
 #     (eso cobraría por uso de API en vez de usar tu plan).
-#   - PRESUPUESTO_TOTAL_USD: suma el costo estimado de cada iteración y para al llegar al tope.
+#   - PRESUPUESTO_TOTAL_USD (opcional, apagado por defecto = 0): tope de costo estimado sumado.
 #   - PRESUPUESTO_USD por iteración (--max-budget-usd) y TIMEOUT_MIN por iteración.
 #   - Para de inmediato si Claude responde que llegaste al límite de tu plan.
 #   - MAX_ITER iteraciones como máximo.
@@ -16,13 +16,13 @@
 #
 # Uso (Git Bash, desde la raíz):  bash scripts/loop_agente.sh
 # Ver en vivo (otra terminal): python scripts/ver_agente.py · Estado: bash scripts/estado_loop.sh
-# Variables: MAX_ITER=30 PRESUPUESTO_USD=3 PRESUPUESTO_TOTAL_USD=20 TIMEOUT_MIN=40 MODELO=sonnet
+# Variables: MAX_ITER=30 PRESUPUESTO_USD=3 PRESUPUESTO_TOTAL_USD=0 TIMEOUT_MIN=40 MODELO=sonnet
 set -u
 cd "$(dirname "$0")/.."
 
 MAX_ITER="${MAX_ITER:-30}"
 PRESUPUESTO_USD="${PRESUPUESTO_USD:-3}"
-PRESUPUESTO_TOTAL_USD="${PRESUPUESTO_TOTAL_USD:-20}"
+PRESUPUESTO_TOTAL_USD="${PRESUPUESTO_TOTAL_USD:-0}"
 TIMEOUT_MIN="${TIMEOUT_MIN:-40}"
 MODELO="${MODELO:-sonnet}"
 SIN_AVANCE_MAX="${SIN_AVANCE_MAX:-2}"
@@ -53,14 +53,14 @@ LIMITE_RE='usage limit|limit reached|reached your .*limit|hit your limit|out of 
 
 gastado="0"
 sin_avance=0
-log "=== Inicio $(date '+%F %T') · modelo=$MODELO · max_iter=$MAX_ITER · tope/iter=\$$PRESUPUESTO_USD · tope total=\$$PRESUPUESTO_TOTAL_USD"
+log "=== Inicio $(date '+%F %T') · modelo=$MODELO · max_iter=$MAX_ITER · tope/iter=\$$PRESUPUESTO_USD"
 
 for i in $(seq 1 "$MAX_ITER"); do
   [ -f DETENER ] && { log "Archivo DETENER encontrado. Fin."; break; }
   grep -q -- "- \[ \]" PLAN.md || { log "No quedan tareas pendientes. Fin."; break; }
 
   # ¿Alcanza el presupuesto total para una iteración más (en el peor caso)?
-  if python -c "import sys; sys.exit(0 if float('$gastado')+float('$PRESUPUESTO_USD')<=float('$PRESUPUESTO_TOTAL_USD') else 1)"; then :; else
+  if [ "$PRESUPUESTO_TOTAL_USD" = "0" ] || python -c "import sys; sys.exit(0 if float('$gastado')+float('$PRESUPUESTO_USD')<=float('$PRESUPUESTO_TOTAL_USD') else 1)"; then :; else
     log "Presupuesto total casi agotado (gastado ~\$$gastado de \$$PRESUPUESTO_TOTAL_USD). Me detengo antes de pasarme."
     break
   fi
