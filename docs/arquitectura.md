@@ -1,0 +1,47 @@
+# Arquitectura de Smart Lukas
+
+Capas: `core` → `banco` → `motor` → `agente`/canales/servidor → `ui`. Reglas y cuentas son código determinista; la IA solo explica.
+
+```mermaid
+flowchart TD
+  core[core: modelos y puertos] --> banco[banco: adaptadores]
+  core --> motor[motor: política, rutas, decisor]
+  banco --> motor
+  motor --> aprobaciones[aprobaciones: bandeja]
+  motor --> agente[agente: LLM explica]
+  aprobaciones --> ui[ui: Streamlit]
+  motor --> ui
+  fakes --> banco
+  fixtures --> fakes
+  auditor_rojo -. prueba .-> motor
+```
+
+## Carpetas
+
+| Carpeta | Responsabilidad | Módulos clave | La usa |
+|---|---|---|---|
+| `core/` | Contrato: modelos y puertos | `modelos.py`, `puertos.py` | todas |
+| `banco/` | Adaptadores de banco, mercado y reloj | `fabrica.py`, `simulado.py`, `belo_mcp.py` | motor, ui |
+| `motor/` | Política, rutas, decisor, explicador | `decisor.py`, `rutas.py` | ui, aprobaciones |
+| `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
+| `agente/` | Cliente LLM (solo texto) | `deepseek_cliente.py` | motor |
+| `ui/` | Pantallas Streamlit | `pago.py`, `rutas.py`, … | `app.py` |
+| `auditor_rojo/` | Pruebas adversarias | `corredor.py` | CLI |
+| `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |
+| `fixtures/` | Datos JSON de ejemplo | `saldos.json`, … | fakes |
+| `scripts/` | Utilidades del loop | `loop_agente.sh` | humano |
+| `tests/` | Suite pytest sin red | `test_*.py` | loop |
+
+## Flujo de un mensaje de Telegram hasta Belo (objetivo)
+
+Telegram → bot → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → bandeja (aprobación de la persona) → adaptador de banco → Belo MCP. Hoy el bot y el agente no existen aún; solo el motor, la bandeja y la UI.
+
+## Real vs simulado
+
+| Pieza | Estado |
+|---|---|
+| Motor, bandeja, UI | Real (sobre datos simulados) |
+| Banco | Simulado (`BANCO_MODO=simulado`) |
+| Belo MCP/API | Esqueleto, pendiente de credenciales |
+| TRM | Real vía Socrata, con caché |
+| LLM | Plantillas; DeepSeek pendiente de llave |

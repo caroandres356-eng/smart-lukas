@@ -50,7 +50,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 0 · Base
 
-- [ ] **0.0 Documentación base.** Crear `docs/arquitectura.md` (capas, diagrama Mermaid, tabla de carpetas,
+- [x] **0.0 Documentación base.** Crear `docs/arquitectura.md` (capas, diagrama Mermaid, tabla de carpetas,
   flujo de datos, real vs simulado) y un `README.md` en cada carpeta de código existente (`agente/`,
   `aprobaciones/`, `auditor_rojo/`, `banco/`, `core/`, `fakes/`, `fixtures/`, `motor/`, `scripts/`, `tests/`,
   `ui/`) describiendo lo que hay HOY, según la regla de documentación de `CLAUDE.md`. Crear

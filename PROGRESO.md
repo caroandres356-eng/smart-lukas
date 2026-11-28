@@ -2,3 +2,4 @@
 
 Una línea por tarea terminada: fecha · tarea · qué quedó.
 
+2026-11-28 · 0.0 Documentación base · docs/arquitectura.md, README en 11 carpetas y tests/test_documentacion.py
