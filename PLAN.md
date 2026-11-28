@@ -114,7 +114,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 ## Fase 3 · Agente y bot de Telegram
 
-- [ ] **3.1 Herramientas propias.** `agente/herramientas.py`: ver_panorama, ver_saldo_seguro, ver_cobros,
+- [x] **3.1 Herramientas propias.** `agente/herramientas.py`: ver_panorama, ver_saldo_seguro, ver_cobros,
   ver_gastos, ver_metas, ver_reglas, ver_bitacora, simular_escenario, comparar_redes, registrar_cobro,
   crear_meta, cambiar_regla, registrar_compromiso, generar_reporte, redactar_recordatorio, preparar_pago,
   preparar_conversion. Cada una con schema JSON, validación por el motor y registro en bitácora.

@@ -25,7 +25,7 @@ flowchart TD
 | `banco/` | Adaptadores de banco, mercado y reloj | `fabrica.py` (`obtener_banco_belo`), `simulado.py`, `belo_mcp.py`, `mcp_cliente.py` | motor, ui |
 | `motor/` | Política, rutas, decisor, explicador | `decisor.py`, `rutas.py`, `saldo_seguro.py`, `cobrador.py`, `metas.py`, `redes.py`, `verificador.py`, `reportes.py`, `avisos.py` | ui, aprobaciones |
 | `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
-| `agente/` | Cliente LLM (solo texto) | `deepseek_cliente.py` | motor |
+| `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero) y cliente LLM | `herramientas.py`, `deepseek_cliente.py` | bot, motor |
 | `ui/` | Pantallas Streamlit | `pago.py`, `rutas.py`, … | `app.py` |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py` | CLI |
 | `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |

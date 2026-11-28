@@ -16,3 +16,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 2.4 Redes y verificación: `motor/redes.py` y `motor/verificador.py` con tests (dirección cambiada → BLOQUEADO).
 2026-11-28 · 2.5 Reportes · motor/reportes.py (Excel 5 hojas y Word narrativo desde DatosReporte), test_reportes.py
 2026-11-28 · 2.6 Avisos · motor/avisos.py (4 reglas, tope semanal, sin repetir, con fuente), test_avisos.py
+2026-11-28 · 3.1 Herramientas propias · agente/herramientas.py (17 herramientas, schemas, bitácora, preparar_* sin ejecutar), test_herramientas.py
