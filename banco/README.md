@@ -8,7 +8,7 @@ Adaptadores de `BancoPort`, `MercadoPort` y `Reloj`. El resto del código los ob
 | `simulado.py` | Banco simulado (`fuente="simulado"`). |
 | `belo_mcp.py` | `BeloMcpBanco` sobre `mcp_cliente`: tools de lectura y métodos de escritura condicionados por bandera. La autorización de entrega solo pide scopes de lectura; no habilita previews ni confirmaciones reales. Las tasas textuales terminadas en `%` se convierten a la fracción `Decimal` del dominio. Tests: `test_belo_mcp.py`. |
 | `belo_simulado.py` | `BeloSimulado`: imita las 18 tools `belo_*` (contactos, redes con comisiones distintas, bóvedas, depósitos de clientes, preview → confirm → `awaiting_approval` → `aprobar()`), idempotente. Se pasa como `cliente=` a `BeloMcpBanco`. Tests: `test_belo_simulado.py`. |
-| `mcp_cliente.py` | Cliente MCP (SDK `mcp`, Streamable HTTP) con OAuth 2.1 PKCE, cliente público y scopes de lectura; tokens cifrados vía `almacen/`. `FlujoOAuthMcp` cancela tareas al rechazar o expirar el consentimiento. |
+| `mcp_cliente.py` | Cliente MCP (SDK `mcp`, Streamable HTTP) con OAuth 2.1 PKCE, cliente público y scopes de lectura; tokens cifrados vía `almacen/`. El cliente DCR se guarda cifrado en la base (`config_app`); `BELO_OAUTH_CLIENTE_RUTA` solo se importa una vez. `FlujoOAuthMcp` cancela tareas al rechazar o expirar el consentimiento. |
 | `belo_api.py` | Adaptador REST heredado, no usado por Smart Lukas; el arranque rechaza `BANCO_MODO=api`. Belo se conecta exclusivamente por MCP. |
 | `mercado.py` | TRM real vía Socrata con caché y fallbacks. |
 | `reloj.py` | Reloj simulado para la demo. |

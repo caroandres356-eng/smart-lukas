@@ -209,7 +209,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
 - [x] **8.3 Postgres.** Agregar `psycopg[binary]>=3.2` a `requirements.txt`; el repositorio acepta
   `postgresql+psycopg://...` (incluido socket `/cloudsql/...`) con `pool_pre_ping`. SQLite sigue por defecto.
   *Hecho:* test que crea el engine con URL Postgres sin conectarse y suite verde con SQLite.
-- [ ] **8.4 Registro OAuth (DCR) en la base.** Guardar el cliente registrado por DCR en el almacén (cifrado) en vez
+- [x] **8.4 Registro OAuth (DCR) en la base.** Guardar el cliente registrado por DCR en el almacén (cifrado) en vez
   del archivo `BELO_OAUTH_CLIENTE_RUTA`; si existe el archivo y la base está vacía, importarlo una vez.
   *Hecho:* tests de guardar/leer/migrar; reiniciar el servidor no vuelve a registrar el cliente.
 - [ ] **8.5 Login en la web.** Si existe `WEB_CLAVE`, Streamlit pide clave antes de cualquier pantalla

@@ -29,6 +29,14 @@ class TokenBelo(Base):
     actualizado: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
 
+class ConfigApp(Base):
+    """Valores cifrados de la app (no de una persona), p. ej. el cliente OAuth registrado por DCR."""
+    __tablename__ = "config_app"
+    clave: Mapped[str] = mapped_column(String(64), primary_key=True)
+    valor_cifrado: Mapped[str] = mapped_column(Text)
+    actualizado: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
 class Politica(Base):
     __tablename__ = "politicas"
     __table_args__ = (UniqueConstraint("usuario_id", "version"),)

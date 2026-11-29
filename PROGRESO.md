@@ -40,3 +40,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 8.1 Webhook de Telegram en FastAPI (servidor/webhook.py): secreto 403, sin bot 503, registro idempotente al arrancar; arrancar.py acepta webhook.
 - 8.2 POST /tareas/conciliar y /tareas/avisos con X-Tareas-Secreto (403/503) y conteos JSON; PROGRAMAR_TAREAS=false ya apagaba APScheduler.
 - 8.3 Postgres: crear_engine/normalizar_url (psycopg, pool_pre_ping), requirements y tests sin conectar.
+- 8.4 Cliente OAuth (DCR) en la base: tabla `config_app` cifrada; `AlmacenClientesOAuth(repo=...)` importa el archivo una vez.

@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from almacen import cifrado
-from almacen.modelos_db import (AvisoEnviado, Base, Bitacora, CobroEsperado, Compromiso, Meta,
+from almacen.modelos_db import (AvisoEnviado, Base, Bitacora, CobroEsperado, Compromiso, ConfigApp, Meta,
                                 Politica, TokenBelo, Usuario)
 
 URL_POR_DEFECTO = "sqlite:///almacen/lukas.db"
@@ -88,6 +88,22 @@ class Repositorio:
             if t:
                 s.delete(t)
                 s.commit()
+
+    # --- configuración de la app (cifrada) ---
+    def guardar_config(self, clave: str, valor: str) -> None:
+        enc = cifrado.cifrar(valor, self._llave)
+        with self._sesion() as s:
+            c = s.get(ConfigApp, clave)
+            if c is None:
+                s.add(ConfigApp(clave=clave, valor_cifrado=enc))
+            else:
+                c.valor_cifrado = enc
+            s.commit()
+
+    def leer_config(self, clave: str) -> str | None:
+        with self._sesion() as s:
+            c = s.get(ConfigApp, clave)
+            return cifrado.descifrar(c.valor_cifrado, self._llave) if c else None
 
     # --- políticas versionadas ---
     def guardar_politica(self, usuario_id: int, contenido: dict) -> int:

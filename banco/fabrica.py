@@ -143,7 +143,7 @@ def obtener_banco_mcp_usuario(repo, usuario_id: int, *, client_id: str | None = 
     url = url_mcp or os.getenv("BELO_MCP_URL", "https://b2b.belo.app/mcp")
     almacenamiento = AlmacenTokensMcp(
         repo, usuario_id, client_id=client_id, redirect_uri=redirect_uri,
-        clientes=AlmacenClientesOAuth(ruta_clientes),
+        clientes=AlmacenClientesOAuth(ruta_clientes, repo=repo),
     )
     auth = crear_autenticacion(url, almacenamiento, redirect_uri=redirect_uri)
     cliente = ClienteMcp(url, auth=auth)

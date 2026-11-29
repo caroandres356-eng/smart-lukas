@@ -45,6 +45,7 @@ SCOPES_LECTURA = (
 _SCOPES_LECTURA = frozenset(SCOPES_LECTURA.split())
 REDIRECT_URI_POR_DEFECTO = "http://localhost:8765/callback"
 RUTA_CLIENTE_POR_DEFECTO = Path.home() / ".smart-lukas" / "oauth_cliente.json"
+CLAVE_CLIENTE_OAUTH = "oauth_cliente_belo"
 
 
 class AlmacenClientesOAuth:
@@ -54,10 +55,23 @@ class AlmacenClientesOAuth:
     `BELO_OAUTH_CLIENTE_RUTA`). Los tokens de cada persona sí van cifrados al repositorio.
     """
 
-    def __init__(self, ruta: str | Path | None = None):
+    def __init__(self, ruta: str | Path | None = None, repo: Any = None):
         self._ruta = Path(ruta or os.getenv("BELO_OAUTH_CLIENTE_RUTA") or RUTA_CLIENTE_POR_DEFECTO)
+        self._repo = repo
 
     def leer(self) -> OAuthClientInformationFull | None:
+        """Con ``repo`` la fuente es la base (cifrada); el archivo solo se importa una vez."""
+        if self._repo is None:
+            return self._leer_archivo()
+        crudo = self._repo.leer_config(CLAVE_CLIENTE_OAUTH)
+        if crudo:
+            return OAuthClientInformationFull.model_validate(json.loads(crudo))
+        info = self._leer_archivo()
+        if info is not None:
+            self.guardar(info)  # migración única archivo -> base
+        return info
+
+    def _leer_archivo(self) -> OAuthClientInformationFull | None:
         if not self._ruta.exists():
             return None
         try:
@@ -73,6 +87,10 @@ class AlmacenClientesOAuth:
     def guardar(self, info: OAuthClientInformationFull) -> None:
         if info.client_secret or info.token_endpoint_auth_method not in (None, "none"):
             raise ValueError("Smart Lukas solo admite clientes OAuth públicos sin secreto.")
+        if self._repo is not None:
+            self._repo.guardar_config(
+                CLAVE_CLIENTE_OAUTH, json.dumps(info.model_dump(mode="json", exclude_none=True)))
+            return
         self._ruta.parent.mkdir(parents=True, exist_ok=True)
         fd, temporal = tempfile.mkstemp(
             prefix=f".{self._ruta.name}.", suffix=".tmp", dir=self._ruta.parent
@@ -253,7 +271,7 @@ class FlujoOAuthMcp:
         self._reloj = reloj
         self._ttl = ttl
         self._pendientes: dict[str, _AutorizacionPendiente] = {}
-        self._clientes = AlmacenClientesOAuth(ruta_clientes)
+        self._clientes = AlmacenClientesOAuth(ruta_clientes, repo=repo)
         self._inicio_lock = asyncio.Lock()
 
     @staticmethod

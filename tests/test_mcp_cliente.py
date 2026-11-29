@@ -325,3 +325,42 @@ def test_flujo_sin_client_id_funciona_y_usa_almacen_compartido(tmp_path):
         assert await flujo.completar("st", "codigo-falso") == ["belo_get_balances"]
 
     asyncio.run(conectar())
+
+
+def _info(cid="cid-db"):
+    return OAuthClientInformationFull(
+        client_id=cid, redirect_uris=["https://lukas.example/callback"],
+        token_endpoint_auth_method="none")
+
+
+def test_cliente_oauth_en_base_guarda_lee_y_sobrevive_reinicio(tmp_path):
+    repo = _repo()
+    ruta = tmp_path / "cliente.json"
+    AlmacenClientesOAuth(ruta, repo=repo).guardar(_info())
+    assert not ruta.exists()  # con base no se escribe archivo
+    assert AlmacenClientesOAuth(ruta, repo=repo).leer().client_id == "cid-db"  # "reinicio"
+    from almacen.modelos_db import ConfigApp
+    with repo._sesion() as s:
+        assert "cid-db" not in s.get(ConfigApp, "oauth_cliente_belo").valor_cifrado
+
+
+def test_cliente_oauth_importa_archivo_una_sola_vez(tmp_path):
+    repo = _repo()
+    ruta = tmp_path / "cliente.json"
+    AlmacenClientesOAuth(ruta).guardar(_info("cid-archivo"))
+    assert AlmacenClientesOAuth(ruta, repo=repo).leer().client_id == "cid-archivo"
+    ruta.unlink()  # ya migrado: la base responde sin archivo
+    assert AlmacenClientesOAuth(ruta, repo=repo).leer().client_id == "cid-archivo"
+    AlmacenClientesOAuth(ruta).guardar(_info("otro"))  # la base manda sobre un archivo posterior
+    assert AlmacenClientesOAuth(ruta, repo=repo).leer().client_id == "cid-archivo"
+
+
+def test_dcr_con_repo_no_vuelve_a_registrar(tmp_path):
+    repo = _repo()
+    u = repo.obtener_o_crear_usuario("1")
+    ruta = tmp_path / "cliente.json"
+    a = AlmacenTokensMcp(repo, u.id, clientes=AlmacenClientesOAuth(ruta, repo=repo))
+    assert asyncio.run(a.get_client_info()) is None
+    asyncio.run(a.set_client_info(_info()))
+    b = AlmacenTokensMcp(repo, u.id, clientes=AlmacenClientesOAuth(ruta, repo=repo))
+    assert asyncio.run(b.get_client_info()).client_id == "cid-db"
