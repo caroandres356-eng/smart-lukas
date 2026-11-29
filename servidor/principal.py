@@ -34,9 +34,15 @@ def crear_desde_entorno(env: dict | None = None):
             crear_herramientas = conexion.crear_herramientas
         except ValueError as exc:  # /salud debe arrancar aunque falte config opcional de Belo.
             print(f"AVISO: OAuth de Belo quedó sin cablear: {exc}")
+    from canales.enviador import crear_enviador
+    from servidor.tareas import avisos_activos
+
+    token = (e.get("TELEGRAM_BOT_TOKEN") or "").strip()
     return crear_app(repo, crear_herramientas=crear_herramientas,
                      secreto_webhook=e.get("TELEGRAM_WEBHOOK_SECRETO") or None,
                      iniciar_oauth=iniciar_oauth, completar_oauth=completar_oauth,
+                     enviar=crear_enviador(token) if token else None,
+                     avisos_activos=lambda uid: avisos_activos(repo, uid),
                      programar=(e.get("PROGRAMAR_TAREAS", "true").lower() == "true"),
                      hora_avisos=int(e.get("HORA_AVISOS") or 9))
 

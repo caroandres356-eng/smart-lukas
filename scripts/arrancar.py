@@ -123,9 +123,15 @@ def main(argv: list[str] | None = None) -> int:
             return None
         return f"{public_base_url}/oauth/belo/inicio?{urlencode({'chat_id': usuario.chat_id})}"
 
+    from canales.enviador import crear_enviador
+    from servidor.tareas import avisos_activos
+
+    token = (env.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    enviar = crear_enviador(token) if token else None  # avisos diarios y "cuenta conectada ✅"
     app = crear_app(repo, crear_herramientas=conexion.crear_herramientas,
                     secreto_webhook=env.get("TELEGRAM_WEBHOOK_SECRETO") or None,
                     iniciar_oauth=conexion.iniciar_oauth, completar_oauth=conexion.completar_oauth,
+                    enviar=enviar, avisos_activos=lambda uid: avisos_activos(repo, uid),
                     programar=True, hora_avisos=int(env.get("HORA_AVISOS") or 9))
     puerto = int(env.get("PORT") or 8080)
     servidor = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=puerto, log_level="info"))
@@ -133,7 +139,6 @@ def main(argv: list[str] | None = None) -> int:
     hilo.start()
     print(f"Servidor en el puerto {puerto} (avisos diarios y OAuth activos).")
 
-    token = (env.get("TELEGRAM_BOT_TOKEN") or "").strip()
     if not token:
         print("Sin token de Telegram: solo corre el servidor. Ctrl+C para salir.")
         try:

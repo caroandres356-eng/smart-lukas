@@ -7,6 +7,16 @@ from __future__ import annotations
 from typing import Callable
 
 
+def avisos_activos(repo, usuario_id: int) -> bool:
+    """Activos por defecto; manda el último ``/avisos on|off`` de la persona.
+
+    Solo cuentan ``avisos:on`` y ``avisos:off``: otros eventos (p. ej. ``avisos:error``) no cambian la
+    preferencia, para que un fallo de envío no apague los avisos en silencio.
+    """
+    eventos = [b.evento for b in repo.listar_bitacora(usuario_id) if b.evento in ("avisos:on", "avisos:off")]
+    return not eventos or eventos[-1] == "avisos:on"
+
+
 def _cobros(res: dict) -> list[dict]:
     return (res.get("cobros") or []) if res.get("ok") else []
 
@@ -38,9 +48,11 @@ def enviar_avisos(repo, crear_herramientas: Callable[[int], object], enviar: Cal
                   avisos_activos: Callable[[int], bool] = lambda uid: True) -> int:
     """Manda a cada persona (con avisos activos) los cobros vencidos/parciales, sin repetir."""
     enviados = 0
+    from canales.enviador import es_chat_telegram
+
     for u in repo.listar_usuarios():
-        if not avisos_activos(u.id):
-            continue
+        if not es_chat_telegram(u.chat_id) or not avisos_activos(u.id):
+            continue  # perfiles locales (p. ej. "web-local") no reciben mensajes
         try:
             res = crear_herramientas(u.id).ejecutar("ver_cobros", {})
         except Exception as e:  # noqa: BLE001
@@ -51,8 +63,11 @@ def enviar_avisos(repo, crear_herramientas: Callable[[int], object], enviar: Cal
                 continue
             if not repo.marcar_aviso(u.id, f"cobro_{c['estado']}:{c.get('cobro_id')}"):
                 continue
-            enviar(u.chat_id, f"Cobro {c['estado']}: {c.get('cliente')} te debe {c.get('pendiente')} "
-                              f"(esperado {c.get('esperado')}, recibido {c.get('recibido')}). "
-                              "¿Quieres que prepare un recordatorio?")
+            ok = enviar(u.chat_id, f"Cobro {c['estado']}: {c.get('cliente')} te debe {c.get('pendiente')} "
+                                   f"(esperado {c.get('esperado')}, recibido {c.get('recibido')}). "
+                                   "¿Quieres que prepare un recordatorio?")
+            if ok is False:  # Telegram no lo aceptó: queda en bitácora, no cuenta como enviado
+                repo.registrar("avisos:fallo_envio", {"cobro_id": c.get("cobro_id")}, u.id)
+                continue
             enviados += 1
     return enviados

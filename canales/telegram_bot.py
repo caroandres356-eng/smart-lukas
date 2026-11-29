@@ -318,9 +318,10 @@ class BotLukas:
             await update.message.reply_text("🔕 *Avisos desactivados.* Puedes reactivarlos con /avisos on.", parse_mode="Markdown")
 
     def avisos_activos(self, usuario_id: int) -> bool:
-        """Activos por defecto; manda el último /avisos de la persona."""
-        eventos = [b.evento for b in self.repo.listar_bitacora(usuario_id) if b.evento.startswith("avisos:")]
-        return not eventos or eventos[-1] == "avisos:on"
+        """Activos por defecto; manda el último /avisos on|off de la persona (misma regla que el servidor)."""
+        from servidor.tareas import avisos_activos
+
+        return avisos_activos(self.repo, usuario_id)
 
     # ---- texto, voz y botones
     async def texto(self, update, context) -> None:
