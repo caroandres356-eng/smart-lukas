@@ -213,6 +213,65 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
 .sl-section { font-size:1.1rem; font-weight:700; color:var(--sl-tinta); margin:22px 0 10px; }
 
+/* Bandeja: tarjeta foco, anillo de cuenta regresiva, opciones con consecuencia, cola e historial */
+[class*="st-key-card_bandeja_urge"] { border-color:#e9a29c !important; box-shadow:0 6px 24px rgba(179,38,30,.12); }
+.sl-foco-monto { font-size:2.6rem; font-weight:800; letter-spacing:-.03em; line-height:1.05; margin-top:10px; color:var(--sl-tinta); font-variant-numeric:tabular-nums; }
+.sl-foco-monto span { color:var(--sl-tinta-2); font-weight:600; font-size:1.3rem; letter-spacing:-.01em; }
+.sl-foco-monto.c { font-size:1.9rem; margin-top:8px; }
+.sl-meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.sl-meta span { font-size:.84rem; color:#33403a; background:var(--sl-gris-suave); border-radius:8px; padding:4px 9px; }
+.sl-anillo { --c:#c98a1b; width:108px; height:108px; border-radius:50%; display:grid; place-items:center; margin-left:auto; }
+.sl-anillo > div { width:86px; height:86px; border-radius:50%; background:#fff; display:grid; place-items:center; text-align:center; }
+.sl-anillo .s { font-size:1.65rem; font-weight:800; font-variant-numeric:tabular-nums; line-height:1; color:#5c3800; }
+.sl-anillo .u { font-size:.68rem; color:var(--sl-tinta-2); font-weight:600; margin-top:2px; }
+.sl-anillo.urge .s { color:var(--sl-rojo); }
+.sl-anillo.c { width:72px; height:72px; } .sl-anillo.c > div { width:56px; height:56px; } .sl-anillo.c .s { font-size:1.15rem; }
+.sl-regla { margin:16px 0 14px; background:#f7f9f8; border:1px solid var(--sl-borde); border-radius:12px; padding:12px 14px; font-size:.9rem; color:#33403a; display:flex; gap:10px; }
+.sl-regla .ic { width:22px; height:22px; border-radius:6px; background:var(--sl-ambar-suave); color:var(--sl-ambar); display:grid; place-items:center; font-weight:800; font-size:.8rem; flex-shrink:0; }
+.sl-regla b { color:var(--sl-tinta); }
+.sl-aviso { font-size:.8rem; color:var(--sl-tinta-2); margin-top:12px; }
+[class*="st-key-opc_"] { border:1.5px solid var(--sl-borde); border-radius:14px; padding:16px 16px 16px; background:#fff; gap:.9rem; transition:border-color .15s, box-shadow .15s; }
+[class*="st-key-opc_"]:hover { border-color:#b9c6be; box-shadow:0 4px 14px rgba(16,24,20,.07); }
+[class*="st-key-opc_solo_esta_vez"] { border-color:var(--sl-verde); background:#f6fbf7; }
+[class*="st-key-opc_"] > [data-testid="stElementContainer"]:last-child { margin-top:auto; }
+[class*="st-key-opc_nunca"]:hover { border-color:#e9a29c; }
+[class*="st-key-opc_nunca"] button p { color:var(--sl-rojo); }
+.sl-opc { padding-bottom:16px; }
+.sl-opc .t { font-weight:700; font-size:.95rem; display:flex; align-items:center; gap:8px; color:var(--sl-tinta); }
+.sl-opc .t i { width:22px; height:22px; border-radius:999px; display:grid; place-items:center; font-style:normal; font-size:.75rem; font-weight:800; flex-shrink:0; }
+.sl-opc .c { font-size:.8rem; color:var(--sl-tinta-2); line-height:1.4; margin-top:6px; min-height:2.3em; }
+.sl-opc .r { font-size:.76rem; font-weight:600; border-radius:8px; padding:5px 8px; margin-top:8px; display:inline-block; }
+.sl-opc.solo_esta_vez .t i { background:var(--sl-verde); color:#fff; } .sl-opc.solo_esta_vez .r { background:var(--sl-verde-suave); color:#1f5f24; }
+.sl-opc.siempre .t i { background:var(--sl-verde-suave); color:var(--sl-verde); } .sl-opc.siempre .r { background:var(--sl-verde-suave); color:#1f5f24; }
+.sl-opc.nunca .t i { background:var(--sl-rojo-suave); color:var(--sl-rojo); } .sl-opc.nunca .r { background:var(--sl-rojo-suave); color:var(--sl-rojo); }
+.sl-sec { font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--sl-tinta-2); margin:0 0 10px; display:flex; justify-content:space-between; gap:8px; }
+.sl-cupo { display:flex; gap:5px; margin-top:10px; } .sl-cupo i { flex:1; height:7px; border-radius:999px; background:var(--sl-gris-suave); }
+.sl-cupo i.u { background:#c98a1b; }
+[class*="st-key-card_historial"] { margin-top:22px; }
+.sl-vacio { background:#fff; border:1px dashed #cfdcd3; border-radius:20px; padding:34px 26px; text-align:center; }
+.sl-vacio .ic { width:52px; height:52px; border-radius:16px; background:var(--sl-verde-suave); color:var(--sl-verde); display:grid; place-items:center; margin:0 auto 10px; font-size:1.4rem; font-weight:800; }
+.sl-vacio h3 { margin:0; padding:0; font-size:1.1rem; color:var(--sl-tinta); } .sl-vacio p { margin:6px auto 0; color:var(--sl-tinta-2); max-width:44ch; font-size:.9rem; }
+.sl-cola { display:grid; gap:10px; }
+.sl-cola-it { background:#fff; border:1px solid var(--sl-borde); border-radius:14px; padding:13px 15px; }
+.sl-cola-it .a { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.sl-cola-it .m { font-weight:800; font-size:1.1rem; font-variant-numeric:tabular-nums; color:var(--sl-tinta); }
+.sl-cola-it .s { font-size:.8rem; color:var(--sl-tinta-2); margin-top:4px; }
+.sl-cola-it .e { font-size:.78rem; color:#33403a; margin-top:8px; background:var(--sl-gris-suave); border-radius:8px; padding:6px 8px; }
+.sl-porque { background:#fbfcfb; border:1px solid var(--sl-borde); border-radius:14px; padding:13px 15px; font-size:.82rem; color:#33403a; }
+.sl-porque b { display:block; color:var(--sl-tinta); margin-bottom:4px; font-size:.85rem; }
+.sl-tl { list-style:none; margin:0; padding:0; position:relative; }
+.sl-tl::before { content:""; position:absolute; left:15px; top:8px; bottom:8px; width:2px; background:var(--sl-gris-suave); }
+.sl-tl li { display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:14px; padding:10px 0; position:relative; align-items:start; margin:0; }
+.sl-tl .dot { width:32px; height:32px; border-radius:999px; display:grid; place-items:center; font-weight:800; font-size:.85rem; z-index:1; border:3px solid #fff; }
+.sl-tl .ok .dot { background:var(--sl-verde-suave); color:var(--sl-verde); }
+.sl-tl .bad .dot { background:var(--sl-rojo-suave); color:var(--sl-rojo); }
+.sl-tl .neutral .dot { background:var(--sl-gris-suave); color:var(--sl-tinta-2); }
+.sl-tl .t { font-weight:700; color:var(--sl-tinta); } .sl-tl .t span { font-weight:500; color:var(--sl-tinta-2); }
+.sl-tl .s { font-size:.84rem; color:var(--sl-tinta-2); margin-top:2px; }
+.sl-tl .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
+.sl-tl .h { font-size:.8rem; color:var(--sl-tinta-2); white-space:nowrap; font-variant-numeric:tabular-nums; text-align:right; }
+@media (max-width: 640px) { .sl-tl li { grid-template-columns:32px minmax(0,1fr); } .sl-tl .h { grid-column:2; text-align:left; } .sl-foco-monto { font-size:2.1rem; } }
+
 /* Barra lateral */
 [data-testid="stSidebar"] .sl-brand { font-size:1.35rem; font-weight:800; color:var(--sl-tinta); letter-spacing:-0.01em; }
 [data-testid="stSidebar"] .sl-brand span { color:var(--sl-verde); }
@@ -295,6 +354,24 @@ def tarjeta(titulo: str, valor: str, detalle: str = "", resaltada: bool = False,
     )
 
 
+def fila_kpis(items: list[dict], columnas: int | None = None) -> None:
+    """Fila de KPIs como la del Panel: una sola cuadrícula, todas de la misma altura, títulos sin mayúsculas.
+
+    Cada item: {"titulo", "valor", "unidad"?, "detalle"?, "resaltada"?, "insignia"? (HTML ya escapado),
+    "detalle_html"? (HTML ya escapado, p. ej. una barra; reemplaza a "detalle")}.
+    """
+    cols = f" style='grid-template-columns:repeat({columnas},minmax(0,1fr))'" if columnas else ""
+    tarjetas = []
+    for it in items:
+        unidad = f" <small>{escape(it['unidad'])}</small>" if it.get("unidad") else ""
+        texto = it.get("detalle_html") or (escape(it["detalle"]) if it.get("detalle") else "")
+        detalle = f"<div class='d'>{texto}</div>" if texto else ""
+        clase = "sl-kpi on" if it.get("resaltada") else "sl-kpi"
+        tarjetas.append(f"<div class='{clase}'><div class='k'>{escape(it['titulo'])}{it.get('insignia', '')}</div>"
+                        f"<div class='v'>{escape(it['valor'])}{unidad}</div>{detalle}</div>")
+    _html(f"<div class='sl-kpis'{cols}>{''.join(tarjetas)}</div>")
+
+
 def chips(pares: list[tuple[str, str]]) -> None:
     _html('<div class="sl-chips">' + "".join(f'<span class="sl-chip">{escape(k)} <b>{escape(v)}</b></span>' for k, v in pares) + "</div>")
 
@@ -316,6 +393,18 @@ def echarts(opciones: dict, alto: int = 360, clave: str | None = None) -> None:
     from streamlit_echarts import st_echarts
 
     st_echarts(options=opciones, height=f"{alto}px", key=clave)
+
+
+def anillo(quedan: int, total: int, compacto: bool = False) -> str:
+    """Anillo de cuenta regresiva: ámbar y, en los últimos 15 s, rojo. Solo dibuja los segundos que recibe."""
+    urge = quedan <= 15
+    color = "#b3261e" if urge else "#c98a1b"
+    grados = max(min(quedan / max(total, 1), 1), 0) * 360
+    clases = "sl-anillo" + (" urge" if urge else "") + (" c" if compacto else "")
+    unidad = "s" if compacto else "segundos"
+    return (f"<div class='{clases}' role='timer' aria-label='Vence en {quedan} segundos' "
+            f"style='background:conic-gradient({color} {grados:.0f}deg, #f0f2f1 0)'>"
+            f"<div><div><div class='s'>{quedan}</div><div class='u'>{unidad}</div></div></div></div>")
 
 
 def seccion(titulo: str) -> None:

@@ -28,9 +28,9 @@ flowchart TD
 | `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero), verificación numérica y respuesta legible de respaldo | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
 | `canales/` | Bot de Telegram; identifica datos simulados y registra decisiones localmente sin aprobar pagos en Belo | `telegram_bot.py` | arranque local, servidor |
 | `servidor/` | FastAPI: webhook de Telegram, OAuth de Belo, avisos y conciliación diarios (APScheduler), ejecutor de operaciones aprobadas | `app.py`, `tareas.py`, `ejecutor.py`, `principal.py` (entrada de producción) | despliegue (`docs/despliegue.md`) |
-| `ui/` | Pantallas Streamlit; aísla datos por sesión y bloquea MCP porque aún no hay identidad/OAuth web por usuario | `panorama.py`, `gestion.py`, `redes_escenarios.py`, `ajustes.py`, `datos.py` | `app.py` |
+| `ui/` | Pantallas Streamlit agrupadas en 5 secciones con pestañas (Inicio, Tu pago, Agente, Tu plata, Reglas y ajustes); aísla datos por sesión y bloquea MCP porque aún no hay identidad/OAuth web por usuario | `secciones.py`, `panel.py`, `rutas.py`, `bandeja.py`, `gestion.py`, `redes_escenarios.py`, `datos.py` | `app.py` |
 | `analisis/` | Escenarios del dólar (reutiliza `motor.rutas`) | `escenarios.py` | ui |
-| `viz/` | Gráficos de la UI (evolución, flujo, reparto, rutas) | `estilo.py`, `flujo.py`, `evolucion.py` | ui |
+| `viz/` | Gráficos de la UI en ECharts (evolución, flujo, rutas, escenarios del dólar, saldo libre, redes) | `estilo.py`, `flujo.py`, `evolucion_echarts.py`, `escenarios_echarts.py`, `saldo.py` | ui |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py`, `contra_agente.py` (ataques al agente) | CLI |
 | `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |
 | `fixtures/` | Datos JSON de ejemplo | `saldos.json`, … | fakes |

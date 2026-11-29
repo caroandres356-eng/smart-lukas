@@ -47,39 +47,38 @@ def render() -> None:
     for o in a_pesos:
         por_dia[o.fecha_programada] = por_dia.get(o.fecha_programada, Decimal(0)) + o.monto
     dia_max = max(por_dia, key=por_dia.get, default=None)
-    c1, c2 = st.columns(2)
-    with c1:
-        detalle = "Más que esto va a tu bandeja"
-        if mayor:
-            detalle = _barra(mayor.monto, pol.auto_max_usd_por_operacion,
-                             f"La mayor del plan: {c.dolares(mayor.monto)} ({mayor.categoria})")
-        c.tarjeta("Por operación", c.dolares(pol.auto_max_usd_por_operacion), detalle)
-    with c2:
-        detalle = "Suma de las conversiones del día"
-        if dia_max:
-            detalle = _barra(por_dia[dia_max], pol.auto_max_usd_por_dia,
-                             f"El día con más conversiones ({c.fecha_corta(dia_max)}): {c.dolares(por_dia[dia_max])}")
-        c.tarjeta("Por día", c.dolares(pol.auto_max_usd_por_dia), detalle)
+    por_op = {"titulo": "Por operación", "valor": c.dolares(pol.auto_max_usd_por_operacion),
+              "detalle": "Más que esto va a tu bandeja"}
+    if mayor:
+        por_op["detalle_html"] = _barra(mayor.monto, pol.auto_max_usd_por_operacion,
+                                        f"La mayor del plan: {c.dolares(mayor.monto)} ({mayor.categoria})")
+    por_dia_kpi = {"titulo": "Por día", "valor": c.dolares(pol.auto_max_usd_por_dia),
+                   "detalle": "Suma de las conversiones del día"}
+    if dia_max:
+        por_dia_kpi["detalle_html"] = _barra(
+            por_dia[dia_max], pol.auto_max_usd_por_dia,
+            f"El día con más conversiones ({c.fecha_corta(dia_max)}): {c.dolares(por_dia[dia_max])}")
+    # Mismas filas de KPIs que el Panel: tarjetas de igual altura y títulos sin mayúsculas.
+    c.fila_kpis([por_op, por_dia_kpi], columnas=2)
 
     c.seccion("Reservas")
-    c3, c4 = st.columns(2)
-    with c3:
-        c.tarjeta("Impuestos", f"{pol.impuestos_pct} %", "Del ingreso, guardado en USDT")
-    with c4:
-        c.tarjeta("Colchón", c.dolares(pol.colchon_usd), "Se queda en USD y nunca se convierte")
+    c.fila_kpis([
+        {"titulo": "Impuestos", "valor": f"{pol.impuestos_pct} %", "detalle": "Del ingreso, guardado en USDT"},
+        {"titulo": "Colchón", "valor": c.dolares(pol.colchon_usd), "detalle": "Se queda en USD y nunca se convierte"},
+    ], columnas=2)
 
     c.seccion("Bandeja")
-    c5, c6 = st.columns(2)
-    with c5:
-        c.tarjeta("Las solicitudes vencen en", f"{pol.vence_en_segundos} s", "Sin respuesta, no se ejecuta nada")
-    with c6:
-        c.tarjeta("Interrupciones al día", f"máx. {pol.max_interrupciones_dia}", "Las demás esperan en cola")
+    c.fila_kpis([
+        {"titulo": "Las solicitudes vencen en", "valor": f"{pol.vence_en_segundos} s",
+         "detalle": "Sin respuesta, no se ejecuta nada"},
+        {"titulo": "Interrupciones al día", "valor": f"máx. {pol.max_interrupciones_dia}",
+         "detalle": "Las demás esperan en cola"},
+    ], columnas=2)
 
     c.seccion("Gastos fijos")
-    cols = st.columns(max(len(pol.gastos_fijos), 1))
-    for col, gasto in zip(cols, pol.gastos_fijos):
-        with col:
-            c.tarjeta(gasto.nombre.capitalize(), c.pesos(gasto.monto_cop), f"Se paga el día {gasto.dia}")
+    if pol.gastos_fijos:
+        c.fila_kpis([{"titulo": g.nombre.capitalize(), "valor": c.pesos(g.monto_cop), "detalle": f"Se paga el día {g.dia}"}
+                     for g in pol.gastos_fijos], columnas=min(len(pol.gastos_fijos), 4))
 
     c.seccion("Lo que el agente aprendió")
     if pol.reglas_aprendidas:

@@ -14,9 +14,11 @@ def render() -> None:
     c.encabezado("Operaciones", "Lo que hará el agente con tu pago: cada operación pasa por tus reglas y lleva su motivo.",
                  simulado=estado.fuente_actual() == "simulado")
     prop = estado.propuesta()
+    estado.sincronizar_bandeja(prop)
+    resueltas = estado.estados_bandeja()
     pol = estado.politica()
     hoy = st.session_state["reloj"].hoy()
-    conteo = calendario.resumen(prop)
+    conteo = calendario.resumen(prop, resueltas)
 
     c._html(
         "<div class='sl-kpis'>"
@@ -38,14 +40,14 @@ def render() -> None:
                 "<span><i style='background:#fff;border:2.5px solid #c98a1b;box-sizing:border-box'></i>Requiere tu permiso</span>"
                 "<span><i style='background:#b3261e;border-radius:2px'></i>Bloqueada</span>"
                 "<span><i style='background:#f1f3f2;border:1px solid #c9d1cd;border-radius:3px'></i>Pago de un gasto fijo</span></div>")
-        c._html(calendario.html_calendario(prop, pol, hoy))
+        c._html(calendario.html_calendario(prop, pol, hoy, resueltas))
 
     with st.container(border=True, key="card_ops_lista"):
         c._html("<div class='sl-ct'><h2>Todas las operaciones, en orden</h2>"
                 "<p>Estado según tus reglas y momento según el reloj de simulación.</p></div>")
         for v in prop.veredictos:
             op = v.operacion
-            _, cuando = calendario.momento(v, hoy)
+            _, cuando = calendario.momento(v, hoy, calendario.estado_solicitud(v, resueltas))
             c.fila(f"{c.monto_op(op)} · {op.categoria.capitalize()}", v.motivo,
                    f"{c.fecha_corta(op.fecha_programada)} · {cuando}", insignia=c.insignia_estado(v.estado))
 
