@@ -51,6 +51,28 @@ def test_oauth_flujo_completo(tmp_path):
     assert c.get(f"/oauth/belo/callback?state={state}&code=abc").status_code == 400  # state de un solo uso
 
 
+def test_oauth_callback_delega_al_cliente_mcp(tmp_path):
+    repo = _repo(tmp_path)
+    repo.obtener_o_crear_usuario("42", "Ana")
+    completadas = []
+
+    async def iniciar(uid, state):
+        assert uid > 0
+        return f"https://auth.ejemplo/authorize?state={state}"
+
+    async def completar(state, code, error, issuer):
+        completadas.append((state, code, error, issuer))
+        return ["belo_get_balances"]
+
+    c = TestClient(crear_app(repo, iniciar_oauth=iniciar, completar_oauth=completar))
+    inicio = c.get("/oauth/belo/inicio?chat_id=42", follow_redirects=False)
+    assert inicio.status_code == 302
+    state = inicio.headers["location"].split("state=")[1]
+    respuesta = c.get(f"/oauth/belo/callback?state={state}&code=abc")
+    assert respuesta.status_code == 200
+    assert completadas == [(state, "abc", "", "")]
+
+
 def test_oauth_errores(tmp_path):
     repo = _repo(tmp_path)
     assert TestClient(crear_app(repo)).get("/oauth/belo/inicio?chat_id=1").status_code == 503

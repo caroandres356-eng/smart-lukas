@@ -68,13 +68,15 @@ def test_comandos_de_lectura(tmp_path, cmd):
     bot, _, _ = montar(tmp_path)
     u = upd()
     correr(bot.lectura(u, ctx(), cmd))
-    assert u.message.respuestas and u.message.respuestas[0].strip()
+    assert u.message.respuestas[0].startswith("🧪 Datos simulados.")
+    assert "{" not in u.message.respuestas[0]
 
 
 def test_reporte_envia_archivo(tmp_path):
     bot, _, _ = montar(tmp_path)
     u = upd()
     correr(bot.reporte(u, ctx("2026-11", "excel")))
+    assert u.message.respuestas == ["🧪 Datos simulados."]
     assert u.message.docs and u.message.docs[0][0].endswith(".xlsx") and u.message.docs[0][1] == b"PK\x03\x04"
     u2 = upd()
     correr(bot.reporte(u2, ctx("2026-11")))
@@ -97,7 +99,8 @@ def test_texto_libre_va_al_agente_y_voz_no_soportada(tmp_path):
     bot, _, _ = montar(tmp_path)
     u = upd("/saldo")
     correr(bot.texto(u, ctx()))
-    assert u.message.respuestas
+    assert u.message.respuestas[0].startswith("🧪 Datos simulados.")
+    assert "{" not in u.message.respuestas[0]
     u2 = upd()
     correr(bot.voz(u2, ctx()))
     assert "voz" in u2.message.respuestas[0]
@@ -107,7 +110,7 @@ def test_botones_registran_sin_mover_dinero(tmp_path):
     bot, repo, usr = montar(tmp_path)
     q = Query("aprobar:abc")
     correr(bot.boton(upd(query=q), ctx()))
-    assert "Belo" in q.editado
+    assert "no aprueba pagos en Belo" in q.editado
     assert any(b.evento == "aprobacion:aprobar" for b in repo.listar_bitacora(usr.id))
     q2 = Query("rechazar:abc")
     correr(bot.boton(upd(query=q2), ctx()))

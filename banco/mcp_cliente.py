@@ -12,17 +12,28 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import time
+from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx2
 from mcp import Client
 from mcp.client.auth import OAuthClientProvider
+from mcp.client.auth.exceptions import OAuthFlowError, OAuthTokenError
 from mcp.client.streamable_http import streamable_http_client
-from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
+from mcp.shared.auth import (
+    AuthorizationCodeResult,
+    OAuthClientInformationFull,
+    OAuthClientMetadata,
+    OAuthToken,
+)
+from pydantic import ConfigDict, field_validator
 
 SCOPES_LECTURA = (
     "account:read transactions:read contacts:read deposits:read transfers:read vaults:read"
 )
+_SCOPES_LECTURA = frozenset(SCOPES_LECTURA.split())
 REDIRECT_URI_POR_DEFECTO = "http://localhost:8765/callback"
 
 
@@ -30,12 +41,57 @@ class ErrorMcp(RuntimeError):
     """La tool respondió con error."""
 
 
+class MetadatosOAuthLectura(OAuthClientMetadata):
+    """Impide que el SDK amplíe los scopes solicitados con los publicados por Belo."""
+
+    model_config = ConfigDict(validate_assignment=True)
+
+    @field_validator("scope", mode="before")
+    @classmethod
+    def limitar_scopes(cls, _valor: str | None) -> str:
+        return SCOPES_LECTURA
+
+
+class ProveedorOAuthLectura(OAuthClientProvider):
+    """Proveedor SDK que solo acepta tokens con scopes de consulta."""
+
+    async def _initialize(self) -> None:
+        await super()._initialize()
+        if self.context.current_tokens:
+            _validar_scopes_lectura(self.context.current_tokens.scope)
+
+    async def _handle_token_response(self, response) -> None:
+        if response.status_code in {200, 201}:
+            datos = json.loads(await response.aread())
+            _validar_scopes_lectura(datos.get("scope", self.context.client_metadata.scope))
+        await super()._handle_token_response(response)
+
+    async def _handle_refresh_response(self, response) -> bool:
+        if response.status_code == 200:
+            datos = json.loads(await response.aread())
+            scope = datos.get("scope")
+            if scope is None and self.context.current_tokens:
+                scope = self.context.current_tokens.scope
+            _validar_scopes_lectura(scope)
+        return await super()._handle_refresh_response(response)
+
+
+def _validar_scopes_lectura(scopes: str | None) -> None:
+    """Rechaza permisos adicionales, incluidos los de escritura, en tokens OAuth."""
+    adicionales = set((scopes or "").split()) - _SCOPES_LECTURA
+    if adicionales:
+        raise OAuthTokenError("Belo devolvió permisos fuera del alcance de solo lectura.")
+
+
 class AlmacenTokensMcp:
     """`TokenStorage` del SDK respaldado por `Repositorio` (tokens cifrados)."""
 
-    def __init__(self, repo: Any, usuario_id: int):
+    def __init__(self, repo: Any, usuario_id: int, *, client_id: str | None = None,
+                 redirect_uri: str | None = None):
         self._repo = repo
         self._uid = usuario_id
+        self._client_id = client_id
+        self._redirect_uri = redirect_uri
 
     def _leer(self) -> dict:
         crudo = self._repo.leer_token(self._uid)
@@ -55,31 +111,160 @@ class AlmacenTokensMcp:
 
     async def get_client_info(self) -> OAuthClientInformationFull | None:
         d = self._leer().get("client_info")
-        return OAuthClientInformationFull.model_validate(d) if d else None
+        if d:
+            return OAuthClientInformationFull.model_validate(d)
+        if self._client_id:
+            return OAuthClientInformationFull(
+                client_id=self._client_id,
+                client_name="Smart Lukas",
+                redirect_uris=[self._redirect_uri or REDIRECT_URI_POR_DEFECTO],
+                token_endpoint_auth_method="none",
+                scope=SCOPES_LECTURA,
+            )
+        return None
 
     async def set_client_info(self, info: OAuthClientInformationFull) -> None:
         self._escribir("client_info", info.model_dump(mode="json", exclude_none=True))
+
+
+@dataclass
+class _AutorizacionPendiente:
+    url: asyncio.Future[str]
+    respuesta: asyncio.Future[AuthorizationCodeResult]
+    tarea: asyncio.Task[list[str]] | None = None
+    state_sdk: str | None = None
+    vence: float = 0
+
+
+class FlujoOAuthMcp:
+    """Coordina el consentimiento OAuth del SDK con los endpoints web de Smart Lukas."""
+
+    def __init__(self, repo: Any, url_mcp: str, client_id: str, *,
+                 cliente_factory: Callable[..., Any] | None = None,
+                 reloj: Callable[[], float] = time.monotonic, ttl: int = 600):
+        self._repo = repo
+        self._url_mcp = url_mcp
+        self._client_id = client_id
+        self._cliente_factory = cliente_factory or ClienteMcp
+        self._reloj = reloj
+        self._ttl = ttl
+        self._pendientes: dict[str, _AutorizacionPendiente] = {}
+
+    @staticmethod
+    async def _cancelar(pendiente: _AutorizacionPendiente) -> None:
+        if not pendiente.respuesta.done():
+            pendiente.respuesta.cancel()
+        tarea = pendiente.tarea
+        if tarea is not None and not tarea.done():
+            tarea.cancel()
+            try:
+                await tarea
+            except asyncio.CancelledError:
+                pass
+
+    async def iniciar(self, usuario_id: int, state: str, redirect_uri: str) -> str:
+        """Inicia el handshake SDK y devuelve la URL para redirigir a Belo."""
+        if state in self._pendientes:
+            raise OAuthFlowError("Ya hay una autorización iniciada con este state.")
+
+        loop = asyncio.get_running_loop()
+        url: asyncio.Future[str] = loop.create_future()
+        respuesta: asyncio.Future[AuthorizationCodeResult] = loop.create_future()
+        pendiente = _AutorizacionPendiente(url=url, respuesta=respuesta,
+                                           vence=self._reloj() + self._ttl)
+
+        async def redirect_handler(auth_url: str) -> None:
+            partes = urlsplit(auth_url)
+            parametros = parse_qsl(partes.query, keep_blank_values=True)
+            pendiente.state_sdk = next((v for k, v in parametros if k == "state"), None)
+            if not pendiente.state_sdk:
+                raise OAuthFlowError("El servidor OAuth no generó un state.")
+            parametros = [(k, v) for k, v in parametros if k != "state"]
+            parametros.append(("state", state))
+            url.set_result(urlunsplit(partes._replace(query=urlencode(parametros))))
+
+        async def callback_handler() -> AuthorizationCodeResult:
+            r = await respuesta
+            if pendiente.state_sdk is None:
+                raise OAuthFlowError("No se pudo validar el state de OAuth.")
+            return AuthorizationCodeResult(code=r.code, state=pendiente.state_sdk, iss=r.iss)
+
+        almacenamiento = AlmacenTokensMcp(
+            self._repo, usuario_id, client_id=self._client_id, redirect_uri=redirect_uri
+        )
+        auth = crear_autenticacion(
+            self._url_mcp,
+            almacenamiento,
+            redirect_handler=redirect_handler,
+            callback_handler=callback_handler,
+            redirect_uri=redirect_uri,
+        )
+        cliente = self._cliente_factory(self._url_mcp, auth=auth)
+        tarea = asyncio.create_task(cliente.listar_tools())
+        pendiente.tarea = tarea
+        self._pendientes[state] = pendiente
+
+        try:
+            terminados, _ = await asyncio.wait(
+                (url, tarea), return_when=asyncio.FIRST_COMPLETED
+            )
+            if tarea in terminados and not url.done():
+                tarea.result()
+                raise OAuthFlowError("El servidor MCP no inició la autorización OAuth.")
+            return url.result()
+        except asyncio.CancelledError:
+            self._pendientes.pop(state, None)
+            await self._cancelar(pendiente)
+            raise
+        except Exception:
+            self._pendientes.pop(state, None)
+            await self._cancelar(pendiente)
+            raise
+
+    async def completar(self, state: str, code: str = "", error: str = "", issuer: str = "") -> list[str]:
+        """Entrega el callback al SDK, que intercambia el código y cifra los tokens."""
+        pendiente = self._pendientes.pop(state, None)
+        if pendiente is None:
+            raise OAuthFlowError("El enlace de autorización no existe o venció.")
+        if pendiente.vence <= self._reloj():
+            await self._cancelar(pendiente)
+            raise OAuthFlowError("El enlace de autorización no existe o venció.")
+        if pendiente.tarea is None:
+            raise OAuthFlowError("No hay una autorización MCP activa.")
+        if error or not code:
+            await self._cancelar(pendiente)
+            return []
+
+        pendiente.respuesta.set_result(
+            AuthorizationCodeResult(code=code, state=state, iss=issuer or None)
+        )
+        tarea = pendiente.tarea
+        if tarea is None:
+            raise OAuthFlowError("No hay una autorización MCP activa.")
+        return await tarea
 
 
 def crear_autenticacion(
     url: str,
     almacen_tokens: AlmacenTokensMcp,
     *,
-    redirect_handler: Callable[[str], Awaitable[None]],
-    callback_handler: Callable[[], Awaitable[Any]],
+    redirect_handler: Callable[[str], Awaitable[None]] | None = None,
+    callback_handler: Callable[[], Awaitable[Any]] | None = None,
     scopes: str = SCOPES_LECTURA,
     redirect_uri: str = REDIRECT_URI_POR_DEFECTO,
-) -> OAuthClientProvider:
+) -> ProveedorOAuthLectura:
     """Proveedor OAuth para httpx: cliente público (sin secreto), PKCE y refresh automáticos."""
-    meta = OAuthClientMetadata(
+    es_remoto = not redirect_uri.startswith(("http://localhost", "http://127.0.0.1"))
+    meta = MetadatosOAuthLectura(
         client_name="Smart Lukas",
         redirect_uris=[redirect_uri],
         grant_types=["authorization_code", "refresh_token"],
         response_types=["code"],
         token_endpoint_auth_method="none",
         scope=scopes,
+        application_type="web" if es_remoto else "native",
     )
-    return OAuthClientProvider(
+    return ProveedorOAuthLectura(
         server_url=url,
         client_metadata=meta,
         storage=almacen_tokens,

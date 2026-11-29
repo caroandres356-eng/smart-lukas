@@ -1,7 +1,8 @@
 """Punto de entrada: `streamlit run app.py`.
 
-Carga el .env, obtiene banco/mercado/reloj desde banco/fabrica.py (por defecto BANCO_MODO=fakes)
-y muestra las pantallas con navegación arriba. Si un módulo aún no está implementado, la pantalla
+Carga el .env, obtiene banco/mercado/reloj desde banco/fabrica.py (por defecto BANCO_MODO=fakes;
+.env.example usa simulado) y muestra las pantallas con navegación arriba. La web no conecta cuentas MCP
+sin identidad por usuario. Si un módulo aún no está implementado, la pantalla
 muestra un aviso con el responsable en vez de romperse.
 """
 

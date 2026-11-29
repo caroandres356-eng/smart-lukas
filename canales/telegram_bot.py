@@ -39,9 +39,9 @@ def formatear(datos: Any, nivel: int = 0) -> str:
 
 
 def teclado_aprobacion(ref: str):
-    """Botones inline Aprobar/Rechazar para un recordatorio o pago propuesto (ref sin ':')."""
+    """Registra una decisión local; no aprueba pagos en Belo ni ejecuta operaciones."""
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-    return InlineKeyboardMarkup([[InlineKeyboardButton("Aprobar ✅", callback_data=f"aprobar:{ref}"),
+    return InlineKeyboardMarkup([[InlineKeyboardButton("Registrar decisión ✅", callback_data=f"aprobar:{ref}"),
                                   InlineKeyboardButton("Rechazar ❌", callback_data=f"rechazar:{ref}")]])
 
 
@@ -71,8 +71,10 @@ class BotLukas:
 
     async def lectura(self, update, context, comando: str) -> None:
         uid = self._usuario(update)
-        res = self.crear_herramientas(uid).ejecutar(COMANDOS_LECTURA[comando], {})
-        await update.message.reply_text(formatear(res) if res.get("ok") else res["error"])
+        herramientas = self.crear_herramientas(uid)
+        res = herramientas.ejecutar(COMANDOS_LECTURA[comando], {})
+        texto = Agente._resumir_resultado(res) if res.get("ok") else res["error"]
+        await update.message.reply_text(self._etiquetar_fuente(texto, herramientas))
 
     async def reporte(self, update, context) -> None:
         uid = self._usuario(update)
@@ -82,11 +84,14 @@ class BotLukas:
             await update.message.reply_text("Uso: /reporte <mes> excel|word (ej. /reporte 2026-11 excel).")
             return
         periodo = next((a for a in args if a != formato), "")
-        res = self.crear_herramientas(uid).ejecutar("generar_reporte", {"formato": formato, "periodo": periodo})
+        herramientas = self.crear_herramientas(uid)
+        res = herramientas.ejecutar("generar_reporte", {"formato": formato, "periodo": periodo})
         if not res.get("ok"):
             await update.message.reply_text(res["error"])
             return
         ruta = Path(res["ruta"])
+        if self._es_simulado(herramientas):
+            await update.message.reply_text("🧪 Datos simulados.")
         with ruta.open("rb") as f:
             await update.message.reply_document(document=f, filename=ruta.name)
 
@@ -108,8 +113,18 @@ class BotLukas:
     # ---- texto, voz y botones
     async def texto(self, update, context) -> None:
         uid = self._usuario(update)
-        agente = Agente(self.llm, self.crear_herramientas(uid))
-        await update.message.reply_text(agente.responder(update.message.text))
+        herramientas = self.crear_herramientas(uid)
+        agente = Agente(self.llm, herramientas)
+        respuesta = agente.responder(update.message.text)
+        await update.message.reply_text(self._etiquetar_fuente(respuesta, herramientas))
+
+    @staticmethod
+    def _es_simulado(herramientas: Herramientas) -> bool:
+        return getattr(herramientas.ctx, "fuente_datos", "simulado") == "simulado"
+
+    @classmethod
+    def _etiquetar_fuente(cls, texto: str, herramientas: Herramientas) -> str:
+        return f"🧪 Datos simulados.\n{texto}" if cls._es_simulado(herramientas) else texto
 
     async def voz(self, update, context) -> None:
         await update.message.reply_text("Todavía no entiendo notas de voz; escríbeme el mensaje, por favor.")
@@ -123,8 +138,10 @@ class BotLukas:
         uid = self._usuario(update)
         self.repo.registrar(f"aprobacion:{accion}", {"ref": ref}, uid)
         await q.answer("Listo")
-        await q.edit_message_text("Aprobaste esto. El pago lo confirmas tú en Belo." if accion == "aprobar"
-                                  else "Rechazado. No se hizo nada.")
+        await q.edit_message_text(
+            "Decisión registrada localmente. Esto no aprueba pagos en Belo ni ejecuta operaciones."
+            if accion == "aprobar" else "Rechazado localmente. No se hizo nada."
+        )
 
 
 def crear_aplicacion(token: str, bot: BotLukas):

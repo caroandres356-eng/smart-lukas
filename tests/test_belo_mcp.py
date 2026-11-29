@@ -54,17 +54,61 @@ def test_saldos_decimal_y_fuente():
     assert g.llamadas == [("belo_get_balances", {})]
 
 
+def test_saldos_formato_observado_de_belo():
+    b, _ = _banco({
+        "belo_get_balances": {
+            "data": [
+                {"currencyCode": "USDC", "available": "12.34", "earned": {"total": "0.12"},
+                 "yield": {"rate": "0.05"}},
+                {"currencyCode": "COLt", "available": "0"},
+            ]
+        }
+    })
+    assert [(s.moneda, s.monto, s.fuente) for s in b.saldos()] == [
+        ("USDC", Decimal("12.34"), "belo"),
+        ("COLt", Decimal("0"), "belo"),
+    ]
+
+
 def test_movimientos_y_rendimiento():
     b, g = _banco(
         {
             "belo_list_transactions": {"transactions": []},
-            "belo_list_vaults": [{"currency": "USDT", "annual_rate": "0.05"}],
+            "belo_get_balances": {
+                "data": [{"currencyCode": "USDT", "available": "10", "yield": {"rate": "0.05"}}]
+            },
         }
     )
     assert b.movimientos(limit=5) == []
     assert g.llamadas[0] == ("belo_list_transactions", {"limit": 5})
     assert b.rendimiento("USDT").tasa_anual == Decimal("0.05")
-    assert g.llamadas[1] == ("belo_list_vaults", {"currencyCode": "USDT"})
+    assert g.llamadas[1] == ("belo_get_balances", {})
+
+
+def test_movimientos_formato_paginado_y_rendimiento_observado():
+    b, g = _banco({
+        "belo_list_transactions": {
+            "data": [],
+            "pagination": {"total": 0, "limit": 20, "currentPage": 1, "nextPage": None, "prevPage": None},
+        },
+        "belo_get_balances": {
+            "data": [{"currencyCode": "USDC", "available": "10", "yield": {"rate": "0.05"}}]
+        },
+    })
+    assert b.movimientos() == []
+    assert b.rendimiento("USDC").tasa_anual == Decimal("0.05")
+    assert g.llamadas == [
+        ("belo_list_transactions", {}),
+        ("belo_get_balances", {}),
+    ]
+
+
+def test_respuesta_sin_coleccion_de_saldos_no_se_interpreta_como_cero():
+    b, _ = _banco({"belo_get_balances": {"unexpected": []}})
+    from banco.belo_mcp import ErrorConsultaBelo
+
+    with pytest.raises(ErrorConsultaBelo, match="no se asumió saldo cero"):
+        b.saldos()
 
 
 def test_lecturas_usan_argumentos_exactos():

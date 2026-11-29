@@ -60,8 +60,9 @@ def aviso_error(e: Exception) -> None:
     """Aviso claro en vez de un traceback; la traza completa queda en el log de la terminal."""
     log.exception("Error al cargar la pantalla")
     if es_error_de_banco(e):
-        st.error("No pudimos leer tu banco (Belo). Puede ser una caída momentánea o un límite de llamadas: "
-                 "reintenta en un momento.")
+        # Incluye ErrorConsultaBelo y OAuthFlowError (vienen de banco/ y mcp/): nunca se muestra un saldo de respaldo.
+        st.error("No pudimos leer tu banco (Belo): no respondió o la cuenta no está autorizada. "
+                 "No se usará un saldo de respaldo; reintenta en un momento.")
     else:
         st.error("Algo falló al cargar esta pantalla. Reintenta en un momento.")
     with st.expander("Detalle técnico"):
@@ -105,6 +106,10 @@ def inicializar() -> None:
     avisos: dict[str, str] = {}
     try:
         modo = fabrica.modo_actual()
+        if modo == "mcp":
+            raise NotImplementedError(
+                "La UI web aún no tiene autenticación OAuth por usuario; conecta Belo desde Telegram."
+            )
         reloj = fabrica.obtener_reloj()
         mercado = fabrica.obtener_mercado()
         banco = fabrica.obtener_banco(reloj)

@@ -7,6 +7,7 @@ propuesta que la persona debe aprobar en Belo. Nunca se exponen herramientas `be
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -26,6 +27,13 @@ from motor.saldo_seguro import SaldoSeguro, calcular_saldo_seguro
 from motor.verificador import Destinatario, verificar_destinatario
 
 _ESTABLES = {"USD", "USDC", "USDT"}
+
+
+def _directorio_reportes() -> Path:
+    configurado = os.getenv("SMART_LUKAS_REPORTES_DIR")
+    if configurado:
+        return Path(configurado).expanduser()
+    return Path.home() / ".local" / "share" / "smart-lukas" / "reportes"
 
 
 def _ser(o: Any):
@@ -55,8 +63,9 @@ class Contexto:
     redes: list[RedTransferencia] = field(default_factory=list)
     conocidos: list[Destinatario] = field(default_factory=list)
     bloqueados: list[str] = field(default_factory=list)
-    dir_reportes: Path = Path("reportes")
+    dir_reportes: Path = field(default_factory=_directorio_reportes)
     depositos: Callable[[], list[Deposito]] | None = None
+    fuente_datos: str = "simulado"
 
 
 def _dec(valor: Any, campo: str) -> Decimal:
@@ -192,7 +201,7 @@ class Herramientas:
         return calcular_saldo_seguro(
             saldos, self._compromisos(), self._cobros(), self.ctx.hoy(), horizonte_dias,
             colchon_usd=pol.colchon_usd, impuestos_pct=pol.impuestos_pct, tasas_usd=self.ctx.tasas_usd,
-            atraso_cobro_dias=atraso, variacion_cambio_pct=variacion)
+            atraso_cobro_dias=atraso, variacion_cambio_pct=variacion, gastos_fijos=pol.gastos_fijos)
 
     def _conciliaciones(self):
         return cobrador.conciliar(self._cobros(), self._depositos(), self.ctx.hoy())

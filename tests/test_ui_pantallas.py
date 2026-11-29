@@ -96,13 +96,12 @@ def test_regla_invalida_muestra_error():
 
 
 def test_bitacora_muestra_solo_la_actividad_del_usuario():
-    repo = crear_repositorio()  # misma base temporal que la pantalla (DATABASE_URL del fixture)
-    repo.registrar("evento_web", {"de": "web"}, datos.usuario_id(repo))
-    otro = repo.obtener_o_crear_usuario("chat-123", "Telegram")
-    repo.registrar("evento_telegram", {"direccion": "0xPRUEBA"}, otro.id)
-
     def script():
-        from ui import gestion
+        from ui import datos, gestion
+        repo, uid = datos.repo_sesion()  # cada sesión web tiene su propio usuario aleatorio
+        repo.registrar("evento_web", {"de": "web"}, uid)
+        otro = repo.obtener_o_crear_usuario("chat-123", "Telegram")
+        repo.registrar("evento_telegram", {"direccion": "0xPRUEBA"}, otro.id)
         gestion.render_bitacora()
 
     at = AppTest.from_function(script, default_timeout=30).run()
@@ -242,19 +241,28 @@ def test_es_error_de_banco_dentro_de_exceptiongroup():
     assert not estado.es_error_de_banco(ValueError("x"))
 
 
-def test_panorama_con_banco_caido_no_muestra_traceback(monkeypatch):
+def test_panorama_con_modo_mcp_usa_fakes_sin_traceback(monkeypatch):
+    # La web aún no tiene OAuth por usuario: con BANCO_MODO=mcp vuelve a fakes (Belo se prueba desde Telegram).
     monkeypatch.setenv("BANCO_MODO", "mcp")
     monkeypatch.setenv("BELO_MCP_URL", "http://127.0.0.1:9/mcp")  # puerto local cerrado: nunca Belo
 
     def script():
         import app
+        import streamlit as st
         from ui import estado, panorama
         estado.inicializar()
+        assert st.session_state["modo"] == "fakes"
         app._segura(panorama.render)()
 
     at = AppTest.from_function(script, default_timeout=60).run()
     assert not at.exception, [e.stack_trace for e in at.exception]
-    assert "No pudimos leer tu banco" in _errores(at)
+    assert not at.error, [e.value for e in at.error]
+
+
+def test_error_de_consulta_belo_se_trata_como_error_de_banco():
+    from banco.belo_mcp import ErrorConsultaBelo
+    from ui import estado
+    assert estado.es_error_de_banco(ErrorConsultaBelo("formato de saldos no reconocido"))
 
 
 def test_bitacora_vacia_muestra_aviso():
@@ -276,6 +284,30 @@ def test_datos_agregar_y_leer(tmp_path):
     assert str(datos.cobros(repo, uid)[0].monto) == "250.5"
     assert datos.compromisos(repo, uid)[0].nombre == "Arriendo"
     assert datos.metas(repo, uid)[0].nombre == "Viaje"
+
+
+def test_sesiones_web_usan_usuarios_aislados(tmp_path):
+    repo = crear_repositorio(f"sqlite:///{tmp_path / 'aislamiento.db'}")
+    uid_a = datos.usuario_id(repo, "web-sesion-a")
+    uid_b = datos.usuario_id(repo, "web-sesion-b")
+    datos.agregar_cobro(repo, uid_a, "Privado", "100", "USDC", date(2026, 12, 1))
+    assert datos.cobros(repo, uid_a)
+    assert datos.cobros(repo, uid_b) == []
+
+
+def test_ui_no_reutiliza_oauth_mcp_sin_identidad_web(monkeypatch):
+    monkeypatch.setenv("BANCO_MODO", "mcp")
+
+    def script():
+        import streamlit as st
+        from ui import estado
+
+        estado.inicializar()
+        assert st.session_state["modo"] == "fakes"
+        assert "OAuth por usuario" in st.session_state["avisos"]["fabrica"]
+
+    at = AppTest.from_function(script, default_timeout=30).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
 
 
 @pytest.mark.parametrize("malo", ["", "abc", "-5", "0", "NaN"])

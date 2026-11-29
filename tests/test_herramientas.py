@@ -1,6 +1,7 @@
 """Tests de agente/herramientas.py (sin red: banco y almacén falsos/en memoria)."""
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 from agente.herramientas import Contexto, DEFINICIONES, Herramientas
 from almacen.cifrado import generar_llave
@@ -31,6 +32,7 @@ def crear(tmp_path, usdc="1000", depositos=None):
         redes=[RedTransferencia(nombre="TRON", activo="USDT", comision=Decimal("1")),
                RedTransferencia(nombre="ETH", activo="USDT", comision=Decimal("5"))],
         conocidos=[Destinatario(nombre="Ana", direccion="0xA", red="TRON")],
+        tasas_usd={"COP": Decimal("0.00025")},
         dir_reportes=tmp_path, depositos=(lambda: depositos or []))
     return Herramientas(ctx), repo, u
 
@@ -42,13 +44,22 @@ def test_cada_herramienta_tiene_schema():
     assert not any(n.startswith("belo_") for n in nombres)
 
 
+def test_reportes_por_defecto_se_guardan_fuera_del_repo(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("SMART_LUKAS_REPORTES_DIR", raising=False)
+    h = Contexto(repo=None, usuario_id=1, banco=None)
+    assert h.dir_reportes == Path.home() / ".local" / "share" / "smart-lukas" / "reportes"
+    monkeypatch.setenv("SMART_LUKAS_REPORTES_DIR", str(tmp_path / "privado"))
+    assert Contexto(repo=None, usuario_id=1, banco=None).dir_reportes == tmp_path / "privado"
+
+
 def test_lecturas_y_bitacora(tmp_path):
     h, repo, u = crear(tmp_path)
     for n in ("ver_panorama", "ver_saldo_seguro", "ver_cobros", "ver_gastos", "ver_metas",
               "ver_reglas", "simular_escenario"):
         assert h.ejecutar(n)["ok"], n
     r = h.ejecutar("ver_saldo_seguro")
-    assert Decimal(r["saldo_seguro"]["libre_usd"]) == 800
+    assert Decimal(r["saldo_seguro"]["libre_usd"]) == 290
     assert h.ejecutar("ver_bitacora", {"limite": 3})["ok"]
     assert len(repo.listar_bitacora(u.id)) >= 8
 
@@ -62,9 +73,9 @@ def test_cobro_compromiso_meta_y_recordatorio(tmp_path):
     assert r["ok"] and "Acme" in r["texto"]
     assert not h.ejecutar("redactar_recordatorio", {"cliente": "Nadie"})["ok"]
     m = h.ejecutar("ver_metas")
-    assert m["metas"][0]["evaluacion"]["posible"] is True
+    assert m["metas"][0]["evaluacion"]["posible"] is False
     # el cobro esperado no suma al libre observado
-    assert Decimal(h.ejecutar("ver_saldo_seguro")["saldo_seguro"]["libre_usd"]) == Decimal("500")
+    assert Decimal(h.ejecutar("ver_saldo_seguro")["saldo_seguro"]["libre_usd"]) == Decimal("-10")
 
 
 def test_entradas_invalidas(tmp_path):
