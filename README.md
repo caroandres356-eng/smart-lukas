@@ -63,13 +63,13 @@ Escríbele al bot de Telegram como le escribirías a una persona:
 ## El caso de Laura: llegan 1.000 USD
 
 Laura es freelancer y le acaban de pagar 1.000 USD. Sus reglas: **15 % para impuestos**, **200 USD de
-colchón** y dos gastos fijos en pesos: **arriendo de $1.800.000 el día 5** e **internet de $120.000 el día 10**.
+colchón** (reserva de seguridad) y dos gastos fijos en pesos: **arriendo de $1.800.000 el día 5** e **internet de $120.000 el día 10**.
 Con eso, Smart Lukas reparte el pago así:
 
 ```mermaid
 sankey-beta
 "Pago del cliente","Impuestos 15 %",150
-"Pago del cliente","Colchón",200
+"Pago del cliente","Reserva de seguridad",200
 "Pago del cliente","Libre para usar",650
 "Libre para usar","Arriendo",449.05
 "Libre para usar","Internet",29.94
