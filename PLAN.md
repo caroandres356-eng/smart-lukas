@@ -230,7 +230,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
 
 ## Fase 9 · Funcionalidad completa
 
-- [ ] **9.1 Redes y contactos reales.** En modo `mcp`, el `Contexto` del agente recibe `redes` desde
+- [x] **9.1 Redes y contactos reales.** En modo `mcp`, el `Contexto` del agente recibe `redes` desde
   `belo_get_transfer_networks` y `conocidos` desde `belo_list_contacts` (caché corta por usuario); en simulado, desde
   el Belo simulado. `comparar_redes` y el verificador antifraude funcionan con datos reales. *Hecho:* tests con fakes.
 - [ ] **9.2 Comando `/cobrar`.** Herramienta `ver_direccion_deposito(activo, red)` con `belo_get_deposit_addresses`

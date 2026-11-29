@@ -44,3 +44,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 8.5 Login web: `WEB_CLAVE` en app.py (compare_digest); sin clave solo fakes/simulado, con mcp avisa y no carga; tests AppTest.
 - 8.6 Dockerfile (uvicorn webhook), Dockerfile.web, cloudbuild.yaml y .gcloudignore con test de validación.
 - 8.7 Guía docs/despliegue-gcp.md (Cloud SQL, build, Cloud Run api/web, jobs, verificación, rollback, costos) con test.
+- 9.1 Redes y contactos reales en el Contexto (servidor/conectar.py, caché 2 min; simulado desde BeloSimulado); tests/test_conectar_redes.py.

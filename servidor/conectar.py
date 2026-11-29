@@ -12,6 +12,7 @@ la usan ``scripts/arrancar.py`` y ``servidor/principal.py`` para no duplicar ló
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Callable
@@ -54,6 +55,52 @@ def _cargar_tasas_usd(banco: Any = None, modo: str = "simulado") -> dict[str, De
     return {}
 
 
+ACTIVOS_REDES = ("USDC", "USDT", "COLt")
+TTL_REDES_S = 120.0
+_CACHE_REDES: dict = {}
+
+
+def _cargar_redes_y_conocidos(banco: Any, uid: int, fuente: str, ahora: Callable[[], float] = time.monotonic):
+    """Redes (``belo_get_transfer_networks``) y contactos (``belo_list_contacts``), con caché corta por usuario.
+
+    Si Belo falla devuelve listas vacías (el verificador queda sin conocidos, no inventa datos).
+    """
+    from agente.herramientas import RedTransferencia
+    from motor.verificador import Destinatario
+
+    clave = (uid, fuente)
+    hit = _CACHE_REDES.get(clave)
+    if hit and ahora() - hit[0] < TTL_REDES_S:
+        return list(hit[1][0]), list(hit[1][1])
+    redes: list = []
+    conocidos: list = []
+    for activo in ACTIVOS_REDES:
+        try:
+            for r in (banco.redes_transferencia(activo) or {}).get("networks", []):
+                redes.append(RedTransferencia(
+                    nombre=str(r["network"]), activo=activo,
+                    comision=Decimal(str(r.get("fee", "0"))), fuente=fuente))
+        except Exception:
+            continue
+    try:
+        for c in (banco.contactos() or {}).get("contacts", []):
+            conocidos.append(Destinatario(
+                nombre=str(c["name"]), direccion=str(c["address"]), red=str(c.get("addressType", ""))))
+    except Exception:
+        pass
+    if redes or conocidos:
+        _CACHE_REDES[clave] = (ahora(), (redes, conocidos))
+    return list(redes), list(conocidos)
+
+
+def _belo_simulado_lectura() -> Any:
+    """Belo simulado (solo lectura) para redes y contactos cuando el banco no los expone."""
+    from banco.belo_mcp import BeloMcpBanco
+    from banco.belo_simulado import BeloSimulado
+
+    return BeloMcpBanco(caller=BeloSimulado().llamar, escritura=False)
+
+
 def armar_conexion_belo(env: dict, repo) -> ConexionBelo:
     """Devuelve el cableado según ``BANCO_MODO`` (mcp real o simulado/fakes)."""
     from agente.herramientas import Contexto, Herramientas
@@ -70,9 +117,11 @@ def armar_conexion_belo(env: dict, repo) -> ConexionBelo:
         fuente = "simulado" if modo in ("fakes", "simulado") else "belo"
 
         def crear_herramientas(uid: int, _banco=banco, _fuente=fuente) -> Herramientas:
+            origen = _banco if hasattr(_banco, "redes_transferencia") else _belo_simulado_lectura()
+            redes, conocidos = _cargar_redes_y_conocidos(origen, uid, _fuente)
             return Herramientas(Contexto(
                 repo=repo, usuario_id=uid, banco=_banco, fuente_datos=_fuente,
-                tasas_usd=_cargar_tasas_usd(_banco, modo),
+                tasas_usd=_cargar_tasas_usd(_banco, modo), redes=redes, conocidos=conocidos,
             ))
 
         return ConexionBelo(None, None, crear_herramientas, "", publico)
@@ -102,9 +151,10 @@ def armar_conexion_belo(env: dict, repo) -> ConexionBelo:
             repo, uid, client_id=client_id, redirect_uri=redirect_uri, modo=modo,
             url_mcp=url_mcp, ruta_clientes=ruta_clientes,
         )
+        redes, conocidos = _cargar_redes_y_conocidos(banco_usuario, uid, "belo")
         return Herramientas(Contexto(
             repo=repo, usuario_id=uid, banco=banco_usuario, fuente_datos="belo",
-            tasas_usd=_cargar_tasas_usd(banco_usuario, modo),
+            tasas_usd=_cargar_tasas_usd(banco_usuario, modo), redes=redes, conocidos=conocidos,
         ))
 
     return ConexionBelo(iniciar_oauth, completar_oauth, crear_herramientas, redirect_uri, publico)
