@@ -28,7 +28,7 @@ flowchart TD
 | `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero) y cliente LLM | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
 | `canales/` | Canales de entrada: bot de Telegram (comandos, texto libre → agente, botones, reportes) | `telegram_bot.py` | arranque local, servidor |
 | `servidor/` | FastAPI: webhook de Telegram, OAuth de Belo, avisos y conciliación diarios (APScheduler), ejecutor de operaciones aprobadas | `app.py`, `tareas.py`, `ejecutor.py`, `principal.py` (entrada de producción) | despliegue (`docs/despliegue.md`) |
-| `ui/` | Pantallas Streamlit (demo + Panorama, Cobros, Compromisos y metas, Reglas, Pagos y redes, Escenarios, Bitácora, Reportes y ajustes; leen del almacén vía `datos.py`) | `panorama.py`, `gestion.py`, `redes_escenarios.py`, `ajustes.py`, `datos.py` | `app.py` |
+| `ui/` | Pantallas Streamlit agrupadas en 5 secciones con pestañas (Inicio, Tu pago, Agente, Tu plata, Reglas y ajustes; las del almacén leen vía `datos.py`) | `secciones.py`, `panel.py`, `rutas.py`, `bandeja.py`, `gestion.py`, `redes_escenarios.py`, `datos.py` | `app.py` |
 | `analisis/` | Escenarios del dólar (reutiliza `motor.rutas`) | `escenarios.py` | ui |
 | `viz/` | Gráficos de la UI (evolución, flujo, reparto, rutas) | `estilo.py`, `flujo.py`, `evolucion.py` | ui |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py`, `contra_agente.py` (ataques al agente) | CLI |

@@ -16,48 +16,16 @@ load_dotenv()
 
 import streamlit as st  # noqa: E402
 
-from ui import (ajustes, bandeja, cierre, componentes, estado, gestion, operaciones, pago, panel,  # noqa: E402
-                panorama, politica, redes_escenarios, rutas)
+from ui import componentes, estado, secciones  # noqa: E402
 
 MARCA = Path(__file__).parent / "ui" / "marca.svg"
 
-# (título, función, ícono, ruta en la URL)
+# 5 secciones arriba; dentro, pestañas (ver ui/secciones.py). (título, función, ícono, ruta en la URL)
 PANTALLAS: list[tuple[str, Callable[[], None], str, str]] = [
-    ("Panorama", panorama.render, ":material/home:", "panorama"),
-    ("Cobros", gestion.render_cobros, ":material/request_quote:", "cobros"),
-    ("Compromisos y metas", gestion.render_compromisos, ":material/flag:", "compromisos"),
-    ("Reglas", gestion.render_reglas, ":material/rule:", "reglas"),
-    ("Pagos y redes", redes_escenarios.render_redes, ":material/lan:", "redes"),
-    ("Escenarios", redes_escenarios.render_escenarios, ":material/query_stats:", "escenarios"),
-    ("Bitácora", gestion.render_bitacora, ":material/history:", "bitacora"),
-    ("Reportes y ajustes", ajustes.render, ":material/settings:", "ajustes"),
-    ("Panel", panel.render, ":material/dashboard:", "panel"),
-    ("Llega el pago", pago.render, ":material/payments:", "pago"),
-    ("Rutas", rutas.render, ":material/alt_route:", "rutas"),
-    ("Operaciones", operaciones.render, ":material/swap_horiz:", "operaciones"),
-    ("Bandeja", bandeja.render, ":material/inbox:", "bandeja"),
-    ("Política", politica.render, ":material/tune:", "politica"),
-    ("Cierre", cierre.render, ":material/task_alt:", "cierre"),
+    (titulo, secciones.pagina(ruta, pestanas), icono, ruta) for titulo, icono, ruta, pestanas in secciones.SECCIONES
 ]
-
-
-def _segura(render: Callable[[], None]) -> Callable[[], None]:
-    """Envuelve una pantalla: nunca muestra un traceback.
-
-    - NotImplementedError -> aviso de módulo pendiente (como antes).
-    - Cualquier otro error (p. ej. Belo caído, límite de llamadas o sin login) -> aviso claro.
-    Las señales de control de Streamlit (st.rerun, st.stop) heredan de BaseException y no se atrapan.
-    """
-
-    def pantalla() -> None:
-        try:
-            render()
-        except NotImplementedError as e:
-            estado.aviso_pendiente(str(e))
-        except Exception as e:  # noqa: BLE001 - es justo la red de seguridad de cada pantalla
-            estado.aviso_error(e)
-
-    return pantalla
+SUBPANTALLAS = secciones.subpantallas()
+_segura = secciones.segura  # nombre de antes (lo usan las pruebas)
 
 
 def barra_simulacion() -> None:
@@ -89,7 +57,7 @@ def main() -> None:
     st.logo(str(MARCA), size="large")
 
     paginas = [
-        st.Page(_segura(fn), title=titulo, icon=icono, url_path=ruta, default=i == 0)
+        st.Page(fn, title=titulo, icon=icono, url_path=ruta, default=i == 0)
         for i, (titulo, fn, icono, ruta) in enumerate(PANTALLAS)
     ]
     pagina = st.navigation(paginas, position="top")

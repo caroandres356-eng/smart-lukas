@@ -36,7 +36,51 @@ def test_pantalla_abre_sin_errores(modulo, fn):
 
 def test_app_importa_todas_las_pantallas():
     import app
-    assert len(app.PANTALLAS) >= 15
+    assert len(app.PANTALLAS) == 5  # 5 secciones arriba
+    assert len(app.SUBPANTALLAS) == 15  # ninguna pantalla se perdió
+    assert len({clave for *_, clave in app.SUBPANTALLAS}) == 15
+
+
+def _pestanas():
+    from ui import secciones
+    return [(ruta, clave) for _, _, ruta, pestanas in secciones.SECCIONES for _, _, clave in pestanas]
+
+
+@pytest.mark.parametrize("ruta,clave", _pestanas())
+def test_cada_pestana_de_cada_seccion_abre(ruta, clave):
+    def script(ruta, clave):
+        import streamlit as st
+
+        from ui import estado, secciones
+        estado.inicializar()
+        st.query_params["tab"] = clave
+        pestanas = next(p for _, _, r, p in secciones.SECCIONES if r == ruta)
+        secciones.render_seccion(ruta, pestanas)
+
+    at = AppTest.from_function(script, args=(ruta, clave), default_timeout=60).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    assert not at.error, [e.value for e in at.error]  # segura() no tuvo que tapar ningún error
+    assert at.query_params["tab"] in (clave, [clave])
+
+
+def test_pestana_desconocida_abre_la_primera():
+    from ui import secciones
+    pestanas = secciones.SECCIONES[0][3]
+    assert secciones.pestana_elegida(pestanas, "no-existe") == pestanas[0]
+    assert secciones.pestana_elegida(pestanas, None) == pestanas[0]
+
+
+def test_escenario_del_dolar_esta_en_escenarios_y_no_en_rutas():
+    def script(cual):
+        from ui import estado, redes_escenarios, rutas
+        estado.inicializar()
+        (rutas.render if cual == "rutas" else redes_escenarios.render_escenarios)()
+
+    for cual, esperado in (("escenarios", True), ("rutas", False)):
+        at = AppTest.from_function(script, args=(cual,), default_timeout=60).run()
+        assert not at.exception, [e.stack_trace for e in at.exception]
+        hay = any(s.label.startswith("¿Cuánto se mueve el dólar") for s in at.slider)
+        assert hay == esperado, cual
 
 
 def test_regla_invalida_muestra_error():
@@ -240,7 +284,8 @@ ETIQUETA_SEGUN_MODO = [("panorama", "render"), ("ajustes", "render"), ("redes_es
 
 
 def _captions(at) -> str:
-    return " ".join(str(c.value) for c in at.caption)
+    """Texto de captions y markdown (la insignia va en un caption o en el encabezado HTML)."""
+    return " ".join(str(c.value) for c in [*at.caption, *at.markdown])
 
 
 @pytest.mark.parametrize("modo,esperada", [("simulado", True), ("mcp", False)])
