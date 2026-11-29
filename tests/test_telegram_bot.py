@@ -172,3 +172,22 @@ def test_cobrar_muestra_direccion_y_aviso(tmp_path):
     u3 = upd()
     correr(bot.cobrar(u3, ctx("USDT", "SOL")))
     assert "❌" in u3.message.respuestas[0]
+
+
+def test_boton_aprobar_operacion_preparada_y_rechazar(tmp_path):
+    from datetime import date
+    from core.modelos import Operacion
+    from servidor.aprobacion import guardar_operacion
+    bot, repo, usr = montar(tmp_path)
+    op = Operacion(tipo="conversion", desde="USDC", hacia="USDT", monto="10", categoria="conversion", fecha_programada=date(2026, 1, 1))
+    op2 = Operacion(tipo="conversion", desde="USDC", hacia="USDT", monto="5", categoria="conversion", fecha_programada=date(2026, 1, 1))
+    guardar_operacion(repo, usr.id, op)
+    guardar_operacion(repo, usr.id, op2)
+    q = Query(f"aprobar:{op.id}")
+    correr(bot.boton(upd(query=q), ctx()))
+    assert q.editado and "no puede ejecutar" in q.editado  # el banco falso no tiene preview
+    assert any(b.evento == "aprobacion:operacion" for b in repo.listar_bitacora(usr.id))
+    q2 = Query(f"rechazar:{op2.id}")
+    correr(bot.boton(upd(query=q2), ctx()))
+    assert "Rechazado" in q2.editado
+    assert any(b.evento == "rechazo:operacion" for b in repo.listar_bitacora(usr.id))

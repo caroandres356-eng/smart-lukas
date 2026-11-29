@@ -28,3 +28,4 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
   identifica usuarios. Mantenerla privada y no publicar como servicio multiusuario ni poner datos reales allí.
 - [ ] **Despliegue:** cuentas Railway/Render y demo privada de Streamlit. El entrypoint, polling, disco persistente,
   health check y scheduler tienen pruebas locales; falta desplegar con las credenciales de la persona y verificarlo.
+- 9.5 (parcial): la Bandeja web (ui/estado.responder) aún ejecuta con banco.ejecutar y no con servidor/ejecutor; unificarlo cuando la web use el almacén (tarea 9.8).

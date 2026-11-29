@@ -25,6 +25,7 @@ from motor.politica import cargar_politica
 from motor.reportes import DatosReporte, generar_excel, generar_word
 from motor.saldo_seguro import SaldoSeguro, calcular_saldo_seguro
 from motor.verificador import Destinatario, verificar_destinatario
+from servidor.aprobacion import guardar_operacion
 
 _ESTABLES = {"USD", "USDC", "USDT"}
 
@@ -143,6 +144,7 @@ class Herramientas:
     def __init__(self, ctx: Contexto):
         self.ctx = ctx
         self.propuestas_nuevas: list[dict] = []  # cambios pendientes que el canal debe mostrar con botones
+        self.operaciones_nuevas: list[dict] = []  # operaciones preparadas: el canal muestra Aprobar/Rechazar
 
     # ---- API pública
     def definiciones(self) -> list[dict]:
@@ -367,6 +369,10 @@ class Herramientas:
         estado = "bloqueada" if v.estado == "bloqueada" else "requiere_aprobacion"
         return {"estado": estado, "motivo": v.motivo}
 
+    def _guardar_operacion(self, op: Operacion, resumen: str, destino: dict | None) -> None:
+        guardar_operacion(self.ctx.repo, self.ctx.usuario_id, op, destino)
+        self.operaciones_nuevas.append({"id": op.id, "resumen": resumen})
+
     def _preparar_pago(self, destinatario: str, direccion: str, monto: str, red: str = "",
                        activo: str = "USDC", categoria: str = "pago"):
         m = _dec(monto, "monto")
@@ -387,6 +393,9 @@ class Herramientas:
                 res["aviso_presupuesto"] = (
                     f"Ojo: este pago te haría pasar tu presupuesto de {est.mes} (llevas {est.gastado_usd} de "
                     f"{est.presupuesto_usd} USD).")
+        if res["estado"] != "bloqueada":
+            self._guardar_operacion(op, f"Pago de {m} {activo} a {destinatario}",
+                                    {"tipo": "transfer", "direccion": direccion, "tipo_direccion": None})
         return {**res, "verificacion": ver.resultado, "aviso_destinatario": ver.motivo,
                 "operacion": op, "ejecutada": False,
                 "siguiente_paso": "La persona debe aprobarla en Belo."}
@@ -401,5 +410,7 @@ class Herramientas:
         if res["estado"] != "bloqueada":
             self.ctx.repo.registrar("propuesta_preparada", {"fecha": self.ctx.hoy().isoformat(),
                                     "monto_usd": str(self._usd(m, desde))}, self.ctx.usuario_id)
+        if res["estado"] != "bloqueada":
+            self._guardar_operacion(op, f"Conversión de {m} {desde} a {hacia}", None)
         return {**res, "operacion": op, "ejecutada": False,
                 "siguiente_paso": "La persona debe aprobarla en Belo."}

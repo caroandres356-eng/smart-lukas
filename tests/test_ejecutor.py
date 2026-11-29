@@ -88,3 +88,26 @@ def test_pago_pix_y_sin_destino(tmp_path):
     assert "destino" in ej.ejecutar(op).mensaje
     r = ej.ejecutar(op, {"tipo": "pix", "direccion": "lukas@pix.test"})
     assert not r.ok and len(sim._orden) == 1
+
+
+# ---- aprobación → ejecutor (servidor/aprobacion.py)
+def test_aprobar_operacion_guardada_no_repite(tmp_path):
+    from servidor.aprobacion import aprobar_operacion, guardar_operacion, rechazar_operacion
+    sim, ej, repo = _armar(tmp_path)
+    op = _op()
+    guardar_operacion(repo, 1, op)
+    assert aprobar_operacion(repo, 1, "no-existe", ej.banco) is None
+    assert not rechazar_operacion(repo, 1, "no-existe")
+    ej1 = Ejecutor(ej.banco, repo, usuario_id=1, intentos=2, dormir=lambda s: None)
+    assert aprobar_operacion(repo, 1, op.id, ej.banco, ejecutor=ej1)
+    assert aprobar_operacion(repo, 1, op.id, ej.banco, ejecutor=ej1)
+    assert [b.evento for b in repo.listar_bitacora(1, "ejecucion_preview")].__len__() == 1
+
+
+def test_aprobar_con_escritura_apagada_solo_registra(tmp_path):
+    from servidor.aprobacion import aprobar_operacion, guardar_operacion
+    sim, ej, repo = _armar(tmp_path, escritura=False)
+    op = _op()
+    guardar_operacion(repo, 1, op)
+    assert "apagada" in aprobar_operacion(repo, 1, op.id, ej.banco)
+    assert sim.llamadas == []

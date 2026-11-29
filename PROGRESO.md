@@ -48,3 +48,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 9.2 /cobrar y herramienta ver_direccion_deposito (belo_get_deposit_addresses, solo lectura) con aviso de red; tests en test_herramientas y test_telegram_bot.
 2026-11-29 · 9.3 Cambios de reglas con confirmación · motor/cambios_pendientes.py, herramienta cambiar_gasto_fijo, botones Confirmar/Cancelar; cambiar_regla solo propone; test_cambios_pendientes.py
 - 9.4 Presupuesto mensual USD: motor/presupuesto.py, campo en Politica (editable en web/Telegram con confirmación), herramienta ver_presupuesto, avisos 80/100 % sin repetir por mes, advertencia en preparar_pago; tests/test_presupuesto.py.
+- 9.5 Aprobación → ejecutor: servidor/aprobacion.py (guardar/aprobar/rechazar), preparar_pago/conversion guardan la operación, botones Aprobar/Rechazar en Telegram ejecutan vía Ejecutor (escritura apagada solo registra); la Bandeja web sigue con banco.ejecutar (sin repo en la UI).

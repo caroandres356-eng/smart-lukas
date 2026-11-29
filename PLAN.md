@@ -243,12 +243,22 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
   anotar en `docs/cambios-contrato.md`), editable en web y Telegram (con la confirmación de 9.3), herramienta
   `ver_presupuesto` (gastado del mes desde transacciones vs presupuesto), avisos al 80 % y 100 % sin repetir en el mes,
   y `preparar_pago` advierte si el pago lo excede. *Hecho:* tests.
-- [ ] **9.5 Aprobación → ejecutor.** Aprobar en Telegram o en la Bandeja web una operación preparada llama a
+- [x] **9.5 Aprobación → ejecutor.** Aprobar en Telegram o en la Bandeja web una operación preparada llama a
   `servidor/ejecutor.py`; con `BELO_ESCRITURA_HABILITADA=false` solo registra y lo explica; con `true` hace
   preview → confirm → `awaiting_approval` ("apruébala en la app de Belo") → consulta estado, sin repetir operaciones.
   Solo se prueba con el Belo simulado (NUNCA contra Belo real). *Hecho:* tests incluido timeout e idempotencia.
 - [ ] **9.6 Avisos completos.** `enviar_avisos` usa también `motor/avisos.py` (compromiso no cubierto, dinero
   quieto, comisiones de más, presupuesto) con el tope semanal y sin repetir. *Hecho:* tests.
+- [ ] **9.8 Web sincronizada con el bot (link mágico `/web`).** Comando `/web` en Telegram: genera un token
+  aleatorio de un solo uso (guardado como hash en el almacén con `usuario_id`, vence en 10 min) y responde con
+  `WEB_PUBLIC_URL/?t=<token>`. La web canjea el token (lo invalida), fija en `session_state` el `uid` de ESE usuario
+  (no `web-local`) y la sesión vence a las 12 h. Con usuario identificado: la web usa el mismo almacén y el banco de
+  ese usuario (`BANCO_MODO=mcp` con su token de Belo; se quita el bloqueo MCP solo para identificados), así reglas,
+  metas, cobros y compromisos editados en la web son los mismos que usa el bot y al revés. Sin token: pantalla
+  "Entra desde Telegram con /web" (o `WEB_CLAVE` como acceso de demo con `web-local`, como hoy). Agregar
+  `WEB_PUBLIC_URL` a `.env.example`, a `scripts/arrancar.py --validar` y a `docs/despliegue-gcp.md` (valor = URL de
+  `smart-lukas-web`; la web necesita `DATABASE_URL` y `CIFRADO_LLAVE` iguales a la api). *Hecho:* tests de token
+  (válido, usado, vencido, inválido), de que un cambio de regla en la web lo ve el bot, y AppTest de los tres accesos.
 - [ ] **9.7 Verificación final v2.** Suite completa en verde; `scripts/probar_sin_credenciales.py` agrega pasos de
   webhook simulado, endpoints de tareas y envío con Telegram falso; actualizar `docs/arquitectura.md`,
   `docs/como-conectar.md`, `docs/funcionalidades.tex` (y su PDF si hay LaTeX), `PENDIENTES.md` y `docs/PR_RESUMEN.md`.

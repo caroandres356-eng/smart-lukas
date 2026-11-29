@@ -383,6 +383,12 @@ class BotLukas:
                 f"✏️ ¿Confirmas este cambio?\n{p['resumen']}\n_Vence en {p['vence_en_min']} minutos._",
                 parse_mode="Markdown", reply_markup=teclado_cambio(p["id"]))
         pendientes.clear()
+        ops = getattr(herramientas, "operaciones_nuevas", [])
+        for o in list(ops):
+            await update.message.reply_text(
+                f"🧾 Operación preparada:\n{o['resumen']}\n_Solo se ejecuta si la apruebas acá._",
+                parse_mode="Markdown", reply_markup=teclado_aprobacion(o["id"]))
+        ops.clear()
 
     @staticmethod
     def _es_simulado(herramientas: Herramientas) -> bool:
@@ -412,6 +418,22 @@ class BotLukas:
             await q.answer("Acción no válida.")
             return
         uid = self._usuario(update)
+        from servidor import aprobacion
+        if accion == "rechazar" and aprobacion.rechazar_operacion(self.repo, uid, ref):
+            await q.answer("Listo")
+            await q.edit_message_text("❌ Rechazado. No se movió dinero.")
+            return
+        if accion == "aprobar":
+            try:
+                banco = self.crear_herramientas(uid).ctx.banco
+                msg = aprobacion.aprobar_operacion(self.repo, uid, ref, banco)
+            except Exception as exc:  # no dejar el botón colgado
+                _LOG.warning("Error al ejecutar aprobación de %s: %s", uid, exc)
+                msg = "⚠️ No pude ejecutarla ahora. Revisa Belo antes de reintentar."
+            if msg is not None:
+                await q.answer("Listo")
+                await q.edit_message_text(msg)
+                return
         self.repo.registrar(f"aprobacion:{accion}", {"ref": ref}, uid)
         await q.answer("Listo")
         if accion == "aprobar":
