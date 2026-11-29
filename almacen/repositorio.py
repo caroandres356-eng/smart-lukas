@@ -19,13 +19,29 @@ def _monto(v) -> str:
     return str(Decimal(str(v)))  # valida; rechaza basura
 
 
+def normalizar_url(url: str) -> str:
+    """postgres:// y postgresql:// → postgresql+psycopg:// (driver psycopg 3)."""
+    for prefijo in ("postgres://", "postgresql://"):
+        if url.startswith(prefijo):
+            return "postgresql+psycopg://" + url[len(prefijo):]
+    return url
+
+
+def crear_engine(url: str):
+    """Engine de SQLAlchemy; Postgres lleva pool_pre_ping. No se conecta hasta usarlo."""
+    url = normalizar_url(url)
+    if url.startswith("sqlite"):
+        return create_engine(url)
+    return create_engine(url, pool_pre_ping=True)
+
+
 class Repositorio:
     def __init__(self, url: str | None = None, llave: str | None = None):
-        self.url = url or os.getenv("DATABASE_URL") or URL_POR_DEFECTO
+        self.url = normalizar_url(url or os.getenv("DATABASE_URL") or URL_POR_DEFECTO)
         self._llave = llave
         if self.url.startswith("sqlite:///") and ":memory:" not in self.url:
             Path(self.url[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
-        self.engine = create_engine(self.url)
+        self.engine = crear_engine(self.url)
         Base.metadata.create_all(self.engine)
         self._Sesion = sessionmaker(self.engine, expire_on_commit=False)
 

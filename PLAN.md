@@ -206,7 +206,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
   con `X-Tareas-Secreto` == `TAREAS_SECRETO` (`secrets.compare_digest`; falta o no coincide → 403; sin secreto
   configurado → 503). Con `PROGRAMAR_TAREAS=false` no arranca APScheduler. Devuelven conteos en JSON.
   *Hecho:* tests de cada caso.
-- [ ] **8.3 Postgres.** Agregar `psycopg[binary]>=3.2` a `requirements.txt`; el repositorio acepta
+- [x] **8.3 Postgres.** Agregar `psycopg[binary]>=3.2` a `requirements.txt`; el repositorio acepta
   `postgresql+psycopg://...` (incluido socket `/cloudsql/...`) con `pool_pre_ping`. SQLite sigue por defecto.
   *Hecho:* test que crea el engine con URL Postgres sin conectarse y suite verde con SQLite.
 - [ ] **8.4 Registro OAuth (DCR) en la base.** Guardar el cliente registrado por DCR en el almacén (cifrado) en vez

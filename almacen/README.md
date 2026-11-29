@@ -6,7 +6,7 @@ Persistencia con SQLAlchemy. `DATABASE_URL` (por defecto SQLite en `almacen/luka
 |---|---|
 | `modelos_db.py` | Tablas: usuarios, tokens_belo, politicas (versionadas), cobros_esperados, compromisos, metas, bitacora, avisos_enviados. |
 | `cifrado.py` | `cifrar`/`descifrar` con Fernet y `CIFRADO_LLAVE`; `generar_llave()`. Sin llave no guarda tokens. |
-| `repositorio.py` | `Repositorio` (CRUD) y `crear_repositorio()`. |
+| `repositorio.py` | `Repositorio` (CRUD), `crear_repositorio()`, `crear_engine()` y `normalizar_url()`. SQLite por defecto; `postgresql+psycopg://` (incl. socket `/cloudsql/...`) con `pool_pre_ping`. Tests: `test_almacen_postgres.py`. |
 
 ```python
 repo = crear_repositorio("sqlite:///:memory:", llave=generar_llave())
