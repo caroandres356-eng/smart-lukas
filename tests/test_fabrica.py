@@ -43,6 +43,25 @@ def test_banco_belo_mcp_con_url_no_habilita_escritura(monkeypatch):
     assert fabrica.obtener_banco_belo().escritura_habilitada is False
 
 
+def test_banco_mcp_usuario_usa_oauth_de_solo_lectura(monkeypatch):
+    monkeypatch.setenv("BANCO_MODO", "mcp")
+    monkeypatch.setenv("BELO_MCP_URL", "https://mcp.ejemplo.test/mcp")
+
+    class Repo:
+        def leer_token(self, _usuario_id):
+            return None
+
+    banco = fabrica.obtener_banco_mcp_usuario(
+        Repo(), 7, client_id="id-publico",
+        redirect_uri="https://lukas.example/oauth/belo/callback",
+    )
+    assert isinstance(banco, BeloMcpBanco)
+    assert not banco.escritura_habilitada
+    auth = banco._cliente._auth
+    assert auth.context.client_metadata.scope == "account:read transactions:read contacts:read deposits:read transfers:read vaults:read"
+    assert auth.context.storage._uid == 7
+
+
 def test_banco_belo_api_no_aplica(monkeypatch):
     monkeypatch.setenv("BANCO_MODO", "api")
     with pytest.raises(NotImplementedError):

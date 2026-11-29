@@ -62,6 +62,30 @@ def test_datos_agregar_y_leer(tmp_path):
     assert datos.metas(repo, uid)[0].nombre == "Viaje"
 
 
+def test_sesiones_web_usan_usuarios_aislados(tmp_path):
+    repo = crear_repositorio(f"sqlite:///{tmp_path / 'aislamiento.db'}")
+    uid_a = datos.usuario_id(repo, "web-sesion-a")
+    uid_b = datos.usuario_id(repo, "web-sesion-b")
+    datos.agregar_cobro(repo, uid_a, "Privado", "100", "USDC", date(2026, 12, 1))
+    assert datos.cobros(repo, uid_a)
+    assert datos.cobros(repo, uid_b) == []
+
+
+def test_ui_no_reutiliza_oauth_mcp_sin_identidad_web(monkeypatch):
+    monkeypatch.setenv("BANCO_MODO", "mcp")
+
+    def script():
+        import streamlit as st
+        from ui import estado
+
+        estado.inicializar()
+        assert st.session_state["modo"] == "fakes"
+        assert "OAuth por usuario" in st.session_state["avisos"]["fabrica"]
+
+    at = AppTest.from_function(script, default_timeout=30).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+
+
 @pytest.mark.parametrize("malo", ["", "abc", "-5", "0", "NaN"])
 def test_monto_invalido(malo):
     with pytest.raises(ValueError):

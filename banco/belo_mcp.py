@@ -15,14 +15,17 @@ import os
 from decimal import Decimal
 from typing import Any, Callable
 
+import httpx2
+from mcp.client.auth.exceptions import OAuthFlowError
+
 from banco.belo_api import (
     PENDIENTE,
     _limpiar,
-    _parsear_cotizacion,
     _parsear_movimientos,
     _parsear_rendimiento,
     _parsear_saldos,
 )
+from banco.mcp_cliente import ErrorMcp
 from core.modelos import Cotizacion, Moneda, Movimiento, Operacion, Rendimiento, Resultado, Saldo
 
 # Método Python → herramienta MCP real.
@@ -66,6 +69,10 @@ TOOLS_ESCRITURA = frozenset(
 
 class EscrituraDeshabilitada(RuntimeError):
     """Se intentó una tool de escritura con `BELO_ESCRITURA_HABILITADA` apagada."""
+
+
+class ErrorConsultaBelo(RuntimeError):
+    """No se pudo completar o interpretar una consulta de Belo."""
 
 
 def _bandera(valor: str | None) -> bool:
@@ -116,13 +123,18 @@ class BeloMcpBanco:
             )
         if not self.esta_configurado():
             raise NotImplementedError(PENDIENTE)
-        if self._caller is not None:
-            return self._caller(nombre_tool, argumentos)
-        if self._cliente is None:
-            from banco.mcp_cliente import ClienteMcp
+        try:
+            if self._caller is not None:
+                return self._caller(nombre_tool, argumentos)
+            if self._cliente is None:
+                from banco.mcp_cliente import ClienteMcp
 
-            self._cliente = ClienteMcp(self.url)
-        return self._cliente.llamar_tool_sync(nombre_tool, argumentos)
+                self._cliente = ClienteMcp(self.url)
+            return self._cliente.llamar_tool_sync(nombre_tool, argumentos)
+        except httpx2.TimeoutException as exc:
+            raise TimeoutError("La consulta MCP de Belo agotó el tiempo de espera.") from exc
+        except (ErrorMcp, OAuthFlowError, httpx2.HTTPError) as exc:
+            raise ErrorConsultaBelo("No se pudo consultar Belo. Revisa la conexión y la autorización.") from exc
 
     def _t(self, clave: str, **args: Any) -> Any:
         return self._llamar_tool(TOOLS_POR_DEFECTO[clave], _limpio(args))
@@ -130,14 +142,23 @@ class BeloMcpBanco:
     # ---------------------------------------------------------------------- lectura
 
     def saldos(self) -> list[Saldo]:
-        return _parsear_saldos(self._t("saldos"))
+        try:
+            return _parsear_saldos(self._t("saldos"))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ErrorConsultaBelo("Belo devolvió un formato de saldos no reconocido; no se asumió saldo cero.") from exc
 
     def rendimiento(self, moneda: Moneda) -> Rendimiento:
-        """Rendimiento anual leído de las bóvedas (`belo_list_vaults`)."""
-        return _parsear_rendimiento(self._t("rendimiento", currencyCode=moneda), moneda=moneda)
+        """Rendimiento asociado al activo en `belo_get_balances`."""
+        try:
+            return _parsear_rendimiento(self._t("saldos"), moneda=moneda)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ErrorConsultaBelo(f"No se pudo leer el rendimiento de {moneda} desde Belo.") from exc
 
     def movimientos(self, **filtros: Any) -> list[Movimiento]:
-        return _parsear_movimientos(self._t("movimientos", **filtros))
+        try:
+            return _parsear_movimientos(self._t("movimientos", **filtros))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ErrorConsultaBelo("Belo devolvió movimientos con un formato no reconocido.") from exc
 
     def transaccion(self, transaccion_id: str) -> Any:
         return self._t("transaccion", transactionId=transaccion_id)
@@ -203,11 +224,12 @@ class BeloMcpBanco:
     # ---------------------------------------------------------------------- BancoPort
 
     def cotizacion(self, desde: Moneda, hacia: Moneda) -> Cotizacion:
-        """Cotiza con `belo_preview_swap` (requiere escritura habilitada: un preview crea transacción)."""
-        datos = self._t(
-            "preview_swap", pairCode=f"{desde}-{hacia}", quoteAmount="1", quoteCurrency=desde, type="sell"
+        """No usa preview: en Belo MCP una cotización crea una orden y requiere permiso de escritura."""
+        if not self.escritura_habilitada:
+            raise EscrituraDeshabilitada("La cotización MCP requiere una acción explícita de escritura.")
+        raise NotImplementedError(
+            f"No hay cotización de solo lectura para {desde}/{hacia}; no se invoca belo_preview_swap."
         )
-        return _parsear_cotizacion(datos, desde=desde, hacia=hacia)
 
     def ejecutar(self, op: Operacion) -> Resultado:
         """La ejecución real es preview → confirmar con aprobación de la persona; no hay atajo."""

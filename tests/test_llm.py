@@ -86,6 +86,10 @@ def test_crear_cliente_por_proveedor():
     assert isinstance(crear_cliente({"LLM_PROVEEDOR": "groq"}), ClienteNinguno)  # sin llave
     for p in ("gemini", "groq", "deepseek"):
         assert isinstance(crear_cliente({"LLM_PROVEEDOR": p, "LLM_API_KEY": "k"}), ClienteOpenAI)
-    assert isinstance(crear_cliente({"LLM_PROVEEDOR": "anthropic", "LLM_API_KEY": "k"}), ClienteAnthropic)
+    with pytest.raises(ErrorLLM, match="LLM_MODELO"):
+        crear_cliente({"LLM_PROVEEDOR": "anthropic", "LLM_API_KEY": "k"})
+    assert isinstance(crear_cliente(
+        {"LLM_PROVEEDOR": "anthropic", "LLM_API_KEY": "k", "LLM_MODELO": "modelo-falso"}
+    ), ClienteAnthropic)
     with pytest.raises(ErrorLLM):
         crear_cliente({"LLM_PROVEEDOR": "otro", "LLM_API_KEY": "k"})

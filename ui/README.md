@@ -18,11 +18,12 @@ Pantallas de Streamlit; cada módulo expone `render()`. Se lanzan con `streamlit
 
 | Archivo | Qué hace |
 |---|---|
-| `datos.py` | Lógica sin Streamlit: repo de sesión, almacén→modelos, altas validadas (`agregar_cobro/compromiso/meta`), `monto_valido`, saldo seguro y redes de ejemplo. |
+| `datos.py` | Lógica sin Streamlit: repo de sesión, usuario separado por sesión web, almacén→modelos, altas validadas, saldo seguro y redes de ejemplo. |
 | `panorama.py` | Panorama: observado vs libre vs estimado, línea de saldo, cobros y compromisos. |
 | `gestion.py` | Cobros, Compromisos y metas (editables), Reglas (`cambiar_regla`, misma validación que el bot, versiona) y Bitácora. |
 | `redes_escenarios.py` | Pagos y redes (`elegir_red`) y Escenarios (variación del dólar / atraso de cobros sobre el saldo seguro). |
 | `ajustes.py` | Descargas Excel/Word, estado de Belo/Telegram y avisos. |
 
 - Etiqueta "Datos simulados" visible con banco simulado/fakes. Base: `DATABASE_URL` (SQLite local por defecto).
-- **Tests:** `tests/test_ui_pantallas.py` (AppTest por pantalla). **Estado:** simulado; redes de ejemplo hasta tener MCP real.
+- Cada sesión web usa un usuario local aleatorio para no mezclar registros. No hay autenticación de identidad ni persistencia recuperable de sesión; la UI bloquea el uso de MCP y vuelve a fakes, así que no debe publicarse para varias personas ni usarse para cuentas reales hasta implementar autenticación.
+- **Tests:** `tests/test_ui_pantallas.py` (AppTest por pantalla, aislamiento de sesiones y bloqueo MCP). **Estado:** simulado; redes de ejemplo hasta tener autenticación e integración web por usuario.

@@ -13,7 +13,8 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from core.modelos import CobroEsperado, Compromiso
+from core.modelos import CobroEsperado, Compromiso, GastoFijo
+from motor.rutas import fecha_del_gasto
 
 CENT = Decimal("0.01")
 _ESTABLES = {"USDC": Decimal("1"), "USDT": Decimal("1"), "USD": Decimal("1")}
@@ -53,6 +54,20 @@ def _tasa(activo: str, tasas: dict[str, Decimal], ajuste: Decimal) -> Optional[D
     return None if t is None else Decimal(t) * ajuste
 
 
+def _compromisos_fijos(gastos: list[GastoFijo], hoy: date, fin: date) -> list[Compromiso]:
+    salida: list[Compromiso] = []
+    for gasto in gastos:
+        if gasto.monto_cop == 0:
+            continue
+        fecha = fecha_del_gasto(gasto, hoy)
+        while fecha <= fin:
+            salida.append(Compromiso(
+                nombre=gasto.nombre, monto=gasto.monto_cop, activo="COP", fecha=fecha, recurrente=True
+            ))
+            fecha = fecha_del_gasto(gasto, fecha + timedelta(days=1))
+    return salida
+
+
 def calcular_saldo_seguro(
     saldos: dict[str, Decimal],
     compromisos: list[Compromiso],
@@ -64,6 +79,7 @@ def calcular_saldo_seguro(
     tasas_usd: Optional[dict[str, Decimal]] = None,
     atraso_cobro_dias: int = 0,
     variacion_cambio_pct: Decimal = Decimal("0"),
+    gastos_fijos: Optional[list[GastoFijo]] = None,
 ) -> SaldoSeguro:
     """Calcula libre vs comprometido hasta `hoy + horizonte_dias`.
 
@@ -75,6 +91,7 @@ def calcular_saldo_seguro(
     ajuste = Decimal("1") + Decimal(variacion_cambio_pct) / Decimal("100")
     fin = hoy + timedelta(days=horizonte_dias)
     vig_comp = [c for c in compromisos if hoy <= c.fecha <= fin]
+    vig_comp.extend(_compromisos_fijos(gastos_fijos or [], hoy, fin))
     vig_cobros = [
         c for c in cobros
         if c.estado == "esperado" and hoy <= c.fecha_esperada + timedelta(days=atraso_cobro_dias) <= fin

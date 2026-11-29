@@ -28,7 +28,9 @@ TIMEOUT_IA_S = 5.0
 PROVEEDORES_IA = ("gemini", "groq")
 MODELO_POR_DEFECTO = {"gemini": "gemini-2.5-flash", "groq": "llama-3.3-70b-versatile"}
 
-_NUMERO = re.compile(r"\d+(?:[.,]\d+)*")
+_NUMERO = re.compile(
+    r"(?<![\w-])[-−]?(?:\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?![\w])"
+)
 
 
 # --------------------------------------------------------------------------- plantilla
@@ -112,7 +114,17 @@ def plantilla(propuesta: Propuesta) -> str:
 
 def numeros(texto: str) -> list[str]:
     """Los números tal como aparecen en el texto (ej. '1.000', '454,55', '5')."""
-    return _NUMERO.findall(texto)
+    texto = re.sub(r"\bfilas?\s+\d+(?:\s*,\s*\d+)*", "", texto, flags=re.IGNORECASE)
+    encontrados = []
+    for coincidencia in _NUMERO.finditer(texto):
+        anterior = texto[:coincidencia.start()].rsplit("\n", 1)[-1]
+        posterior = texto[coincidencia.end():]
+        if not anterior.strip() and re.match(r"[.)]\s+", posterior):
+            continue
+        if posterior.startswith(("\ufe0f\u20e3", "\u20e3")):
+            continue
+        encontrados.append(coincidencia.group())
+    return encontrados
 
 
 def _mismos_numeros(original: str, reescrito: str) -> bool:

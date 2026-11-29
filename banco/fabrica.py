@@ -119,3 +119,20 @@ def obtener_banco_belo(reloj: Reloj | None = None):
         raise _pendiente("mcp", "obtener_banco_belo")
 
     raise _pendiente("api", "obtener_banco_belo (usa BANCO_MODO=mcp)")
+
+
+def obtener_banco_mcp_usuario(repo, usuario_id: int, *, client_id: str, redirect_uri: str):
+    """Crea un adaptador MCP de solo lectura con OAuth aislado por usuario."""
+    if modo_actual() != "mcp":
+        raise _pendiente(modo_actual(), "obtener_banco_mcp_usuario (requiere BANCO_MODO=mcp)")
+
+    from banco.belo_mcp import BeloMcpBanco
+    from banco.mcp_cliente import AlmacenTokensMcp, ClienteMcp, crear_autenticacion
+
+    url = os.getenv("BELO_MCP_URL", "https://b2b.belo.app/mcp")
+    almacenamiento = AlmacenTokensMcp(
+        repo, usuario_id, client_id=client_id, redirect_uri=redirect_uri
+    )
+    auth = crear_autenticacion(url, almacenamiento, redirect_uri=redirect_uri)
+    cliente = ClienteMcp(url, auth=auth)
+    return BeloMcpBanco(cliente=cliente, escritura=False)

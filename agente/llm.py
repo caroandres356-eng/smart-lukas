@@ -25,7 +25,6 @@ PROVEEDORES_OPENAI = {
     "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
 }
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-ANTHROPIC_MODELO = "claude-haiku-5-5"
 
 # Comandos fijos del modo `ninguno`: comando -> herramienta (sin argumentos).
 COMANDOS_FIJOS = {
@@ -173,5 +172,7 @@ def crear_cliente(env: dict | None = None, transport: httpx.BaseTransport | None
         url, modelo_def = PROVEEDORES_OPENAI[proveedor]
         return ClienteOpenAI(url, modelo or modelo_def, llave, transport=transport)
     if proveedor == "anthropic":
-        return ClienteAnthropic(modelo or ANTHROPIC_MODELO, llave, transport=transport)
+        if not modelo:
+            raise ErrorLLM("Falta LLM_MODELO para Anthropic; configura un modelo habilitado en tu cuenta.")
+        return ClienteAnthropic(modelo, llave, transport=transport)
     raise ErrorLLM(f"LLM_PROVEEDOR desconocido: {proveedor}")

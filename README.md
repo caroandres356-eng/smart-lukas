@@ -38,9 +38,10 @@ pytest -q                            # suite completa, sin red
 | Pieza | Estado |
 |---|---|
 | Motor, reglas, saldo seguro, agente, bandeja, almacén, web, reportes | Real (código y tests) |
-| Banco | **Simulado** por defecto (`fuente="simulado"`); Belo real vía MCP con OAuth cuando la persona conecte su cuenta |
+| Banco | **Simulado** por defecto (`fuente="simulado"`); el adaptador MCP y OAuth de solo lectura están implementados y probados con fakes, pero la cuenta real aún no se conectó |
 | LLM | `ninguno` por defecto; con llave en `.env` redacta y elige herramientas |
-| Telegram | Probado con objetos falsos; con token en `.env` funciona en vivo |
+| Telegram | Respuestas simuladas etiquetadas; botones solo registran una decisión local, no aprueban pagos en Belo |
+| Web | Datos aislados por sesión; sin identidad/autenticación web ni OAuth por usuario. El modo MCP se bloquea y cae a fakes. No desplegar como servicio multiusuario ni conectar cuentas reales desde la web todavía. |
 | Datos de demo | Caso Laura, etiquetados como simulados |
 
 Lo pendiente de parte humana (token, llave LLM, OAuth, prueba real de Belo) está en `PENDIENTES.md`.

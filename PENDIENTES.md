@@ -15,10 +15,17 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
   Colombia, flujo de aprobación y vencimiento de cotizaciones.
 - [ ] **Cuentas de despliegue:** Railway o Render (back y bot) y Streamlit Community Cloud (web).
 - [x] **Coordinar con el equipo:** autorizado tocar todas las carpetas e integrar `origin/visualizacion`.
-- [ ] **Probar el OAuth real de 1.1** (banco/mcp_cliente.py): client ID/registro dinámico de Belo, redirect URI y login. Lo hace una persona.
-- [ ] **Ampliar Moneda** (core/modelos.py): Saldo/Movimiento/Rendimiento solo aceptan USD/COP/USDT; Belo devuelve USDC/COLt. Pasar a Activo (1.3/1.4). Además cotizacion usa belo_preview_swap (solo con escritura habilitada) y el formato real de respuestas está por verificar con cuenta real.
-- 3.2: `llm.py` probado solo con transporte falso; validar con llave real (Gemini/Groq/DeepSeek/Anthropic) y modelo por defecto en `.env`.
-
-- **4.1 Servidor (humano):** inyectar url_autorizacion/intercambiar_codigo reales (OAuth Belo), TELEGRAM_BOT_TOKEN y secreto_webhook al desplegar.
-- **3.4 Telegram (humano):** probar con TELEGRAM_BOT_TOKEN real; /conectar necesita inyectar url_conectar (OAuth Belo); notas de voz sin proveedor de transcripción (el bot pide escribir).
-- 6.1: falta entrada del bot (polling/webhook) en el contenedor y cuentas de Railway/Render/Streamlit; lo hace la persona.
+- [ ] **Probar OAuth de solo lectura y lectura MCP reales:** registrar/configurar `BELO_OAUTH_CLIENT_ID`, usar el redirect
+  `<PUBLIC_BASE_URL>/oauth/belo/callback`, conectar desde Telegram y comprobar `/saldo` y `/cobros`. Esta persona debe
+  validar scopes y formatos reales; el agente no conectó la cuenta ni consultó datos. No usar `belo_preview_*`,
+  confirmaciones ni `belo_accept_pix_payout_terms`.
+- [ ] **Probar proveedor LLM real:** `llm.py` tiene tests con transporte falso. Validar una llave propia de Gemini,
+  Groq, DeepSeek o Anthropic. Para Anthropic se debe configurar explícitamente `LLM_MODELO`; no hay un modelo
+  predeterminado certificado aquí.
+- [ ] **Telegram en vivo:** probar con `TELEGRAM_BOT_TOKEN` real y `/conectar` una vez configurado el OAuth. Notas de
+  voz siguen pendientes de proveedor de transcripción.
+- [ ] **Identidad/autenticación de la web:** la UI separa datos por sesión y bloquea MCP, pero no identifica usuarios
+  ni permite recuperar sus datos al cerrar sesión. No publicar como servicio multiusuario ni conectar cuentas reales
+  desde la web hasta implementar y revisar autenticación por usuario.
+- [ ] **Despliegue:** cuentas Railway/Render y demo privada de Streamlit. El proceso de arranque actual levanta bot y
+  servidor localmente; revisar el modo de despliegue antes de producción.

@@ -25,6 +25,7 @@ env/
 *.sqlite3
 *.db
 banco/datos/trm_cache.json
+reportes/
 
 # Editores / SO
 .vscode/

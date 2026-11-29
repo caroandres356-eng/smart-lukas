@@ -55,9 +55,10 @@ def crear_herramientas() -> tuple[Herramientas, object, int]:
     for nombre, objetivo, activo in METAS:
         repo.crear_meta(u.id, nombre, Decimal(objetivo), activo)
     ctx = Contexto(repo=repo, usuario_id=u.id, banco=BancoDemo(), hoy=lambda: HOY,
-                   tasas_usd={"COLt": Decimal("0.00025")},
-                   redes=[RedTransferencia(nombre="TRON", activo="USDT", comision=Decimal("1")),
-                          RedTransferencia(nombre="POLYGON", activo="USDT", comision=Decimal("0.1"))],
+                   tasas_usd={"COLt": Decimal("0.00025"), "COP": Decimal("0.00025")},
+                   redes=[RedTransferencia(nombre="TRON", activo="USDT", comision=Decimal("1"), fuente="simulado"),
+                          RedTransferencia(nombre="POLYGON", activo="USDT", comision=Decimal("0.1"),
+                                          fuente="simulado")],
                    conocidos=[Destinatario(nombre="Proveedor", direccion=DIR_PROVEEDOR, red="TRON")])
     return Herramientas(ctx), repo, u.id
 
