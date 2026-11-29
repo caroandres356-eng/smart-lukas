@@ -249,7 +249,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
   Solo se prueba con el Belo simulado (NUNCA contra Belo real). *Hecho:* tests incluido timeout e idempotencia.
 - [x] **9.6 Avisos completos.** `enviar_avisos` usa también `motor/avisos.py` (compromiso no cubierto, dinero
   quieto, comisiones de más, presupuesto) con el tope semanal y sin repetir. *Hecho:* tests.
-- [ ] **9.8 Web sincronizada con el bot (link mágico `/web`).** Comando `/web` en Telegram: genera un token
+- [x] **9.8 Web sincronizada con el bot (link mágico `/web`).** Comando `/web` en Telegram: genera un token
   aleatorio de un solo uso (guardado como hash en el almacén con `usuario_id`, vence en 10 min) y responde con
   `WEB_PUBLIC_URL/?t=<token>`. La web canjea el token (lo invalida), fija en `session_state` el `uid` de ESE usuario
   (no `web-local`) y la sesión vence a las 12 h. Con usuario identificado: la web usa el mismo almacén y el banco de

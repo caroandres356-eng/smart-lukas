@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -52,16 +53,46 @@ def barra_simulacion() -> None:
         st.error(s["avisos"]["fabrica"])
 
 
+SESION_HORAS = 12
+
+
+def _acceso_por_token() -> bool:
+    """Link mágico de /web: canjea `?t=` (un solo uso), fija el uid de ESE usuario y la sesión vence a las 12 h."""
+    s = st.session_state
+    if s.get("identificado"):
+        if time.time() < s.get("sesion_vence", 0):
+            return True
+        s.clear()  # sesión vencida: se vuelve a pedir el link
+        st.query_params.clear()
+    token = st.query_params.get("t")
+    if not token:
+        return False
+    from ui import datos
+
+    repo = datos.repo_compartido()
+    uid = repo.canjear_token_web(token)
+    st.query_params.clear()  # el token no se queda en la URL
+    if uid is None:
+        st.error("Este link ya se usó, venció o no es válido. Pide uno nuevo con /web en Telegram.")
+        return False
+    s.update(repo=repo, uid=uid, identificado=True, identificador_web=f"usuario:{uid}",
+             sesion_vence=time.time() + SESION_HORAS * 3600)
+    return True
+
+
 def acceso_permitido() -> bool:
-    """Puerta de la web: con WEB_CLAVE pide la clave; sin ella solo deja pasar modos sin datos reales."""
+    """Puerta de la web: link de /web (usuario real) o WEB_CLAVE (demo, `web-local`); sin ninguno, solo modos simulados."""
+    if _acceso_por_token():
+        return True
     clave = os.getenv("WEB_CLAVE", "")
     if not clave:
         if os.getenv("BANCO_MODO", "fakes") in ("fakes", "simulado"):
             return True
-        st.warning("Falta configurar `WEB_CLAVE`: con datos reales la web no se abre sin clave.")
+        st.info("🔐 Entra desde Telegram con /web: el bot te manda un link personal a tu panel.")
         return False
     if st.session_state.get("web_autenticada"):
         return True
+    st.caption("Tu panel personal se abre desde Telegram con /web. Esta clave es solo el acceso de demo.")
     with st.form("login"):
         ingresada = st.text_input("Clave de acceso", type="password")
         if st.form_submit_button("Entrar"):

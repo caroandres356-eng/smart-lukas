@@ -24,9 +24,8 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
   predeterminado certificado aquí.
 - [ ] **Telegram en vivo:** probar con `TELEGRAM_BOT_TOKEN` real y `/conectar` una vez configurado el OAuth. Notas de
   voz siguen pendientes de proveedor de transcripción.
-- [ ] **Identidad/autenticación de la web:** la UI persiste en un perfil `web-local` compartido y bloquea MCP, pero no
-  identifica usuarios. Mantenerla privada y no publicar como servicio multiusuario ni poner datos reales allí.
+- [ ] **Web con usuario real (9.8):** implementado `/web` (link de un solo uso). Falta probar en vivo con `WEB_PUBLIC_URL`, `DATABASE_URL`/`CIFRADO_LLAVE` iguales en api y web y `BANCO_MODO=mcp`. `WEB_CLAVE` sigue siendo demo (`web-local`, sin MCP).
 - [ ] **Despliegue:** cuentas Railway/Render y demo privada de Streamlit. El entrypoint, polling, disco persistente,
   health check y scheduler tienen pruebas locales; falta desplegar con las credenciales de la persona y verificarlo.
-- 9.5 (parcial): la Bandeja web (ui/estado.responder) aún ejecuta con banco.ejecutar y no con servidor/ejecutor; unificarlo cuando la web use el almacén (tarea 9.8).
+- 9.5 (parcial): la Bandeja web (ui/estado.responder) aún ejecuta con banco.ejecutar y no con servidor/ejecutor; unificarlo con el ejecutor ahora que la web usa el almacén del usuario identificado (9.8 ya hecha).
 - 9.6: el aviso de comisiones de más no se envía aún: falta una herramienta con historial de envíos y redes; umbral de dinero quieto fijo en 500 USD (servidor/tareas.UMBRAL_QUIETO_USD), sin campo en Politica.

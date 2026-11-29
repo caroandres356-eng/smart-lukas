@@ -334,7 +334,7 @@ def test_ui_no_conecta_cuentas_reales_sin_identidad_web(monkeypatch, modo):
 
         estado.inicializar()
         assert st.session_state["modo"] == "fakes"
-        mensaje = "OAuth por usuario" if modo == "mcp" else "MCP, no la API"
+        mensaje = "/web" if modo == "mcp" else "MCP, no la API"
         assert mensaje in st.session_state["avisos"]["fabrica"]
 
     at = AppTest.from_function(script, args=(modo,), default_timeout=30).run()

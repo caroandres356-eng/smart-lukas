@@ -147,9 +147,10 @@ class BotLukas:
     """Handlers del bot. ``crear_herramientas(usuario_id)`` e ``llm`` se inyectan (sin adaptadores concretos)."""
 
     def __init__(self, repo, crear_herramientas: Callable[[int], Herramientas], llm,
-                 url_conectar: Callable[[int], str | None] | None = None) -> None:
+                 url_conectar: Callable[[int], str | None] | None = None, url_web: str = "") -> None:
         self.repo, self.crear_herramientas, self.llm = repo, crear_herramientas, llm
         self.url_conectar = url_conectar
+        self.url_web = (url_web or "").rstrip("/")
 
     def _usuario(self, update) -> int:
         chat = update.effective_chat
@@ -181,6 +182,19 @@ class BotLukas:
                 "Cuando se configure, aquí te llegará el enlace para vincular tu cuenta."
             )
         await update.message.reply_text(texto, parse_mode="Markdown", disable_web_page_preview=True)
+
+    async def web(self, update, context) -> None:
+        """/web: link de un solo uso (10 min) para abrir la web con TU cuenta."""
+        uid = self._usuario(update)
+        if not self.url_web:
+            await update.message.reply_text("⚙️ La web aún no está configurada en este servidor (falta WEB_PUBLIC_URL).")
+            return
+        token = self.repo.crear_token_web(uid, 10)
+        await update.message.reply_text(
+            f"🖥 Abre tu panel en la web:\n{self.url_web}/?t={token}\n\n"
+            "⏱ El enlace sirve una sola vez y vence en 10 minutos. No lo compartas.",
+            disable_web_page_preview=True,
+        )
 
     async def lectura(self, update, context, comando: str) -> None:
         uid = self._usuario(update)
@@ -455,6 +469,7 @@ def crear_aplicacion(token: str, bot: BotLukas):
     app = Application.builder().token(token).build()
     app.add_handler(CommandHandler("start", bot.start))
     app.add_handler(CommandHandler("conectar", bot.conectar))
+    app.add_handler(CommandHandler("web", bot.web))
     for cmd in COMANDOS_LECTURA:
         app.add_handler(CommandHandler(cmd, lambda u, c, _c=cmd: bot.lectura(u, c, _c)))
     app.add_handler(CommandHandler("cobrar", bot.cobrar))

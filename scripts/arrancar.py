@@ -66,6 +66,8 @@ def validar_env(env: dict) -> tuple[list[str], list[str]]:
         if not g("PUBLIC_BASE_URL"):
             errores.append("Falta PUBLIC_BASE_URL (el webhook se registra en <PUBLIC_BASE_URL>/telegram/webhook).")
 
+    if not g("WEB_PUBLIC_URL"):
+        avisos.append("WEB_PUBLIC_URL vacío: /web no podrá enviar el link a la web.")
     if not g("TELEGRAM_BOT_TOKEN"):
         avisos.append("TELEGRAM_BOT_TOKEN vacío: el bot no arranca (solo servidor).")
     if not g("CIFRADO_LLAVE") and modo != "mcp":
@@ -165,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     bot = BotLukas(
         repo, conexion.crear_herramientas, crear_cliente(env),
         url_conectar=url_conectar if flujo_oauth is not None else None,
+        url_web=env.get("WEB_PUBLIC_URL") or "",
     )
     ejecutar(crear_aplicacion(token, bot), env)
     servidor.should_exit = True

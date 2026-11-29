@@ -97,6 +97,11 @@ def fmt_usd(valor: Decimal, moneda: str = "USD") -> str:
 # --------------------------------------------------------------------------- inicialización
 
 
+def s_identificado() -> bool:
+    """True si la sesión entró con el link de /web (uid de una persona real, no `web-local`)."""
+    return bool(st.session_state.get("identificado"))
+
+
 def inicializar() -> None:
     """Crea el estado una sola vez por sesión."""
     if "banco" in st.session_state:
@@ -111,13 +116,23 @@ def inicializar() -> None:
         modo = fabrica.modo_actual()
         if modo == "api":
             raise NotImplementedError("La conexión de Smart Lukas debe usar MCP, no la API de developer.")
-        if modo == "mcp":
+        if modo == "mcp" and not s_identificado():
             raise NotImplementedError(
-                "La UI web aún no tiene autenticación OAuth por usuario; conecta Belo desde Telegram."
+                "Sin identificar no se conecta Belo; entra desde Telegram con /web."
             )
         reloj = fabrica.obtener_reloj()
         mercado = fabrica.obtener_mercado()
-        banco = fabrica.obtener_banco(reloj)
+        if modo == "mcp":  # solo identificados: banco de ESE usuario con su token de Belo (solo lectura)
+            import os
+
+            publico = (os.getenv("PUBLIC_BASE_URL") or "").rstrip("/")
+            banco = fabrica.obtener_banco_mcp_usuario(
+                repo, uid, client_id=(os.getenv("BELO_OAUTH_CLIENT_ID") or "").strip() or None,
+                redirect_uri=publico + "/oauth/belo/callback", modo="mcp",
+                url_mcp=os.getenv("BELO_MCP_URL") or None, ruta_clientes=os.getenv("BELO_OAUTH_CLIENTE_RUTA") or None,
+            )
+        else:
+            banco = fabrica.obtener_banco(reloj)
     except NotImplementedError as e:
         avisos["fabrica"] = f"{e}. Se usan fakes."
         modo = "fakes"

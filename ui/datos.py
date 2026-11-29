@@ -74,17 +74,25 @@ def saldos_dict(banco) -> dict[str, Decimal]:
     return {s.moneda: Decimal(s.monto) for s in banco.saldos()}
 
 
-def repo_sesion():
-    """(repositorio, usuario_id) guardados en la sesión de Streamlit."""
+def repo_compartido():
+    """Repositorio de la sesión (se crea una vez); mismo almacén que usa el bot."""
     import streamlit as st
 
     if "repo" not in st.session_state:
         from almacen.repositorio import crear_repositorio
 
-        r = crear_repositorio()
-        st.session_state["repo"] = r
+        st.session_state["repo"] = crear_repositorio()
+    return st.session_state["repo"]
+
+
+def repo_sesion():
+    """(repositorio, usuario_id) guardados en la sesión de Streamlit."""
+    import streamlit as st
+
+    repo_compartido()
+    if "uid" not in st.session_state:  # identificado por /web: el uid ya viene fijado
         st.session_state["identificador_web"] = CHAT_LOCAL
-        st.session_state["uid"] = usuario_id(r, st.session_state["identificador_web"])
+        st.session_state["uid"] = usuario_id(st.session_state["repo"], CHAT_LOCAL)
     return st.session_state["repo"], st.session_state["uid"]
 
 

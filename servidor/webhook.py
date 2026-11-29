@@ -63,7 +63,8 @@ def cablear_desde_entorno(env: dict, repo, conexion, llm) -> dict:
             return None
         return f"{conexion.public_base_url}/oauth/belo/inicio?{urlencode({'chat_id': u.chat_id})}"
 
-    bot = BotLukas(repo, conexion.crear_herramientas, llm, url_conectar=url_conectar)
+    bot = BotLukas(repo, conexion.crear_herramientas, llm, url_conectar=url_conectar,
+              url_web=env.get("WEB_PUBLIC_URL") or "")
     proc, arrancar, cerrar = armar_webhook(crear_aplicacion(token, bot), conexion.public_base_url,
                                            (env.get("TELEGRAM_WEBHOOK_SECRETO") or "").strip())
     return {"procesar_update": proc, "al_arrancar": arrancar, "al_cerrar": cerrar}

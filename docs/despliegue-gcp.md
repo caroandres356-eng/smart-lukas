@@ -51,7 +51,12 @@ gcloud run deploy smart-lukas-web \
   --set-secrets DATABASE_URL=DATABASE_URL:latest,WEB_CLAVE=WEB_CLAVE:latest
 ```
 
-`WEB_CLAVE` es obligatoria: sin ella la web solo funciona con datos simulados.
+`WEB_CLAVE` es solo acceso de demo (usuario `web-local`): sin ella y sin link de `/web`, la web solo funciona con datos simulados.
+
+**Web sincronizada con el bot (`/web`):** la web y la api deben usar los MISMOS `DATABASE_URL` y `CIFRADO_LLAVE`
+(añade `CIFRADO_LLAVE=CIFRADO_LLAVE:latest` a `--set-secrets` y `BANCO_MODO`, `PUBLIC_BASE_URL` con `--set-env-vars`).
+En la api (y el bot) define `WEB_PUBLIC_URL` = URL de `smart-lukas-web`: `/web` responde `WEB_PUBLIC_URL/?t=<token>`
+(un solo uso, vence en 10 min; la sesión web dura 12 h).
 
 ## 5. Webhook de Telegram y jobs
 

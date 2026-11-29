@@ -19,3 +19,5 @@ repo.avisos_enviados(u.id)                  # {clave: fecha} para el tope semana
 
 - **Depende de:** `sqlalchemy`, `cryptography`. **La usan:** bot, agente, servidor (futuro).
 - **Tests:** `tests/test_almacen.py`. **Estado:** real (local, sin red).
+
+- **`TokenWeb` (tabla `tokens_web`)**: link mágico de `/web`. `Repositorio.crear_token_web(uid, minutos=10)` devuelve el token (solo se guarda su hash SHA-256); `canjear_token_web(token)` devuelve el `usuario_id` y lo invalida (None si es inválido, usado o vencido). Tests: `tests/test_web_sincronizada.py`.

@@ -41,5 +41,5 @@ def test_sin_clave_en_simulado_abre_como_siempre(monkeypatch):
 def test_sin_clave_con_mcp_avisa_y_no_carga(monkeypatch):
     monkeypatch.setenv("BANCO_MODO", "mcp")
     at = _at()
-    assert any("WEB_CLAVE" in w.value for w in at.warning)
+    assert any("/web" in i.value for i in at.info)
     assert "modo" not in at.session_state

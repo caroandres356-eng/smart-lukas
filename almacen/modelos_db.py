@@ -95,3 +95,13 @@ class AvisoEnviado(Base):
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     clave: Mapped[str] = mapped_column(String(160))  # evita avisar dos veces lo mismo
     creado: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class TokenWeb(Base):
+    """Link mágico `/web`: solo se guarda el hash del token; de un solo uso y con vencimiento."""
+    __tablename__ = "tokens_web"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    hash: Mapped[str] = mapped_column(String(64), unique=True)
+    vence: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    usado: Mapped[bool] = mapped_column(default=False)

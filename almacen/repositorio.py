@@ -1,6 +1,9 @@
 """Repositorio con CRUD sobre el almacén. Montos entran/salen como Decimal."""
+import hashlib
 import json
 import os
+import secrets
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,7 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from almacen import cifrado
 from almacen.modelos_db import (AvisoEnviado, Base, Bitacora, CobroEsperado, Compromiso, ConfigApp, Meta,
-                                Politica, TokenBelo, Usuario)
+                                Politica, TokenBelo, TokenWeb, Usuario)
 
 URL_POR_DEFECTO = "sqlite:///almacen/lukas.db"
 
@@ -239,6 +242,33 @@ class Repositorio:
         with self._sesion() as s:
             return s.scalar(select(AvisoEnviado).where(AvisoEnviado.usuario_id == usuario_id,
                                                        AvisoEnviado.clave == clave)) is not None
+
+    # --- link mágico de la web (/web) ---
+    @staticmethod
+    def _hash_web(token: str) -> str:
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    def crear_token_web(self, usuario_id: int, minutos: int = 10) -> str:
+        """Token aleatorio de un solo uso; en la base solo queda su hash."""
+        token = secrets.token_urlsafe(32)
+        with self._sesion() as s:
+            s.add(TokenWeb(usuario_id=usuario_id, hash=self._hash_web(token),
+                           vence=datetime.now(timezone.utc) + timedelta(minutes=minutos)))
+            s.commit()
+        return token
+
+    def canjear_token_web(self, token: str) -> int | None:
+        """Devuelve el usuario_id y invalida el token; None si es inválido, usado o vencido."""
+        if not token:
+            return None
+        with self._sesion() as s:
+            t = s.scalar(select(TokenWeb).where(TokenWeb.hash == self._hash_web(token)))
+            if t is None or t.usado:
+                return None
+            vence = t.vence if t.vence.tzinfo else t.vence.replace(tzinfo=timezone.utc)
+            t.usado = True  # se quema aunque esté vencido
+            s.commit()
+            return t.usuario_id if vence > datetime.now(timezone.utc) else None
 
 
 def crear_repositorio(url: str | None = None, llave: str | None = None) -> Repositorio:
