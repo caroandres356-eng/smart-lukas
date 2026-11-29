@@ -248,6 +248,69 @@ cambiar `BANCO_MODO=mcp`. Detalle por capa en `docs/arquitectura.md`.
 
 ---
 
+## Pruébalo en vivo
+
+Smart Lukas está desplegado en Google Cloud y se usa desde Telegram y desde la web.
+
+### 1. Encuentra el bot en Telegram
+
+| | |
+|---|---|
+| **Nombre** | Smart Lukas |
+| **Usuario** | [`@smartlukas_bot`](https://t.me/smartlukas_bot) |
+| **Enlace directo** | https://t.me/smartlukas_bot |
+
+Abre el enlace desde el celular o el computador, o busca `smartlukas_bot` en la barra de búsqueda de Telegram,
+y toca **Iniciar**. No hace falta crear cuenta ni contraseña: Telegram identifica a cada persona y cada quien ve
+solo sus datos.
+
+### 2. Conecta tu cuenta de Belo (una sola vez)
+
+1. Escribe `/conectar` y toca el botón **Conectar mi Belo**.
+2. Inicia sesión en Belo con tu usuario y autoriza el acceso de **solo lectura**. Smart Lukas nunca ve tu contraseña.
+3. Al terminar se abre una página que no carga (su dirección empieza por `127.0.0.1`). Es normal.
+4. Copia esa dirección y pégala en el chat del bot:
+   - En el navegador de Telegram: menú **⋮** → **Copiar enlace**.
+   - En Chrome o Safari: toca la barra de direcciones → **Copiar**.
+5. El bot responde *"Listo, tu cuenta de Belo quedó conectada"*.
+
+Este paso manual existe porque Belo solo devuelve automáticamente a dominios de su lista permitida; cuando
+habiliten el del servidor, la conexión será de un solo toque. Desde un computador también se puede usar
+`python scripts/conectar_local.py https://smart-lukas-api-4bsixkaeva-uc.a.run.app`, que completa el paso 3 y 4 solo.
+
+### 3. Úsalo
+
+Escríbele en lenguaje natural:
+
+- *"¿Cuánto tengo libre este mes?"*
+- *"Acme me debe 800 dólares para el 15 de diciembre."*
+- *"¿Me alcanza si el cliente me paga dos semanas tarde?"*
+- *"Mi presupuesto mensual es 2000 dólares."* (pide confirmación con un botón)
+- *"Págale 100 USDT a María."* (lo valida y lo prepara; el pago se aprueba en Belo)
+
+O usa el menú de botones y los comandos:
+
+| Comando | Qué hace |
+|---|---|
+| `/saldo` | Saldos de tu cuenta de Belo |
+| `/libre` | Cuánto puedes gastar sin tocar compromisos, colchón ni impuestos |
+| `/cobros` | Cobros esperados y su estado |
+| `/metas` · `/reglas` | Metas de ahorro y reglas vigentes |
+| `/cobrar <activo>` | Tu dirección de Belo para que un cliente te pague |
+| `/reporte <mes> excel\|word` | Reporte del mes como archivo |
+| `/avisos on\|off` | Activa o apaga los avisos diarios |
+| `/web` | Enlace personal para abrir el panel web |
+
+### 4. Abre el panel web
+
+Escribe `/web` en el bot: recibes un enlace personal, de un solo uso y válido por 10 minutos, que abre el panel con
+**tus** datos. La sesión dura 12 horas y lo que cambies en la web (reglas, metas, cobros) lo ve el bot, y al revés.
+
+- **Panel web:** https://smart-lukas-web-4bsixkaeva-uc.a.run.app
+- Sin el enlace de `/web`, el panel pide una clave de acceso de demostración (solicítala al equipo).
+
+---
+
 ## Pruébalo en 1 minuto (sin credenciales)
 
 ```bash
