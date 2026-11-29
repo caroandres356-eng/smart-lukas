@@ -1,4 +1,5 @@
 import asyncio
+from pathlib import Path
 
 import pytest
 from mcp.server.mcpserver import MCPServer
@@ -9,6 +10,7 @@ from almacen.cifrado import generar_llave
 from almacen.repositorio import crear_repositorio
 from banco.mcp_cliente import (
     SCOPES_LECTURA,
+    AlmacenClientesOAuth,
     AlmacenTokensMcp,
     ClienteMcp,
     ErrorMcp,
@@ -205,5 +207,121 @@ def test_flujo_oauth_expirado_cancela_la_tarea():
         with pytest.raises(OAuthFlowError, match="no existe o venció"):
             await flujo.completar("expirar", code="codigo")
         assert clientes[0].cancelado
+
+    asyncio.run(conectar())
+
+
+def test_cliente_compartido_evita_registros_duplicados(tmp_path):
+    """El DCR ocurre una vez: el segundo usuario reusa el cliente guardado (sin duplicados)."""
+    repo = _repo()
+    compartido = AlmacenClientesOAuth(tmp_path / "cliente.json")
+    redirect = "http://127.0.0.1:8080/oauth/belo/callback"
+
+    # Usuario 1 conecta: el SDK registra por DCR y persiste el cliente.
+    u1 = repo.obtener_o_crear_usuario("1")
+    a1 = AlmacenTokensMcp(repo, u1.id, redirect_uri=redirect, clientes=compartido)
+    assert asyncio.run(a1.get_client_info()) is None  # Nada guardado -> el SDK haría DCR.
+    asyncio.run(a1.set_client_info(OAuthClientInformationFull(
+        client_id="cid-dcr-1", redirect_uris=[redirect], token_endpoint_auth_method="none")))
+
+    # Usuario 2 reusa el guardado compartido, no registra otro.
+    u2 = repo.obtener_o_crear_usuario("2")
+    a2 = AlmacenTokensMcp(repo, u2.id, redirect_uri=redirect, clientes=compartido)
+    assert asyncio.run(a2.get_client_info()).client_id == "cid-dcr-1"
+
+    # Un reinicio (nueva instancia) también reusa el mismo archivo.
+    a3 = AlmacenTokensMcp(repo, u1.id, redirect_uri=redirect, clientes=AlmacenClientesOAuth(
+        tmp_path / "cliente.json"))
+    assert asyncio.run(a3.get_client_info()).client_id == "cid-dcr-1"
+
+
+def test_client_id_configurado_no_escribe_un_registro_dcr(tmp_path):
+    """Un ID manual se usa en memoria; solo se persiste el metadata retornado por DCR."""
+    repo = _repo()
+    u = repo.obtener_o_crear_usuario("1")
+    redirect = "http://127.0.0.1:8080/oauth/belo/callback"
+    compartido = AlmacenClientesOAuth(tmp_path / "cliente.json")
+    a = AlmacenTokensMcp(repo, u.id, client_id="cliente-ya-registrado", redirect_uri=redirect,
+                         clientes=compartido)
+    info = asyncio.run(a.get_client_info())
+    assert info.client_id == "cliente-ya-registrado"
+    assert not (tmp_path / "cliente.json").exists()
+    b = AlmacenTokensMcp(repo, u.id, client_id="otro", redirect_uri=redirect, clientes=compartido)
+    assert asyncio.run(b.get_client_info()).client_id == "otro"
+
+
+def test_client_id_env_conflictivo_con_dcr_guardado_falla(tmp_path):
+    repo = _repo()
+    u = repo.obtener_o_crear_usuario("1")
+    compartido = AlmacenClientesOAuth(tmp_path / "cliente.json")
+    asyncio.run(AlmacenTokensMcp(repo, u.id, clientes=compartido).set_client_info(
+        OAuthClientInformationFull(
+            client_id="id-dcr", redirect_uris=["https://lukas.example/callback"],
+            token_endpoint_auth_method="none")))
+    a = AlmacenTokensMcp(repo, u.id, client_id="otro", redirect_uri="https://lukas.example/callback",
+                         clientes=compartido)
+    with pytest.raises(OAuthFlowError, match="no coincide"):
+        asyncio.run(a.get_client_info())
+
+
+def test_metadata_oauth_corrupto_falla_sin_reintentar_dcr(tmp_path):
+    ruta = tmp_path / "cliente.json"
+    ruta.write_text("{", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="evitar registrar clientes duplicados"):
+        AlmacenClientesOAuth(ruta).leer()
+
+
+def test_guardado_oauth_es_atomico_y_fuera_del_repo(tmp_path):
+    from banco.mcp_cliente import RUTA_CLIENTE_POR_DEFECTO
+
+    ruta_repo = Path(__file__).resolve().parent.parent
+    assert not RUTA_CLIENTE_POR_DEFECTO.is_relative_to(ruta_repo)
+    ruta = tmp_path / "cliente.json"
+    AlmacenClientesOAuth(ruta).guardar(OAuthClientInformationFull(
+        client_id="public-id", redirect_uris=["https://lukas.example/callback"],
+        token_endpoint_auth_method="none"))
+    assert AlmacenClientesOAuth(ruta).leer().client_id == "public-id"
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_redirect_distinto_al_registrado_falla_claro(tmp_path):
+    """El cliente de VS Code (otros redirects) se detecta antes de golpear a Belo."""
+    from mcp.client.auth.exceptions import OAuthFlowError as ErrorFlujo
+    repo = _repo()
+    u = repo.obtener_o_crear_usuario("1")
+    compartido = AlmacenClientesOAuth(tmp_path / "cliente.json")
+    asyncio.run(AlmacenTokensMcp(repo, u.id, clientes=compartido).set_client_info(
+        OAuthClientInformationFull(
+            client_id="vscode", redirect_uris=["http://127.0.0.1:33418",
+                                               "https://vscode.dev/redirect"],
+            token_endpoint_auth_method="none")))
+    a = AlmacenTokensMcp(repo, u.id, redirect_uri="http://127.0.0.1:8080/oauth/belo/callback",
+                         clientes=compartido)
+    with pytest.raises(ErrorFlujo, match="redirect"):
+        asyncio.run(a.get_client_info())
+
+
+def test_flujo_sin_client_id_funciona_y_usa_almacen_compartido(tmp_path):
+    """FlujoOAuthMcp con client_id=None: el storage ya trae el cliente compartido cableado."""
+    repo = _repo()
+    usuario = repo.obtener_o_crear_usuario("1")
+
+    class ClienteFalso:
+        def __init__(self, _url, *, auth):
+            self.auth = auth
+
+        async def listar_tools(self):
+            await self.auth.context.redirect_handler("https://auth.example/authorize?state=sdk-state")
+            resultado = await self.auth.context.callback_handler()
+            assert resultado.code == "codigo-falso"
+            return ["belo_get_balances"]
+
+    flujo = FlujoOAuthMcp(repo, "https://mcp.example/mcp", None,
+                          cliente_factory=ClienteFalso, ruta_clientes=tmp_path / "cliente.json")
+
+    async def conectar():
+        url = await flujo.iniciar(usuario.id, "st", "http://127.0.0.1:8080/oauth/belo/callback")
+        assert "state=st" in url
+        assert await flujo.completar("st", "codigo-falso") == ["belo_get_balances"]
 
     asyncio.run(conectar())

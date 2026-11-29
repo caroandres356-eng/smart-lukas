@@ -33,6 +33,15 @@ Arriba hay 5 secciones; dentro, un selector dibuja **solo** la pestaña elegida 
 
 | Archivo | Qué hace |
 |---|---|
+| `datos.py` | Lógica de almacén: un perfil local web compartido, conversión a modelos, altas validadas, saldo seguro y redes de ejemplo. |
+| `panorama.py` | Panorama: observado vs libre vs estimado, línea de saldo, cobros y compromisos. |
+| `gestion.py` | Cobros, Compromisos y metas (editables), Reglas y gastos fijos mensuales (validación determinista, versionado) y Bitácora. |
+| `redes_escenarios.py` | Pagos y redes (`elegir_red`) y Escenarios (variación del dólar / atraso de cobros sobre el saldo seguro). |
+| `ajustes.py` | Descargas Excel/Word, estado de Belo/Telegram y avisos. |
+
+- Etiqueta "Datos simulados" visible con banco simulado/fakes. Base: `DATABASE_URL` (SQLite local por defecto).
+- Las reglas y gastos fijos persisten en `DATABASE_URL` bajo un único usuario `web-local`. No hay autenticación: mantener la web privada y no compartirla con varias personas. La UI bloquea MCP y usa fakes si `BANCO_MODO=mcp`.
+- **Tests:** `tests/test_ui_pantallas.py` (AppTest por pantalla, edición/versionado persistente y bloqueo MCP). **Estado:** simulado; redes de ejemplo.
 | `datos.py` | Lógica sin Streamlit: repo de sesión, usuario separado por sesión web, almacén→modelos, altas validadas (`agregar_cobro/compromiso/meta`), `monto_valido`, saldo seguro y redes de ejemplo. |
 | `panorama.py` | Saldo libre: KPIs (observado / comprometido / libre / si cobran), "¿te alcanza hasta fin de mes?" (`viz.saldo`), cobros y compromisos. |
 | `gestion.py` | Cobros, Compromisos y metas (editables), Reglas (`cambiar_regla`, misma validación que el bot, versiona) y Bitácora. |

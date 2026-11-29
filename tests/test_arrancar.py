@@ -8,9 +8,19 @@ def test_env_vacio_es_valido_y_avisa():
     assert any("TELEGRAM_BOT_TOKEN" in a for a in avisos)
 
 
-def test_mcp_sin_client_id_falla():
-    errores, _ = validar_env({"BANCO_MODO": "mcp"})
-    assert any("BELO_OAUTH_CLIENT_ID" in e for e in errores)
+def test_mcp_sin_client_id_registra_automatico():
+    """Sin BELO_OAUTH_CLIENT_ID la app debe poder arrancar: DCR en el primer /conectar."""
+    errores, avisos = validar_env({"BANCO_MODO": "mcp", "PUBLIC_BASE_URL": "http://127.0.0.1:8080",
+                                   "CIFRADO_LLAVE": "llave-falsa"})
+    assert not any("BELO_OAUTH_CLIENT_ID" in e for e in errores)
+    assert any("DCR" in a for a in avisos)
+
+
+def test_mcp_con_client_id_avis_del_redirect():
+    errores, avisos = validar_env({"BANCO_MODO": "mcp", "BELO_OAUTH_CLIENT_ID": "id-falso",
+                                   "PUBLIC_BASE_URL": "http://127.0.0.1:8080", "CIFRADO_LLAVE": "k"})
+    assert errores == []
+    assert any("redirect" in a for a in avisos)
 
 
 def test_mcp_exige_callback_publico_y_cifrado():
@@ -19,10 +29,16 @@ def test_mcp_exige_callback_publico_y_cifrado():
     assert any("CIFRADO_LLAVE" in e for e in errores)
 
 
-def test_llm_sin_llave_y_webhook_sin_url():
+def test_llm_prohibido_con_datos_reales():
+    errores, _ = validar_env({"BANCO_MODO": "mcp", "LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k",
+                              "PUBLIC_BASE_URL": "http://127.0.0.1:8080", "CIFRADO_LLAVE": "llave"})
+    assert any("LLM_PROVEEDOR" in e and "BANCO_MODO" in e for e in errores)
+
+
+def test_llm_sin_llave_y_webhook_no_soportado():
     errores, _ = validar_env({"LLM_PROVEEDOR": "groq", "TELEGRAM_MODO": "webhook"})
     assert any("LLM_API_KEY" in e for e in errores)
-    assert any("PUBLIC_BASE_URL" in e for e in errores)
+    assert any("TELEGRAM_MODO" in e and "polling" in e for e in errores)
 
 
 def test_anthropic_exige_modelo_explicito():
@@ -33,6 +49,11 @@ def test_anthropic_exige_modelo_explicito():
 def test_valores_invalidos():
     errores, _ = validar_env({"BANCO_MODO": "x", "LLM_PROVEEDOR": "y"})
     assert len(errores) == 2
+
+
+def test_api_developer_rechazada_a_favor_de_mcp():
+    errores, _ = validar_env({"BANCO_MODO": "api"})
+    assert any("exclusivamente por MCP" in e for e in errores)
 
 
 def test_no_imprime_valores(capsys, monkeypatch):

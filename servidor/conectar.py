@@ -1,0 +1,110 @@
+"""Cablea la conexión con Belo para la app y el bot (única fuente de verdad del cableado).
+
+Con ``BANCO_MODO=mcp`` arma el flujo OAuth real de solo lectura:
+- ``BELO_OAUTH_CLIENT_ID`` vacío -> el SDK registra el cliente público por DCR en el primer
+  ``/conectar``, con el redirect de Smart Lukas (``<PUBLIC_BASE_URL>/oauth/belo/callback``),
+  y lo persiste fuera del repositorio (un solo cliente para todos).
+- Con ``BELO_OAUTH_CLIENT_ID`` -> usa ese cliente; Belo valida que el redirect registrado coincida.
+
+En otros modos entrega las herramientas con el banco simulado/fakes. ``armar_conexion_belo``
+la usan ``scripts/arrancar.py`` y ``servidor/principal.py`` para no duplicar lógica.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any, Callable
+
+URL_MCP_DEFECTO = "https://b2b.belo.app/mcp"
+
+
+@dataclass
+class ConexionBelo:
+    iniciar_oauth: Callable[[int, str], Any] | None
+    completar_oauth: Callable[[str, str, str, str], Any] | None
+    crear_herramientas: Callable[[int], Any]
+    redirect_uri: str
+    public_base_url: str
+
+    @property
+    def oauth_activo(self) -> bool:
+        return self.iniciar_oauth is not None
+
+
+def _cargar_tasas_usd(banco: Any = None, modo: str = "simulado") -> dict[str, Decimal]:
+    """Obtiene la tasa COP/COLt -> USD usando el banco (simulado) o MercadoSocrata (mcp)."""
+    if banco is not None and modo != "mcp":
+        try:
+            c = banco.cotizacion("USD", "COP")
+            if c and c.tasa > 0:
+                t = Decimal("1") / Decimal(c.tasa)
+                return {"COP": t, "COLt": t}
+        except Exception:
+            pass
+    try:
+        from banco.mercado import MercadoSocrata
+
+        serie = MercadoSocrata().historico("USD", "COP", 1)
+        if serie and serie[-1].tasa > 0:
+            t = Decimal("1") / Decimal(serie[-1].tasa)
+            return {"COP": t, "COLt": t}
+    except Exception:
+        pass
+    return {}
+
+
+def armar_conexion_belo(env: dict, repo) -> ConexionBelo:
+    """Devuelve el cableado según ``BANCO_MODO`` (mcp real o simulado/fakes)."""
+    from agente.herramientas import Contexto, Herramientas
+    from banco.fabrica import obtener_banco, obtener_banco_mcp_usuario
+
+    modo = (env.get("BANCO_MODO") or "simulado").strip().lower()
+    publico = (env.get("PUBLIC_BASE_URL") or "").rstrip("/")
+
+    if modo == "api":
+        raise ValueError("Smart Lukas usa el MCP de Belo; BANCO_MODO=api no está soportado.")
+
+    if modo != "mcp":
+        banco = obtener_banco(modo=modo)
+        fuente = "simulado" if modo in ("fakes", "simulado") else "belo"
+
+        def crear_herramientas(uid: int, _banco=banco, _fuente=fuente) -> Herramientas:
+            return Herramientas(Contexto(
+                repo=repo, usuario_id=uid, banco=_banco, fuente_datos=_fuente,
+                tasas_usd=_cargar_tasas_usd(_banco, modo),
+            ))
+
+        return ConexionBelo(None, None, crear_herramientas, "", publico)
+
+    if not publico:
+        raise ValueError(
+            "BANCO_MODO=mcp necesita PUBLIC_BASE_URL (ej. http://127.0.0.1:8080) para el "
+            "callback /oauth/belo/callback."
+        )
+
+    redirect_uri = publico + "/oauth/belo/callback"
+    client_id = (env.get("BELO_OAUTH_CLIENT_ID") or "").strip() or None
+    from banco.mcp_cliente import FlujoOAuthMcp
+
+    url_mcp = env.get("BELO_MCP_URL") or URL_MCP_DEFECTO
+    ruta_clientes = env.get("BELO_OAUTH_CLIENTE_RUTA") or None
+    flujo = FlujoOAuthMcp(repo, url_mcp, client_id, ruta_clientes=ruta_clientes)
+
+    async def iniciar_oauth(usuario_id: int, state: str) -> str:
+        return await flujo.iniciar(usuario_id, state, redirect_uri)
+
+    async def completar_oauth(state: str, code: str, error: str, issuer: str) -> list[str]:
+        return await flujo.completar(state, code, error, issuer)
+
+    def crear_herramientas(uid: int) -> Herramientas:
+        banco_usuario = obtener_banco_mcp_usuario(
+            repo, uid, client_id=client_id, redirect_uri=redirect_uri, modo=modo,
+            url_mcp=url_mcp, ruta_clientes=ruta_clientes,
+        )
+        return Herramientas(Contexto(
+            repo=repo, usuario_id=uid, banco=banco_usuario, fuente_datos="belo",
+            tasas_usd=_cargar_tasas_usd(banco_usuario, modo),
+        ))
+
+    return ConexionBelo(iniciar_oauth, completar_oauth, crear_herramientas, redirect_uri, publico)

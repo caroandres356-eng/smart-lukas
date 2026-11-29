@@ -101,11 +101,16 @@ def inicializar() -> None:
     """Crea el estado una sola vez por sesión."""
     if "banco" in st.session_state:
         return
+    from ui import datos
+
+    repo, uid = datos.repo_sesion()
     from banco import fabrica
 
     avisos: dict[str, str] = {}
     try:
         modo = fabrica.modo_actual()
+        if modo == "api":
+            raise NotImplementedError("La conexión de Smart Lukas debe usar MCP, no la API de developer.")
         if modo == "mcp":
             raise NotImplementedError(
                 "La UI web aún no tiene autenticación OAuth por usuario; conecta Belo desde Telegram."
@@ -121,7 +126,10 @@ def inicializar() -> None:
     from motor.politica import cargar_politica
 
     try:
-        politica = cargar_politica()
+        guardada = repo.politica_vigente(uid)
+        politica = (
+            Politica.model_validate(guardada[1]) if guardada else cargar_politica()
+        )
     except NotImplementedError as e:
         avisos["politica"] = str(e)
         politica = fakes.cargar_politica_ejemplo()

@@ -13,7 +13,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, ValidationError
 
-from core.modelos import Activo, Meta, Politica
+from core.modelos import Activo, GastoFijo, Meta, Politica
 from motor.saldo_seguro import SaldoSeguro
 
 CENT = Decimal("0.01")
@@ -133,6 +133,21 @@ def cambiar_regla(politica: Politica, campo: str, valor: str | Decimal | int, *,
         raise ReglaInvalida(f"Valor inválido para '{campo}': {valor}.") from e
     if nueva.auto_max_usd_por_operacion > nueva.auto_max_usd_por_dia:
         raise ReglaInvalida("El tope por operación no puede ser mayor que el tope por día.")
+    version = None
+    if almacen is not None and usuario_id is not None:
+        version = almacen.guardar_politica(usuario_id, nueva.model_dump(mode="json"))
+    return nueva, version
+
+
+def cambiar_gastos_fijos(politica: Politica, gastos: list[GastoFijo], *,
+                         almacen=None, usuario_id: Optional[int] = None) -> tuple[Politica, Optional[int]]:
+    """Valida y versiona la lista de gastos fijos sin mutar la política vigente."""
+    try:
+        datos = politica.model_dump(mode="python")
+        datos["gastos_fijos"] = gastos
+        nueva = Politica.model_validate(datos)
+    except ValidationError as e:
+        raise ReglaInvalida("La lista de gastos fijos no es válida.") from e
     version = None
     if almacen is not None and usuario_id is not None:
         version = almacen.guardar_politica(usuario_id, nueva.model_dump(mode="json"))

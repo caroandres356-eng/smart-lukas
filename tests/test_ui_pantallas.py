@@ -95,6 +95,35 @@ def test_regla_invalida_muestra_error():
     assert at.error and not at.exception
 
 
+def test_regla_y_gasto_fijo_persisten_entre_sesiones():
+    def script():
+        from ui import estado, gestion
+        estado.inicializar()
+        gestion.render_reglas()
+
+    at = AppTest.from_function(script, default_timeout=30).run()
+    at.selectbox[0].set_value("colchon_usd")
+    at.text_input[0].set_value("350")
+    at.button[0].click().run()
+    assert at.success and not at.exception
+
+    at = AppTest.from_function(script, default_timeout=30).run()
+    at.text_input[1].set_value("Arriendo")
+    at.text_input[2].set_value("1200000")
+    next(b for b in at.button if b.label == "Agregar gasto fijo").click().run()
+    assert at.success and not at.exception
+
+    def verificar():
+        import streamlit as st
+        from decimal import Decimal
+        from ui import estado
+
+        estado.inicializar()
+        assert st.session_state["politica"].colchon_usd == Decimal("350")
+        assert st.session_state["politica"].gastos_fijos[-1].nombre == "Arriendo"
+
+    at = AppTest.from_function(verificar, default_timeout=30).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
 def test_bitacora_muestra_solo_la_actividad_del_usuario():
     def script():
         from ui import datos, gestion
@@ -295,18 +324,20 @@ def test_sesiones_web_usan_usuarios_aislados(tmp_path):
     assert datos.cobros(repo, uid_b) == []
 
 
-def test_ui_no_reutiliza_oauth_mcp_sin_identidad_web(monkeypatch):
-    monkeypatch.setenv("BANCO_MODO", "mcp")
+@pytest.mark.parametrize("modo", ["mcp", "api"])
+def test_ui_no_conecta_cuentas_reales_sin_identidad_web(monkeypatch, modo):
+    monkeypatch.setenv("BANCO_MODO", modo)
 
-    def script():
+    def script(modo):
         import streamlit as st
         from ui import estado
 
         estado.inicializar()
         assert st.session_state["modo"] == "fakes"
-        assert "OAuth por usuario" in st.session_state["avisos"]["fabrica"]
+        mensaje = "OAuth por usuario" if modo == "mcp" else "MCP, no la API"
+        assert mensaje in st.session_state["avisos"]["fabrica"]
 
-    at = AppTest.from_function(script, default_timeout=30).run()
+    at = AppTest.from_function(script, args=(modo,), default_timeout=30).run()
     assert not at.exception, [e.stack_trace for e in at.exception]
 
 

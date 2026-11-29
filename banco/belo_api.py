@@ -61,6 +61,13 @@ def _a_decimal(valor: Any) -> Decimal:
         raise ValueError(f"Valor decimal inválido: {valor!r}") from exc
 
 
+def _a_tasa_anual(valor: Any) -> Decimal:
+    """Convierte tasas porcentuales textuales de Belo a la fracción del dominio."""
+    if isinstance(valor, str) and valor.strip().endswith("%"):
+        return _a_decimal(valor.strip()[:-1]) / Decimal("100")
+    return _a_decimal(valor)
+
+
 def _hoy_utc() -> date:
     return datetime.now(timezone.utc).date()
 
@@ -126,14 +133,19 @@ def _parsear_saldos(datos: Any) -> list[Saldo]:
         items = datos
     if not isinstance(items, list):
         raise ValueError(f"Respuesta de saldos inválida: {datos!r}")
-    return [
-        Saldo(
-            moneda=_obtener_campo(item, "currency", "currencyCode", "moneda"),
-            monto=_a_decimal(_obtener_campo(item, "amount", "available", "monto")),
-            fuente="belo",
-        )
-        for item in items
-    ]
+    saldos = []
+    for item in items:
+        try:
+            saldo = Saldo(
+                moneda=_obtener_campo(item, "currency", "currencyCode", "moneda"),
+                monto=_a_decimal(_obtener_campo(item, "amount", "available", "monto")),
+                fuente="belo",
+            )
+            saldos.append(saldo)
+        except (KeyError, TypeError, ValueError):
+            # Moneda desconocida o dato inválido: se omite sin fallar todo
+            pass
+    return saldos
 
 
 def _parsear_cotizacion(datos: Any, *, desde: Moneda, hacia: Moneda) -> Cotizacion:
@@ -179,7 +191,7 @@ def _parsear_rendimiento(datos: Any, *, moneda: Moneda) -> Rendimiento:
         raise ValueError(f"Belo no incluyó la tasa de rendimiento para {moneda}.")
     return Rendimiento(
         moneda=_obtener_campo(cuerpo, "currency", "currencyCode", "moneda", default=moneda),
-        tasa_anual=_a_decimal(tasa),
+        tasa_anual=_a_tasa_anual(tasa),
         fuente="belo",
     )
 
@@ -226,17 +238,21 @@ def _parsear_movimientos(datos: Any) -> list[Movimiento]:
             raise ValueError(f"Movimiento inválido en respuesta: {item!r}")
         tipo_raw = str(_obtener_campo(item, "type", "tipo")).strip().lower()
         tipo = _ALIAS_TIPO_MOVIMIENTO.get(tipo_raw, tipo_raw)
-        kwargs: dict[str, Any] = {
-            "fecha": _parsear_fecha(_obtener_campo(item, "date", "fecha", "created_at")),
-            "tipo": tipo,
-            "moneda": _obtener_campo(item, "currency", "moneda"),
-            "monto": _a_decimal(_obtener_campo(item, "amount", "monto")),
-            "descripcion": str(_obtener_campo(item, "description", "descripcion", default="")),
-        }
-        item_id = _obtener_campo(item, "id", default=None)
-        if item_id is not None and str(item_id).strip():
-            kwargs["id"] = str(item_id)
-        movimientos.append(Movimiento(**kwargs))
+        try:
+            kwargs: dict[str, Any] = {
+                "fecha": _parsear_fecha(_obtener_campo(item, "date", "fecha", "created_at")),
+                "tipo": tipo,
+                "moneda": _obtener_campo(item, "currency", "moneda"),
+                "monto": _a_decimal(_obtener_campo(item, "amount", "monto")),
+                "descripcion": str(_obtener_campo(item, "description", "descripcion", default="")),
+            }
+            item_id = _obtener_campo(item, "id", default=None)
+            if item_id is not None and str(item_id).strip():
+                kwargs["id"] = str(item_id)
+            movimientos.append(Movimiento(**kwargs))
+        except (KeyError, TypeError, ValueError):
+            # Moneda desconocida o dato inválido: se omite sin fallar todo
+            pass
 
     movimientos.sort(key=lambda m: m.fecha)
     return movimientos

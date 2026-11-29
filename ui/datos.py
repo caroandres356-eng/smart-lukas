@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from uuid import uuid4
 
 from core.modelos import CobroEsperado, Compromiso, Meta, RedTransferencia
 
@@ -84,7 +83,7 @@ def repo_sesion():
 
         r = crear_repositorio()
         st.session_state["repo"] = r
-        st.session_state["identificador_web"] = f"{CHAT_LOCAL}-{uuid4().hex}"
+        st.session_state["identificador_web"] = CHAT_LOCAL
         st.session_state["uid"] = usuario_id(r, st.session_state["identificador_web"])
     return st.session_state["repo"], st.session_state["uid"]
 

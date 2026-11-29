@@ -4,6 +4,7 @@ import pytest
 
 from banco import fabrica
 from banco.belo_mcp import BeloMcpBanco
+from banco.mcp_cliente import SCOPES_LECTURA
 from banco.reloj import RelojReal, RelojSimulado
 
 
@@ -58,7 +59,10 @@ def test_banco_mcp_usuario_usa_oauth_de_solo_lectura(monkeypatch):
     assert isinstance(banco, BeloMcpBanco)
     assert not banco.escritura_habilitada
     auth = banco._cliente._auth
-    assert auth.context.client_metadata.scope == "account:read transactions:read contacts:read deposits:read transfers:read vaults:read"
+    assert auth.context.client_metadata.scope == SCOPES_LECTURA
+    assert "offline_access" in auth.context.client_metadata.scope  # habilita renovación
+    assert not any(s.endswith(":write") or s == "swaps:execute" or s == "transfers:initiate"
+                   for s in auth.context.client_metadata.scope.split())
     assert auth.context.storage._uid == 7
 
 

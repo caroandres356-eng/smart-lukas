@@ -35,3 +35,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 7.2 Verificación final: scripts/probar_sin_credenciales.py (OK/FALLA por paso), docs/PR_RESUMEN.md, tests/test_verificacion_final.py.
 2026-11-28 · Entrega · 29/29 tareas, 406 tests en verde, prueba sin credenciales OK (4/4); listo para llenar .env y conectar.
 2026-11-28 · 7.3 Endurecimiento tras la revisión · gastos fijos, parsers MCP, OAuth cancelable, respuestas numéricas legibles, etiquetas simuladas, decisiones Telegram no ejecutables y sesiones web aisladas; `pytest -q` 425 passed/14 skipped y prueba offline 4/4; cuenta real pendiente de la persona.
+2026-11-29 · 7.4 Verificación de entrega · `pytest -q -rs` 450 passed/0 skipped, smoke offline 4/4, Docker build y endpoint `/salud` OK; OAuth y Telegram reales requieren configuración y consentimiento humano.

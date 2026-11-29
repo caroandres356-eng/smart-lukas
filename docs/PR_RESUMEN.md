@@ -11,10 +11,10 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 | `core/`, `banco/` | Contrato de modelos, saldo/transacciones MCP parseados desde respuestas de fixtures, OAuth MCP de solo lectura y adaptadores simulados. |
 | `motor/`, `analisis/` | Saldo seguro con gastos fijos, colchón, reglas, verificación numérica, destinatarios, redes y escenarios (todo `Decimal`). |
 | `agente/` | Agente con herramientas propias (nunca `belo_*`), salida de respaldo en español y clientes LLM (Gemini/Groq/DeepSeek/Anthropic/ninguno). |
-| `canales/`, `servidor/` | Bot de Telegram que etiqueta simulaciones y no convierte botones en aprobaciones; FastAPI con OAuth y limpieza de callbacks cancelados/vencidos. |
+| `canales/`, `servidor/` | Bot de Telegram con menú de botones; FastAPI, polling, OAuth por DCR y jobs diarios probados con fakes. |
 | `aprobaciones/`, `ui/`, `viz/` | Bandeja de aprobaciones y 15 pantallas Streamlit. |
 | `auditor_rojo/` | Ataques automáticos contra el agente (dirección cambiada, ignora reglas, cotización vencida, doble confirmación). |
-| Operación | Dockerfile/Procfile/render.yaml, `scripts/arrancar.py`, `scripts/demo.py`, README y `docs/`. |
+| Operación | Dockerfile/Procfile/render.yaml con volumen persistente, `scripts/arrancar.py`, `scripts/demo.py`, README y `docs/`. |
 
 ## Verificación (sin credenciales ni red)
 
@@ -27,9 +27,9 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 ## Lo que queda (detalle en `PENDIENTES.md`)
 
 - Token del bot de Telegram y llave del proveedor de IA en `.env`.
-- Client ID OAuth de Belo y probar `/conectar` y lectura real del MCP (riesgo Cloudflare 1010), lo hace una persona con permisos de solo lectura.
+- Configurar URL pública y llave Fernet, consentir el OAuth DCR y probar `/conectar` más lecturas reales del MCP; una persona autoriza solo lectura. No se requiere API de developer ni client ID manual.
 - Preguntas a Belo: sandbox de escrituras, scopes, monedas/rieles en Colombia, vencimiento de cotizaciones.
 - Cuentas de despliegue (Railway/Render y Streamlit Cloud); entrada del bot en el contenedor.
 - Validar `llm.py` con llave real; para Anthropic configurar `LLM_MODELO`; notas de voz sin transcripción.
-- Identidad/autenticación web: la UI está aislada por sesión y bloquea MCP, pero no está lista para servicio multiusuario ni cuentas reales.
+- Identidad/autenticación web: la UI persiste un perfil `web-local` compartido y bloquea MCP; no está autenticada, debe mantenerse privada y no usar cuentas reales.
 - Pasos humanos: `docs/como-conectar.md`.

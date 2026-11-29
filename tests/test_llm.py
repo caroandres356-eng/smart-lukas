@@ -93,3 +93,13 @@ def test_crear_cliente_por_proveedor():
     ), ClienteAnthropic)
     with pytest.raises(ErrorLLM):
         crear_cliente({"LLM_PROVEEDOR": "otro", "LLM_API_KEY": "k"})
+
+
+def test_crear_cliente_rechaza_datos_reales():
+    """El LLM no puede activarse con BANCO_MODO real: no se envían saldos al modelo."""
+    with pytest.raises(ErrorLLM, match="BANCO_MODO"):
+        crear_cliente({"LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k", "BANCO_MODO": "mcp"})
+    with pytest.raises(ErrorLLM, match="BANCO_MODO"):
+        crear_cliente({"LLM_PROVEEDOR": "deepseek", "LLM_API_KEY": "k", "BANCO_MODO": "api"})
+    # En simulado/fakes sí arranca (los datos no son reales).
+    assert isinstance(crear_cliente({"LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k"}), ClienteOpenAI)

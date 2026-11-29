@@ -1,6 +1,6 @@
 {
   "_source": "Static snapshot from https://github.com/ingrevelo/cfo-agentico/blob/main/docs/belo-mcp/tools.json, generated 2026-11-28 UTC. Not fetched from the live server in this session; verify against current tools/list before use.",
-  "_note": "Input schemas only; descriptions are summarized in belo-mcp-research.md. No account data is included.",
+  "_note": "Input schemas only. No account data is included.",
   "schemas": [
     {
       "name": "belo_get_balances",

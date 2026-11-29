@@ -5,8 +5,10 @@ import pytest
 
 from almacen.cifrado import generar_llave
 from almacen.repositorio import crear_repositorio
-from core.modelos import Compromiso, Meta
-from motor.metas import Gasto, ReglaInvalida, cambiar_regla, evaluar_meta, gastos_por_categoria
+from core.modelos import Compromiso, GastoFijo, Meta
+from motor.metas import (
+    Gasto, ReglaInvalida, cambiar_gastos_fijos, cambiar_regla, evaluar_meta, gastos_por_categoria,
+)
 from motor.politica import cargar_politica
 from motor.saldo_seguro import calcular_saldo_seguro
 
@@ -64,6 +66,20 @@ def test_cambiar_regla_valida_y_versiona():
     _, v2 = cambiar_regla(nueva, "impuestos_pct", 10, almacen=repo, usuario_id=u.id)
     assert nueva.colchon_usd == Decimal("350") and p.colchon_usd == Decimal("200")
     assert (v1, v2) == (1, 2) and len(repo.historial_politicas(u.id)) == 2
+
+
+def test_cambiar_gastos_fijos_versiona_y_se_puede_recuperar():
+    p = cargar_politica()
+    gastos_originales = p.gastos_fijos.copy()
+    repo = crear_repositorio("sqlite:///:memory:", llave=generar_llave())
+    u = repo.obtener_o_crear_usuario("1")
+    gasto = GastoFijo(nombre="arriendo", monto_cop=Decimal("1200000"), dia=5)
+    nueva, version = cambiar_gastos_fijos(p, [gasto], almacen=repo, usuario_id=u.id)
+    assert version == 1 and p.gastos_fijos == gastos_originales
+    guardada = repo.politica_vigente(u.id)
+    assert guardada[0] == 1
+    assert guardada[1]["gastos_fijos"][0]["monto_cop"] == "1200000"
+    assert nueva.gastos_fijos == [gasto]
 
 
 @pytest.mark.parametrize("campo,valor", [("colchon_usd", "-5"), ("impuestos_pct", "150"),

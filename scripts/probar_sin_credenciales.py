@@ -22,10 +22,21 @@ CARPETAS = ["agente", "almacen", "analisis", "aprobaciones", "auditor_rojo", "ba
 
 
 def forzar_entorno_vacio() -> None:
+    prefijos = (
+        "BELO_", "TELEGRAM_", "LLM_", "IA_", "DEEPSEEK_", "GEMINI_", "OPENAI_", "GROQ_",
+        "ANTHROPIC_", "CIFRADO_", "SOCRATA_", "MANDATO_",
+    )
     for k in list(os.environ):
-        if k.startswith(("BELO_", "TELEGRAM_", "LLM_")):
+        if k == "DATABASE_URL" or k.startswith(prefijos):
             del os.environ[k]
-    os.environ.update(BANCO_MODO="simulado", LLM_PROVEEDOR="ninguno")
+    os.environ.update(
+        BANCO_MODO="simulado",
+        LLM_PROVEEDOR="ninguno",
+        IA_PROVEEDOR="plantillas",
+        IA_API_KEY="",
+        PYTHON_DOTENV_DISABLED="1",
+        DATABASE_URL="sqlite:///:memory:",
+    )
 
 
 def paso_importar() -> str:
@@ -107,17 +118,22 @@ PASOS = [("Importar módulos y pantallas", paso_importar), ("Demo del caso Laura
 
 
 def correr(imprimir=print) -> bool:
-    forzar_entorno_vacio()
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="replace")
-    todo_ok = True
-    for nombre, fn in PASOS:
-        try:
-            imprimir(f"OK    {nombre}: {fn()}")
-        except Exception as e:  # noqa: BLE001 - se informa y se sigue
-            todo_ok = False
-            imprimir(f"FALLA {nombre}: {type(e).__name__}: {e}")
-    return todo_ok
+    entorno_original = os.environ.copy()
+    try:
+        forzar_entorno_vacio()
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(errors="replace")
+        todo_ok = True
+        for nombre, fn in PASOS:
+            try:
+                imprimir(f"OK    {nombre}: {fn()}")
+            except Exception as e:  # noqa: BLE001 - se informa y se sigue
+                todo_ok = False
+                imprimir(f"FALLA {nombre}: {type(e).__name__}: {e}")
+        return todo_ok
+    finally:
+        os.environ.clear()
+        os.environ.update(entorno_original)
 
 
 if __name__ == "__main__":
