@@ -172,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     bot = BotLukas(
         repo, conexion.crear_herramientas, crear_cliente(env),
         url_conectar=url_conectar if flujo_oauth is not None else None,
-        url_web=env.get("WEB_PUBLIC_URL") or "",
+        url_web=env.get("WEB_PUBLIC_URL") or "", url_base=conexion.public_base_url,
+        oauth_manual=conexion.oauth_manual,
     )
     ejecutar(crear_aplicacion(token, bot), env)
     servidor.should_exit = True

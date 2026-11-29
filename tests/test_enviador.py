@@ -127,3 +127,13 @@ def test_principal_no_se_cae_con_ia_y_banco_real_sin_autorizacion(tmp_path):
            "TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_WEBHOOK_SECRETO": "s"}
     app = crear_desde_entorno(env)
     assert TestClient(app).get("/salud").json() == {"ok": True}
+
+
+def test_conexion_oauth_manual_con_redirect_loopback(tmp_path):
+    from servidor.conectar import armar_conexion_belo
+    repo = _repo(tmp_path)
+    base = {"BANCO_MODO": "mcp", "PUBLIC_BASE_URL": "https://api.test", "CIFRADO_LLAVE": "a" * 43 + "="}
+    normal = armar_conexion_belo(dict(base), repo)
+    assert normal.redirect_uri == "https://api.test/oauth/belo/callback" and not normal.oauth_manual
+    manual = armar_conexion_belo(dict(base, BELO_REDIRECT_URI="http://127.0.0.1:8765/callback"), repo)
+    assert manual.redirect_uri == "http://127.0.0.1:8765/callback" and manual.oauth_manual

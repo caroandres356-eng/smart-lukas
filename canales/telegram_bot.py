@@ -117,6 +117,23 @@ def _resumir_cobros(cobros: list) -> str:
     return "📋 *Cobros esperados:*\n" + "\n".join(lineas) + "\n\n_Estos son estimados, no dinero disponible._"
 
 
+def extraer_retorno_oauth(texto: str) -> dict | None:
+    """Parámetros de la dirección de retorno de Belo pegada en el chat, o None si no lo es.
+
+    Solo acepta direcciones de loopback (``127.0.0.1``/``localhost``) con ``state`` y ``code``/``error``.
+    """
+    import re
+    from urllib.parse import parse_qs, urlparse
+
+    m = re.search(r"https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/\S*", texto or "")
+    if not m:
+        return None
+    q = {k: v[0] for k, v in parse_qs(urlparse(m.group(0)).query).items() if v}
+    if "state" not in q or not ({"code", "error"} & q.keys()):
+        return None
+    return q
+
+
 def _formato_invalido(e: Exception) -> bool:
     """True si Telegram rechazó el texto por Markdown mal formado (p. ej. un ``_`` suelto en un link o nombre)."""
     return "can't parse entities" in str(e).lower()
@@ -183,10 +200,13 @@ class BotLukas:
     """Handlers del bot. ``crear_herramientas(usuario_id)`` e ``llm`` se inyectan (sin adaptadores concretos)."""
 
     def __init__(self, repo, crear_herramientas: Callable[[int], Herramientas], llm,
-                 url_conectar: Callable[[int], str | None] | None = None, url_web: str = "") -> None:
+                 url_conectar: Callable[[int], str | None] | None = None, url_web: str = "",
+                 url_base: str = "", oauth_manual: bool = False) -> None:
         self.repo, self.crear_herramientas, self.llm = repo, crear_herramientas, llm
         self.url_conectar = url_conectar
         self.url_web = (url_web or "").rstrip("/")
+        self.url_base = (url_base or "").rstrip("/")  # URL pública del servidor (callback OAuth)
+        self.oauth_manual = oauth_manual  # Belo devuelve a 127.0.0.1: la persona pega esa dirección aquí
 
     def _usuario(self, update) -> int:
         chat = update.effective_chat
@@ -209,11 +229,15 @@ class BotLukas:
                             "⚙️ La conexión con Belo aún no está configurada en este servidor.\n"
                             "Cuando se configure, aquí te llegará el enlace para vincular tu cuenta.")
             return
+        pasos = ("Toca el botón, entra a Belo con tu usuario y autoriza el acceso.\n\n")
+        if self.oauth_manual:
+            pasos = ("1️⃣ Toca el botón, entra a Belo con tu usuario y autoriza el acceso.\n"
+                     "2️⃣ Al final el navegador abrirá una página que *no carga* (127.0.0.1). Es normal.\n"
+                     "3️⃣ Copia la *dirección completa* de esa página (barra de arriba) y pégala aquí en el chat.\n\n")
         # El link va en un botón: dentro de texto Markdown, el "_" de chat_id rompe el formato.
         await responder(
             update.message,
-            "🔗 *Conecta tu cuenta de Belo*\n\n"
-            "Toca el botón, entra a Belo con tu usuario y autoriza el acceso.\n\n"
+            "🔗 *Conecta tu cuenta de Belo*\n\n" + pasos +
             "⏱ El enlace vence en 10 minutos. Usa /conectar para pedir uno nuevo.\n"
             "🛡 Solo se solicita acceso de *solo lectura*. No se moverá dinero.",
             parse_mode="Markdown",
@@ -411,8 +435,38 @@ class BotLukas:
         return avisos_activos(self.repo, usuario_id)
 
     # ---- texto, voz y botones
+    async def completar_conexion_pegada(self, update, texto: str) -> bool:
+        """Si ``texto`` es la dirección de retorno de Belo (127.0.0.1/…?code=…&state=…), completa la conexión.
+
+        Reenvía ``state``/``code`` al callback del propio servidor, que valida el state, intercambia el
+        código (PKCE) y avisa "cuenta conectada". Devuelve True si el mensaje era una dirección de retorno.
+        """
+        url = extraer_retorno_oauth(texto)
+        if url is None:
+            return False
+        if not self.url_base:
+            await responder(update.message, "⚙️ La conexión con Belo no está configurada en este servidor.")
+            return True
+        import httpx
+
+        params = {k: v for k, v in url.items() if k in ("state", "code", "error", "iss")}
+        try:
+            async with httpx.AsyncClient(timeout=30) as http:
+                r = await http.get(f"{self.url_base}/oauth/belo/callback", params=params)
+        except httpx.HTTPError as exc:
+            _LOG.warning("No se pudo completar la conexión pegada: %s", type(exc).__name__)
+            r = None
+        if r is not None and r.status_code == 200:
+            return True  # el callback ya envió "Listo, tu cuenta de Belo quedó conectada ✅"
+        await responder(update.message,
+                        "⚠️ No pude completar la conexión con esa dirección. Puede haber vencido: "
+                        "pide un enlace nuevo con /conectar y pega la dirección apenas termines en Belo.")
+        return True
+
     async def texto(self, update, context) -> None:
         uid = self._usuario(update)
+        if await self.completar_conexion_pegada(update, update.message.text or ""):
+            return
         try:
             await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
         except AttributeError:

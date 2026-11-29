@@ -226,3 +226,70 @@ def test_boton_aprobar_operacion_preparada_y_rechazar(tmp_path):
     correr(bot.boton(upd(query=q2), ctx()))
     assert "Rechazado" in q2.editado
     assert any(b.evento == "rechazo:operacion" for b in repo.listar_bitacora(usr.id))
+
+
+# ---- conexión con Belo en modo manual (redirect loopback que Belo sí acepta)
+
+def test_extraer_retorno_oauth():
+    from canales.telegram_bot import extraer_retorno_oauth
+    q = extraer_retorno_oauth("listo: http://127.0.0.1:8765/callback?code=abc_1&state=xyz&iss=https%3A%2F%2Fb")
+    assert q == {"code": "abc_1", "state": "xyz", "iss": "https://b"}
+    assert extraer_retorno_oauth("http://localhost/cb?error=access_denied&state=s")["error"] == "access_denied"
+    assert extraer_retorno_oauth("https://evil.test/cb?code=a&state=b") is None  # solo loopback
+    assert extraer_retorno_oauth("http://127.0.0.1:8765/callback?code=a") is None  # sin state
+    assert extraer_retorno_oauth("hola, ¿cuánto tengo libre?") is None
+
+
+def test_conectar_manual_explica_pegar_la_direccion(tmp_path):
+    bot, _, _ = montar(tmp_path)
+    bot.url_conectar = lambda uid: "https://api.test/oauth/belo/inicio?chat_id=1"
+    bot.oauth_manual = True
+    u = upd()
+    correr(bot.conectar(u, ctx()))
+    assert "127.0.0.1" in u.message.respuestas[0] and "pégala aquí" in u.message.respuestas[0]
+
+
+class _Resp:
+    def __init__(self, status):
+        self.status_code = status
+
+
+def _http_falso(monkeypatch, status, llamadas):
+    import httpx
+
+    class Cliente:
+        def __init__(self, *a, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url, params=None):
+            llamadas.append((url, params))
+            return _Resp(status)
+
+    monkeypatch.setattr(httpx, "AsyncClient", Cliente)
+
+
+def test_direccion_pegada_completa_la_conexion(tmp_path, monkeypatch):
+    bot, _, _ = montar(tmp_path)
+    bot.url_base = "https://api.test"
+    llamadas = []
+    _http_falso(monkeypatch, 200, llamadas)
+    u = upd("http://127.0.0.1:8765/callback?code=COD&state=EST&iss=https%3A%2F%2Fbifrost")
+    correr(bot.texto(u, SimpleNamespace(bot=None)))
+    assert llamadas == [("https://api.test/oauth/belo/callback",
+                         {"code": "COD", "state": "EST", "iss": "https://bifrost"})]
+    assert u.message.respuestas == []  # el callback del servidor manda "cuenta conectada ✅"
+
+
+def test_direccion_pegada_vencida_avisa(tmp_path, monkeypatch):
+    bot, _, _ = montar(tmp_path)
+    bot.url_base = "https://api.test"
+    _http_falso(monkeypatch, 400, [])
+    u = upd("http://127.0.0.1:8765/callback?code=COD&state=VIEJO")
+    correr(bot.texto(u, SimpleNamespace(bot=None)))
+    assert "/conectar" in u.message.respuestas[0]

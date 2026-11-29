@@ -57,7 +57,7 @@ gcloud run deploy smart-lukas-api \
   --add-cloudsql-instances=$PROYECTO:$REGION:lukas-db \
   --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=512Mi \
   --set-secrets=TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRETO=TELEGRAM_WEBHOOK_SECRETO:latest,TAREAS_SECRETO=TAREAS_SECRETO:latest,CIFRADO_LLAVE=CIFRADO_LLAVE:latest,LLM_API_KEY=LLM_API_KEY:latest,DATABASE_URL=DATABASE_URL:latest \
-  --set-env-vars=TELEGRAM_MODO=webhook,BANCO_MODO=mcp,PROGRAMAR_TAREAS=false,LLM_PROVEEDOR=gemini,LLM_DATOS_REALES=true,BELO_ESCRITURA_HABILITADA=false,PUBLIC_BASE_URL=$URL_API,WEB_PUBLIC_URL=$URL_WEB
+  --set-env-vars=TELEGRAM_MODO=webhook,BANCO_MODO=mcp,PROGRAMAR_TAREAS=false,LLM_PROVEEDOR=gemini,LLM_DATOS_REALES=true,BELO_ESCRITURA_HABILITADA=false,PUBLIC_BASE_URL=$URL_API,WEB_PUBLIC_URL=$URL_WEB,BELO_REDIRECT_URI=http://127.0.0.1:8765/callback
 ```
 
 - `--allow-unauthenticated`: Telegram, Belo y Cloud Scheduler deben poder llamarla; la protegen
@@ -68,6 +68,12 @@ gcloud run deploy smart-lukas-api \
   un plan de pago. Sin esta variable (o en `false`) el bot arranca sin IA, solo con comandos y botones.
 - `PROGRAMAR_TAREAS=false`: las tareas diarias las dispara Cloud Scheduler, no el proceso.
 - `BELO_ESCRITURA_HABILITADA=false`: Smart Lukas solo lee y prepara; los pagos se hacen en Belo.
+- `BELO_REDIRECT_URI=http://127.0.0.1:8765/callback` (modo manual): Belo solo acepta redirects http de loopback o
+  https de hosts que ellos permiten, y el de Cloud Run no está en su lista. Tras autorizar en Belo, el navegador abre
+  una página que no carga; la persona copia esa dirección y la pega en el bot, que completa la conexión. Cuando Belo
+  permita el host de la api, quita esta variable y el retorno será automático.
+- `--min-instances=1`: la conexión con Belo guarda el paso intermedio (PKCE) en memoria; una instancia siempre viva
+  evita que se pierda si Cloud Run apaga el servicio entre `/conectar` y pegar la dirección. Cuesta más (créditos).
 - `BELO_OAUTH_CLIENT_ID` es opcional: el servidor se registra solo (DCR) y guarda el registro en la base.
 - Al arrancar, la API registra sola el webhook `$URL_API/telegram/webhook` en Telegram.
 

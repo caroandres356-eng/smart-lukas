@@ -32,6 +32,11 @@ class ConexionBelo:
     def oauth_activo(self) -> bool:
         return self.iniciar_oauth is not None
 
+    @property
+    def oauth_manual(self) -> bool:
+        """True si Belo devuelve a una dirección local (loopback) y la persona debe pegarla en el bot."""
+        return bool(self.redirect_uri) and not self.redirect_uri.startswith(self.public_base_url or "\0")
+
 
 def _cargar_tasas_usd(banco: Any = None, modo: str = "simulado") -> dict[str, Decimal]:
     """Obtiene la tasa COP/COLt -> USD usando el banco (simulado) o MercadoSocrata (mcp)."""
@@ -138,7 +143,10 @@ def armar_conexion_belo(env: dict, repo) -> ConexionBelo:
             "callback /oauth/belo/callback."
         )
 
-    redirect_uri = publico + "/oauth/belo/callback"
+    # Belo solo acepta redirect http de loopback o https de hosts en su lista permitida. Si el host del
+    # servidor no está permitido, BELO_REDIRECT_URI=http://127.0.0.1:<puerto>/callback activa el modo
+    # manual: la persona pega en el bot la dirección a la que la devolvió Belo.
+    redirect_uri = (env.get("BELO_REDIRECT_URI") or "").strip() or publico + "/oauth/belo/callback"
     client_id = (env.get("BELO_OAUTH_CLIENT_ID") or "").strip() or None
     from banco.mcp_cliente import FlujoOAuthMcp
 

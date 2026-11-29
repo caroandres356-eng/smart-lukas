@@ -157,6 +157,16 @@ def _post(url: str, headers: dict, cuerpo: dict, timeout: float, transport) -> d
             return r.json()
     except httpx.TimeoutException as e:
         raise ErrorLLM("El proveedor de IA tardó demasiado (timeout).") from e
+    except httpx.HTTPStatusError as e:
+        # Código y motivo del proveedor (p. ej. modelo inexistente, llave inválida, cuota): nunca la llave.
+        motivo = ""
+        try:
+            err = e.response.json()
+            err = err[0] if isinstance(err, list) and err else err
+            motivo = str((err.get("error") or {}).get("message", ""))[:200] if isinstance(err, dict) else ""
+        except ValueError:
+            motivo = e.response.text[:200]
+        raise ErrorLLM(f"El proveedor de IA respondió {e.response.status_code}: {motivo}") from e
     except (httpx.HTTPError, ValueError) as e:
         raise ErrorLLM(f"Error llamando al proveedor de IA: {type(e).__name__}") from e
 

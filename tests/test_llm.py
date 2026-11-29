@@ -125,3 +125,16 @@ def test_crear_cliente_seguro_no_se_cae(caplog):
     assert isinstance(crear_cliente_seguro(env), ClienteNinguno)  # sin autorización: sin IA, sin caerse
     assert "IA desactivada" in caplog.text and "secreta-123" not in caplog.text
     assert isinstance(crear_cliente_seguro(dict(env, LLM_DATOS_REALES="true")), ClienteOpenAI)
+
+
+def test_error_http_del_proveedor_dice_codigo_y_motivo_sin_llave():
+    import httpx
+
+    def manejar(req):
+        return httpx.Response(404, json={"error": {"message": "models/gemini-x is not found"}})
+
+    cli = crear_cliente({"LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "llave-secreta"},
+                        transport=httpx.MockTransport(manejar))
+    with pytest.raises(ErrorLLM) as e:
+        cli.responder("sistema", [{"role": "user", "content": "hola"}], [])
+    assert "404" in str(e.value) and "not found" in str(e.value) and "llave-secreta" not in str(e.value)
