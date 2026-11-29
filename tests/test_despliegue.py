@@ -10,7 +10,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 def test_archivos_de_despliegue():
-    assert 'CMD ["python", "scripts/arrancar.py"]' in (RAIZ / "Dockerfile").read_text(encoding="utf-8")
+    assert "uvicorn servidor.principal:app" in (RAIZ / "Dockerfile").read_text(encoding="utf-8")
     assert "web: python scripts/arrancar.py" in (RAIZ / "Procfile").read_text(encoding="utf-8")
     render = yaml.safe_load((RAIZ / "render.yaml").read_text(encoding="utf-8"))["services"][0]
     entorno = {v["key"]: v.get("value") for v in render["envVars"]}
@@ -24,3 +24,15 @@ def test_archivos_de_despliegue():
 def test_app_desde_entorno_responde_salud():
     app = crear_desde_entorno({"DATABASE_URL": "sqlite:///:memory:", "PROGRAMAR_TAREAS": "false"})
     assert TestClient(app).get("/salud").json() == {"ok": True}
+
+
+def test_contenedores_y_cloudbuild():
+    web = (RAIZ / "Dockerfile.web").read_text(encoding="utf-8")
+    assert "streamlit run app.py" in web and "--server.address 0.0.0.0" in web
+    cb = yaml.safe_load((RAIZ / "cloudbuild.yaml").read_text(encoding="utf-8"))
+    assert [p["id"] for p in cb["steps"]] == ["api", "web"]
+    base = "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/"
+    assert cb["images"] == [base + "api:${_TAG}", base + "web:${_TAG}"]
+    ign = (RAIZ / ".gcloudignore").read_text(encoding="utf-8").split()
+    for x in (".env", ".venv", "logs/", "*.db"):
+        assert x in ign

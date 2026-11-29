@@ -42,3 +42,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 8.3 Postgres: crear_engine/normalizar_url (psycopg, pool_pre_ping), requirements y tests sin conectar.
 - 8.4 Cliente OAuth (DCR) en la base: tabla `config_app` cifrada; `AlmacenClientesOAuth(repo=...)` importa el archivo una vez.
 - 8.5 Login web: `WEB_CLAVE` en app.py (compare_digest); sin clave solo fakes/simulado, con mcp avisa y no carga; tests AppTest.
+- 8.6 Dockerfile (uvicorn webhook), Dockerfile.web, cloudbuild.yaml y .gcloudignore con test de validación.

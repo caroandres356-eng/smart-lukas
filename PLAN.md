@@ -215,7 +215,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
 - [x] **8.5 Login en la web.** Si existe `WEB_CLAVE`, Streamlit pide clave antes de cualquier pantalla
   (`compare_digest`, recordada en `session_state`). Sin `WEB_CLAVE` y con `BANCO_MODO=simulado` funciona como hoy;
   con `BANCO_MODO=mcp` y sin `WEB_CLAVE` muestra un aviso y no carga datos. *Hecho:* tests AppTest de los tres casos.
-- [ ] **8.6 Contenedores y build.** `Dockerfile` (api: `uvicorn servidor.principal:app` en modo webhook, puerto
+- [x] **8.6 Contenedores y build.** `Dockerfile` (api: `uvicorn servidor.principal:app` en modo webhook, puerto
   `$PORT`), `Dockerfile.web` (`streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true`),
   `cloudbuild.yaml` que construye `api` y `web` en `${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/<api|web>:${_TAG}`,
   y `.gcloudignore` (sin `.env`, `.venv`, `logs/`, `*.db`). *Hecho:* test que valida el YAML y los nombres.

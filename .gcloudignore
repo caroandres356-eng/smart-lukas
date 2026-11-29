@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+logs/
+*.db
+*.sqlite
+*.sqlite3
+reportes/
+banco/datos/oauth_cliente.json
