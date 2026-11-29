@@ -68,6 +68,40 @@ def test_bitacora_muestra_solo_la_actividad_del_usuario():
     assert "evento_telegram" not in eventos
 
 
+GESTION = ["render_cobros", "render_compromisos", "render_reglas", "render_bitacora"]
+
+
+def _textos(at) -> str:
+    return " ".join(str(m.value) for m in at.markdown)
+
+
+@pytest.mark.parametrize("fn", GESTION)
+def test_gestion_muestra_insignia_de_datos_simulados(fn):
+    def script(fn):
+        from ui import estado, gestion
+        estado.inicializar()  # BANCO_MODO=simulado (fixture)
+        getattr(gestion, fn)()
+
+    at = AppTest.from_function(script, args=(fn,), default_timeout=30).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    assert "Datos simulados" in _textos(at)
+
+
+@pytest.mark.parametrize("fn", GESTION)
+def test_gestion_sin_insignia_con_banco_real(fn):
+    def script(fn):
+        import streamlit as st
+
+        from ui import estado, gestion
+        estado.inicializar()
+        st.session_state["modo"] = "mcp"  # como si el banco fuera Belo real
+        getattr(gestion, fn)()
+
+    at = AppTest.from_function(script, args=(fn,), default_timeout=30).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    assert "Datos simulados" not in _textos(at)
+
+
 def test_bitacora_vacia_muestra_aviso():
     def script():
         from ui import gestion
