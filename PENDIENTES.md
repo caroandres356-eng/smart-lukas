@@ -29,3 +29,4 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
   health check y scheduler tienen pruebas locales; falta desplegar con las credenciales de la persona y verificarlo.
 - 9.5 (parcial): la Bandeja web (ui/estado.responder) aún ejecuta con banco.ejecutar y no con servidor/ejecutor; unificarlo con el ejecutor ahora que la web usa el almacén del usuario identificado (9.8 ya hecha).
 - 9.6: el aviso de comisiones de más no se envía aún: falta una herramienta con historial de envíos y redes; umbral de dinero quieto fijo en 500 USD (servidor/tareas.UMBRAL_QUIETO_USD), sin campo en Politica.
+- [ ] **funcionalidades.pdf:** regenerar desde docs/funcionalidades.tex (no hay LaTeX en esta máquina; el .tex ya dice 6/6 pasos).

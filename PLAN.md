@@ -259,7 +259,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
   `WEB_PUBLIC_URL` a `.env.example`, a `scripts/arrancar.py --validar` y a `docs/despliegue-gcp.md` (valor = URL de
   `smart-lukas-web`; la web necesita `DATABASE_URL` y `CIFRADO_LLAVE` iguales a la api). *Hecho:* tests de token
   (válido, usado, vencido, inválido), de que un cambio de regla en la web lo ve el bot, y AppTest de los tres accesos.
-- [ ] **9.7 Verificación final v2.** Suite completa en verde; `scripts/probar_sin_credenciales.py` agrega pasos de
+- [x] **9.7 Verificación final v2.** Suite completa en verde; `scripts/probar_sin_credenciales.py` agrega pasos de
   webhook simulado, endpoints de tareas y envío con Telegram falso; actualizar `docs/arquitectura.md`,
   `docs/como-conectar.md`, `docs/funcionalidades.tex` (y su PDF si hay LaTeX), `PENDIENTES.md` y `docs/PR_RESUMEN.md`.
   *Hecho:* todo pasa y la documentación refleja el sistema real.

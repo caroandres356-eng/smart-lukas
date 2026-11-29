@@ -112,9 +112,50 @@ def paso_pago_a_bandeja() -> str:
     return "pago preparado (no ejecutado) → solicitud pendiente en la bandeja"
 
 
+def paso_webhook_simulado() -> str:
+    from fastapi.testclient import TestClient
+    from servidor.app import crear_app
+    from scripts import demo
+    _, repo, _ = demo.crear_herramientas()
+    recibidos: list = []
+    c = TestClient(crear_app(repo, procesar_update=recibidos.append, secreto_webhook="s"))
+    assert c.post("/telegram/webhook", json={"update_id": 1}).status_code == 403
+    r = c.post("/telegram/webhook", json={"update_id": 1}, headers={"X-Telegram-Bot-Api-Secret-Token": "s"})
+    assert r.status_code == 200 and recibidos == [{"update_id": 1}], (r.status_code, recibidos)
+    return "webhook simulado: rechaza sin secreto y entrega el update con secreto"
+
+
+def paso_tareas_y_envio() -> str:
+    from fastapi.testclient import TestClient
+    from servidor.app import crear_app
+    from scripts import demo
+    import tempfile
+    from almacen.repositorio import crear_repositorio
+    from almacen.cifrado import generar_llave
+    h, _, _ = demo.crear_herramientas()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:  # archivo: el servidor usa otro hilo y :memory: no se comparte
+        repo = crear_repositorio(f"sqlite:///{Path(d) / 'v.db'}", llave=generar_llave())
+        repo.obtener_o_crear_usuario("123456", "Laura")  # chat de Telegram falso
+        return _tareas_y_envio(repo, h, TestClient, crear_app)
+
+
+def _tareas_y_envio(repo, h, TestClient, crear_app) -> str:
+    enviados: list = []
+    c = TestClient(crear_app(repo, enviar=lambda chat, texto: enviados.append((chat, texto)),
+                             crear_herramientas=lambda _uid: h, tareas_secreto="t"))
+    assert c.post("/tareas/avisos").status_code == 403
+    cab = {"X-Tareas-Secreto": "t"}
+    assert c.post("/tareas/conciliar", headers=cab).json()["ok"] is True
+    r = c.post("/tareas/avisos", headers=cab).json()
+    assert r["ok"] is True and r["avisos_enviados"] == len(enviados), (r, enviados)
+    return f"tareas con secreto OK; envío con Telegram falso: {len(enviados)} aviso(s), sin red"
+
+
 PASOS = [("Importar módulos y pantallas", paso_importar), ("Demo del caso Laura", paso_demo),
          ("Telegram → agente → motor → banco", paso_telegram_agente_motor_banco),
-         ("Pago → aprobación en bandeja", paso_pago_a_bandeja)]
+         ("Pago → aprobación en bandeja", paso_pago_a_bandeja),
+         ("Webhook de Telegram simulado", paso_webhook_simulado),
+         ("Tareas programadas y envío falso", paso_tareas_y_envio)]
 
 
 def correr(imprimir=print) -> bool:

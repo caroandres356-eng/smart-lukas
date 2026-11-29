@@ -101,7 +101,7 @@ ninguno de esos valores en el chat.
 ## 4. Qué se puede y qué no se puede probar
 
 - `python scripts/probar_sin_credenciales.py` verifica el recorrido simulado Telegram → agente → motor →
-  banco y la bandeja de aprobación, sin red ni credenciales.
+  banco, la bandeja de aprobación, el webhook simulado, los endpoints `/tareas/*` y el envío con Telegram falso, sin red ni credenciales.
 - Las lecturas reales de Belo desde la aplicación requieren completar los pasos 1–5 y el consentimiento humano.
   Esa prueba aún no se ha ejecutado: configura `CIFRADO_LLAVE` y `PUBLIC_BASE_URL`; `BELO_OAUTH_CLIENT_ID`
   es opcional porque se usa DCR, y `TELEGRAM_BOT_TOKEN` debe estar disponible en el entorno de ejecución.

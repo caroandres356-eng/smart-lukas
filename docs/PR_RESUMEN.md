@@ -18,8 +18,8 @@ herramientas propias y redacta. Ningún peso se mueve sin aprobación de la pers
 
 ## Verificación (sin credenciales ni red)
 
-- `pytest -q`: **425 pasaron, 14 omitidos** (los omitidos requieren credenciales reales de Belo).
-- `python scripts/probar_sin_credenciales.py`: **4/4 OK** con `.env` vacío (importa módulos y app, demo,
+- `pytest -q`: **564 pasaron**.
+- `python scripts/probar_sin_credenciales.py`: **6/6 OK** con `.env` vacío (importa módulos y app, demo, webhook simulado, tareas con secreto y envío con Telegram falso,
   mensaje falso de Telegram → agente `ninguno` → motor → banco simulado → respuesta, y pago → bandeja).
 - `python scripts/demo.py`: caso Laura y redes identificadas como simuladas.
 - Nunca se llamó a Belo real ni se consultó una cuenta; no hay secretos en el repo.
