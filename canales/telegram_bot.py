@@ -117,6 +117,42 @@ def _resumir_cobros(cobros: list) -> str:
     return "📋 *Cobros esperados:*\n" + "\n".join(lineas) + "\n\n_Estos son estimados, no dinero disponible._"
 
 
+def _formato_invalido(e: Exception) -> bool:
+    """True si Telegram rechazó el texto por Markdown mal formado (p. ej. un ``_`` suelto en un link o nombre)."""
+    return "can't parse entities" in str(e).lower()
+
+
+async def responder(mensaje, texto: str, **kw):
+    """``reply_text`` tolerante: si el Markdown no es válido, reenvía el mismo texto sin formato.
+
+    Evita que el bot se quede callado cuando un dato (link, nombre de cliente) trae ``_`` o ``*``.
+    """
+    try:
+        return await mensaje.reply_text(texto, **kw)
+    except Exception as e:  # noqa: BLE001 - telegram.error.BadRequest
+        if kw.get("parse_mode") and _formato_invalido(e):
+            kw.pop("parse_mode")
+            return await mensaje.reply_text(texto, **kw)
+        raise
+
+
+async def editar(consulta, texto: str, **kw):
+    """``edit_message_text`` con la misma tolerancia a Markdown inválido que ``responder``."""
+    try:
+        return await consulta.edit_message_text(texto, **kw)
+    except Exception as e:  # noqa: BLE001
+        if kw.get("parse_mode") and _formato_invalido(e):
+            kw.pop("parse_mode")
+            return await consulta.edit_message_text(texto, **kw)
+        raise
+
+
+def teclado_enlace(texto: str, url: str):
+    """Botón que abre un link (evita poner URLs con ``_`` dentro de texto Markdown)."""
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    return InlineKeyboardMarkup([[InlineKeyboardButton(texto, url=url)]])
+
+
 def teclado_aprobacion(ref: str):
     """Registra una decisión local; no aprueba pagos en Belo ni ejecuta operaciones."""
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
@@ -159,7 +195,7 @@ class BotLukas:
     # ---- comandos
     async def start(self, update, context) -> None:
         self._usuario(update)
-        await update.message.reply_text(
+        await responder(update.message, 
             AYUDA,
             reply_markup=teclado_menu(),
             parse_mode="Markdown",
@@ -168,32 +204,36 @@ class BotLukas:
     async def conectar(self, update, context) -> None:
         uid = self._usuario(update)
         url = self.url_conectar(uid) if self.url_conectar else None
-        if url:
-            texto = (
-                f"🔗 *Conecta tu cuenta de Belo*\n\n"
-                f"Abre este enlace en el navegador de tu computadora:\n"
-                f"{url}\n\n"
-                f"⏱ _El enlace vence en 10 minutos. Usa /conectar para pedir uno nuevo._\n"
-                f"🛡 Solo se solicita acceso de *solo lectura*. No se moverá dinero."
-            )
-        else:
-            texto = (
-                "⚙️ La conexión con Belo aún no está configurada en este servidor.\n"
-                "Cuando se configure, aquí te llegará el enlace para vincular tu cuenta."
-            )
-        await update.message.reply_text(texto, parse_mode="Markdown", disable_web_page_preview=True)
+        if not url:
+            await responder(update.message,
+                            "⚙️ La conexión con Belo aún no está configurada en este servidor.\n"
+                            "Cuando se configure, aquí te llegará el enlace para vincular tu cuenta.")
+            return
+        # El link va en un botón: dentro de texto Markdown, el "_" de chat_id rompe el formato.
+        await responder(
+            update.message,
+            "🔗 *Conecta tu cuenta de Belo*\n\n"
+            "Toca el botón, entra a Belo con tu usuario y autoriza el acceso.\n\n"
+            "⏱ El enlace vence en 10 minutos. Usa /conectar para pedir uno nuevo.\n"
+            "🛡 Solo se solicita acceso de *solo lectura*. No se moverá dinero.",
+            parse_mode="Markdown",
+            reply_markup=teclado_enlace("🔗 Conectar mi Belo", url),
+        )
 
     async def web(self, update, context) -> None:
         """/web: link de un solo uso (10 min) para abrir la web con TU cuenta."""
         uid = self._usuario(update)
         if not self.url_web:
-            await update.message.reply_text("⚙️ La web aún no está configurada en este servidor (falta WEB_PUBLIC_URL).")
+            await responder(update.message, "⚙️ La web aún no está configurada en este servidor (falta WEB_PUBLIC_URL).")
             return
         token = self.repo.crear_token_web(uid, 10)
-        await update.message.reply_text(
-            f"🖥 Abre tu panel en la web:\n{self.url_web}/?t={token}\n\n"
+        url = f"{self.url_web}/?t={token}"
+        await responder(
+            update.message,
+            f"🖥 Abre tu panel en la web:\n{url}\n\n"
             "⏱ El enlace sirve una sola vez y vence en 10 minutos. No lo compartas.",
             disable_web_page_preview=True,
+            reply_markup=teclado_enlace("🖥 Abrir mi panel", url),
         )
 
     async def lectura(self, update, context, comando: str) -> None:
@@ -211,7 +251,7 @@ class BotLukas:
             res = herramientas.ejecutar(nombre_tool, {})
         except Exception as exc:
             _LOG.warning("Error creando herramientas para usuario %s: %s", uid, exc)
-            await update.message.reply_text(
+            await responder(update.message, 
                 "⚠️ No pude consultar tu cuenta de Belo.\n\n"
                 "Si ya la conectaste, intenta de nuevo en un momento.\n"
                 "Si no la has conectado, usa /conectar primero.",
@@ -222,9 +262,9 @@ class BotLukas:
         if not res.get("ok"):
             error = res.get("error", "Error desconocido")
             if "oauth" in error.lower() or "token" in error.lower() or "autoriza" in error.lower():
-                await update.message.reply_text(AYUDA_BELO_NO_CONECTADO, parse_mode="Markdown")
+                await responder(update.message, AYUDA_BELO_NO_CONECTADO, parse_mode="Markdown")
             else:
-                await update.message.reply_text(f"❌ {error}", parse_mode="Markdown")
+                await responder(update.message, f"❌ {error}", parse_mode="Markdown")
             return
 
         # Formateo rico según el tipo de comando
@@ -289,13 +329,13 @@ class BotLukas:
         if self._es_simulado(herramientas):
             texto = f"🧪 _Datos simulados (modo prueba)_\n\n{texto}"
 
-        await update.message.reply_text(texto, parse_mode="Markdown")
+        await responder(update.message, texto, parse_mode="Markdown")
 
     async def cobrar(self, update, context) -> None:
         """/cobrar <activo> [red]: dirección de depósito (solo lectura) con aviso de verificar la red."""
         args = list(getattr(context, "args", None) or [])
         if not args:
-            await update.message.reply_text("Dime qué activo quieres recibir, por ejemplo: /cobrar USDT")
+            await responder(update.message, "Dime qué activo quieres recibir, por ejemplo: /cobrar USDT")
             return
         try:
             herramientas = self.crear_herramientas(self._usuario(update))
@@ -305,23 +345,23 @@ class BotLukas:
             res = herramientas.ejecutar("ver_direccion_deposito", peticion)
         except Exception as exc:
             _LOG.warning("Error en /cobrar: %s", exc)
-            await update.message.reply_text("⚠️ No pude consultar tu cuenta de Belo. Intenta de nuevo en un momento.")
+            await responder(update.message, "⚠️ No pude consultar tu cuenta de Belo. Intenta de nuevo en un momento.")
             return
         if not res.get("ok"):
-            await update.message.reply_text(f"❌ {res.get('error', 'Error desconocido')}")
+            await responder(update.message, f"❌ {res.get('error', 'Error desconocido')}")
             return
         lineas = [f"• Red *{d['red']}*: `{d['direccion']}`" for d in res["direcciones"]]
         texto = "\n".join([f"📥 *Para recibir {res['activo']}:*", *lineas, "", f"⚠️ {res['aviso']}"])
         if self._es_simulado(herramientas):
             texto = f"🧪 _Datos simulados (modo prueba)_\n\n{texto}"
-        await update.message.reply_text(texto, parse_mode="Markdown")
+        await responder(update.message, texto, parse_mode="Markdown")
 
     async def reporte(self, update, context) -> None:
         uid = self._usuario(update)
         args = [a.lower() for a in (context.args or [])]
         formato = next((a for a in args if a in ("excel", "word")), None)
         if not formato:
-            await update.message.reply_text(
+            await responder(update.message, 
                 "📊 *Uso:* /reporte <mes> excel|word\n_Ejemplo: /reporte 2026-11 excel_",
                 parse_mode="Markdown",
             )
@@ -336,14 +376,14 @@ class BotLukas:
             res = herramientas.ejecutar("generar_reporte", {"formato": formato, "periodo": periodo})
         except Exception as exc:
             _LOG.warning("Error generando reporte para usuario %s: %s", uid, exc)
-            await update.message.reply_text("❌ No pude generar el reporte. Intenta de nuevo.", parse_mode="Markdown")
+            await responder(update.message, "❌ No pude generar el reporte. Intenta de nuevo.", parse_mode="Markdown")
             return
         if not res.get("ok"):
-            await update.message.reply_text(f"❌ {res.get('error', 'Error al generar el reporte.')}", parse_mode="Markdown")
+            await responder(update.message, f"❌ {res.get('error', 'Error al generar el reporte.')}", parse_mode="Markdown")
             return
         ruta = Path(res["ruta"])
         if self._es_simulado(herramientas):
-            await update.message.reply_text("🧪 _Reporte con datos simulados._", parse_mode="Markdown")
+            await responder(update.message, "🧪 _Reporte con datos simulados._", parse_mode="Markdown")
         with ruta.open("rb") as f:
             await update.message.reply_document(document=f, filename=ruta.name,
                                                 caption=f"📊 Reporte {periodo or 'actual'}")
@@ -353,16 +393,16 @@ class BotLukas:
         arg = ((context.args or [""])[0]).lower()
         if arg not in ("on", "off"):
             estado = "activados 🔔" if self.avisos_activos(uid) else "desactivados 🔕"
-            await update.message.reply_text(
+            await responder(update.message, 
                 f"🔔 *Avisos diarios:* {estado}\n\nUsa /avisos on o /avisos off para cambiarlos.",
                 parse_mode="Markdown",
             )
             return
         self.repo.registrar(f"avisos:{arg}", {}, uid)
         if arg == "on":
-            await update.message.reply_text("🔔 *Avisos activados.* Te avisaré cada mañana con tu panorama.", parse_mode="Markdown")
+            await responder(update.message, "🔔 *Avisos activados.* Te avisaré cada mañana con tu panorama.", parse_mode="Markdown")
         else:
-            await update.message.reply_text("🔕 *Avisos desactivados.* Puedes reactivarlos con /avisos on.", parse_mode="Markdown")
+            await responder(update.message, "🔕 *Avisos desactivados.* Puedes reactivarlos con /avisos on.", parse_mode="Markdown")
 
     def avisos_activos(self, usuario_id: int) -> bool:
         """Activos por defecto; manda el último /avisos on|off de la persona (misma regla que el servidor)."""
@@ -383,23 +423,23 @@ class BotLukas:
             respuesta = agente.responder(update.message.text)
         except Exception as exc:
             _LOG.warning("Error en texto libre para usuario %s: %s", uid, exc)
-            await update.message.reply_text(
+            await responder(update.message, 
                 "⚠️ No pude procesar tu mensaje ahora mismo.\n"
                 "Prueba con un comando: /saldo, /cobros o /metas.",
                 parse_mode="Markdown",
             )
             return
         texto_final = self._etiquetar_fuente(respuesta, herramientas)
-        await update.message.reply_text(texto_final, parse_mode="Markdown")
+        await responder(update.message, texto_final, parse_mode="Markdown")
         pendientes = getattr(herramientas, "propuestas_nuevas", [])
         for p in list(pendientes):
-            await update.message.reply_text(
+            await responder(update.message, 
                 f"✏️ ¿Confirmas este cambio?\n{p['resumen']}\n_Vence en {p['vence_en_min']} minutos._",
                 parse_mode="Markdown", reply_markup=teclado_cambio(p["id"]))
         pendientes.clear()
         ops = getattr(herramientas, "operaciones_nuevas", [])
         for o in list(ops):
-            await update.message.reply_text(
+            await responder(update.message, 
                 f"🧾 Operación preparada:\n{o['resumen']}\n_Solo se ejecuta si la apruebas acá._",
                 parse_mode="Markdown", reply_markup=teclado_aprobacion(o["id"]))
         ops.clear()
@@ -413,7 +453,7 @@ class BotLukas:
         return f"🧪 _Datos simulados._\n{texto}" if cls._es_simulado(herramientas) else texto
 
     async def voz(self, update, context) -> None:
-        await update.message.reply_text(
+        await responder(update.message, 
             "🎙️ Todavía no entiendo notas de voz.\n"
             "Escríbeme el mensaje y te respondo enseguida.",
             parse_mode="Markdown",
@@ -426,7 +466,7 @@ class BotLukas:
             from motor import cambios_pendientes
             ok, msg = cambios_pendientes.resolver(self.repo, self._usuario(update), ref, accion)
             await q.answer("Listo" if ok else "No se aplicó")
-            await q.edit_message_text(msg)
+            await editar(q, msg)
             return
         if accion not in ("aprobar", "rechazar") or not ref:
             await q.answer("Acción no válida.")
@@ -435,7 +475,7 @@ class BotLukas:
         from servidor import aprobacion
         if accion == "rechazar" and aprobacion.rechazar_operacion(self.repo, uid, ref):
             await q.answer("Listo")
-            await q.edit_message_text("❌ Rechazado. No se movió dinero.")
+            await editar(q, "❌ Rechazado. No se movió dinero.")
             return
         if accion == "aprobar":
             try:
@@ -446,18 +486,18 @@ class BotLukas:
                 msg = "⚠️ No pude ejecutarla ahora. Revisa Belo antes de reintentar."
             if msg is not None:
                 await q.answer("Listo")
-                await q.edit_message_text(msg)
+                await editar(q, msg)
                 return
         self.repo.registrar(f"aprobacion:{accion}", {"ref": ref}, uid)
         await q.answer("Listo")
         if accion == "aprobar":
-            await q.edit_message_text(
+            await editar(q, 
                 "✅ *Decisión registrada localmente.*\n"
                 "_Esto no aprueba pagos en Belo ni ejecuta operaciones._",
                 parse_mode="Markdown",
             )
         else:
-            await q.edit_message_text(
+            await editar(q, 
                 "❌ *Rechazado localmente.* No se hizo nada.",
                 parse_mode="Markdown",
             )

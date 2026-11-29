@@ -63,10 +63,45 @@ def test_start_y_conectar(tmp_path):
     correr(bot.conectar(u2, ctx()))
     # Sin url_conectar configurada, el mensaje indica que no está configurada
     assert "no está configurada" in u2.message.respuestas[0].lower() or "aún no" in u2.message.respuestas[0].lower()
-    bot.url_conectar = lambda uid: "https://ejemplo.test/oauth"
+    # Link real de producción: lleva "_" (chat_id), que rompe el Markdown si va en el texto.
+    url = "https://api.test/oauth/belo/inicio?chat_id=123"
+    bot.url_conectar = lambda uid: url
     u3 = upd()
     correr(bot.conectar(u3, ctx()))
-    assert "https://ejemplo.test/oauth" in u3.message.respuestas[0]
+    assert url not in u3.message.respuestas[0]  # el link va en el botón, no en el texto Markdown
+    boton = u3.message.markups[0].inline_keyboard[0][0]
+    assert boton.url == url and "Conectar" in boton.text
+
+
+class MsgEstricto(Msg):
+    """Como Telegram real: rechaza Markdown con un "_" sin cerrar."""
+
+    async def reply_text(self, t, **kw):
+        if kw.get("parse_mode") and t.count("_") % 2:
+            raise Exception("Can't parse entities: can't find end of the entity starting at byte offset 243")
+        await super().reply_text(t, **kw)
+
+
+def test_responder_reenvia_sin_formato_si_markdown_invalido():
+    from canales.telegram_bot import responder
+    m = MsgEstricto()
+    correr(responder(m, "Cliente *acme_sa* te debe 100", parse_mode="Markdown"))
+    assert m.respuestas == ["Cliente *acme_sa* te debe 100"]  # llegó, sin formato
+    m2 = MsgEstricto()
+    with pytest.raises(Exception, match="otro error"):
+        async def falla(t, **kw):
+            raise Exception("otro error")
+        m2.reply_text = falla
+        correr(responder(m2, "hola", parse_mode="Markdown"))  # otros errores no se ocultan
+
+
+def test_conectar_no_se_queda_callado_con_telegram_estricto(tmp_path):
+    bot, _, _ = montar(tmp_path)
+    bot.url_conectar = lambda uid: "https://api.test/oauth/belo/inicio?chat_id=123"
+    u = upd()
+    u.message = MsgEstricto()
+    correr(bot.conectar(u, ctx()))
+    assert len(u.message.respuestas) == 1 and u.message.markups[0] is not None
 
 
 @pytest.mark.parametrize("cmd", ["saldo", "libre", "cobros", "metas", "reglas"])
