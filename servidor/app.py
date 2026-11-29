@@ -28,7 +28,7 @@ def crear_app(repo, *, procesar_update: Callable | None = None,
               enviar: Callable[[str, str], object] | None = None,
               crear_herramientas: Callable[[int], object] | None = None,
               avisos_activos: Callable[[int], bool] = lambda uid: True,
-              secreto_webhook: str | None = None, programar: bool = False,
+              secreto_webhook: str | None = None, tareas_secreto: str | None = None, programar: bool = False,
               hora_avisos: int = 9, reloj: Callable[[], float] = time.time,
               al_arrancar: Callable | None = None, al_cerrar: Callable | None = None) -> FastAPI:
     """Arma la app. ``programar=True`` activa APScheduler (conciliación y avisos diarios)."""
@@ -174,11 +174,30 @@ def crear_app(repo, *, procesar_update: Callable | None = None,
 
     async def _avisos():
         if enviar and crear_herramientas:
-            tareas.enviar_avisos(repo, crear_herramientas, enviar, avisos_activos)
+            return tareas.enviar_avisos(repo, crear_herramientas, enviar, avisos_activos)
+        return 0
 
     async def _conciliar():
         if crear_herramientas:
-            tareas.conciliar_cobros(repo, crear_herramientas)
+            return tareas.conciliar_cobros(repo, crear_herramientas)
+        return {}
+
+    def _validar_tareas(recibido: str | None) -> None:
+        if not tareas_secreto:
+            raise HTTPException(503, "Tareas sin secreto configurado")
+        if not recibido or not secrets.compare_digest(recibido.encode(), tareas_secreto.encode()):
+            raise HTTPException(403, "Secreto inválido")
+
+    @app.post("/tareas/conciliar")
+    async def tarea_conciliar(x_tareas_secreto: str | None = Header(default=None)):
+        _validar_tareas(x_tareas_secreto)
+        marcados = await _conciliar()
+        return {"ok": True, "usuarios": len(marcados), "cobros_marcados": sum(marcados.values())}
+
+    @app.post("/tareas/avisos")
+    async def tarea_avisos(x_tareas_secreto: str | None = Header(default=None)):
+        _validar_tareas(x_tareas_secreto)
+        return {"ok": True, "avisos_enviados": await _avisos()}
 
     app.state.tarea_avisos, app.state.tarea_conciliacion = _avisos, _conciliar
 

@@ -202,7 +202,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
   `X-Telegram-Bot-Api-Secret-Token` contra `TELEGRAM_WEBHOOK_SECRETO`. Al arrancar registra (idempotente) el webhook
   `PUBLIC_BASE_URL/telegram/webhook` con ese secreto. Polling sigue para local; `scripts/arrancar.py` deja de rechazar
   `webhook`. *Hecho:* tests con updates falsos (sin red), secreto inválido → 403, sin bot → 503.
-- [ ] **8.2 Endpoints de tareas para Cloud Scheduler.** `POST /tareas/conciliar` y `POST /tareas/avisos`, protegidos
+- [x] **8.2 Endpoints de tareas para Cloud Scheduler.** `POST /tareas/conciliar` y `POST /tareas/avisos`, protegidos
   con `X-Tareas-Secreto` == `TAREAS_SECRETO` (`secrets.compare_digest`; falta o no coincide → 403; sin secreto
   configurado → 503). Con `PROGRAMAR_TAREAS=false` no arranca APScheduler. Devuelven conteos en JSON.
   *Hecho:* tests de cada caso.

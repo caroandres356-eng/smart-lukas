@@ -50,6 +50,7 @@ def crear_desde_entorno(env: dict | None = None):
     token = (e.get("TELEGRAM_BOT_TOKEN") or "").strip()
     return crear_app(repo, crear_herramientas=crear_herramientas,
                      secreto_webhook=e.get("TELEGRAM_WEBHOOK_SECRETO") or None,
+                     tareas_secreto=e.get("TAREAS_SECRETO") or None,
                      iniciar_oauth=iniciar_oauth, completar_oauth=completar_oauth,
                      enviar=crear_enviador(token) if token else None,
                      avisos_activos=lambda uid: avisos_activos(repo, uid),

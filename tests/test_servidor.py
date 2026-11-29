@@ -153,3 +153,28 @@ def test_scheduler_registra_jobs_diarios_y_ejecuta_jobs(tmp_path):
         assert aviso_enviado.wait(3)
     assert repo.listar_cobros(usuario.id, "cobrado")[0].id == total
     assert not scheduler.running
+
+
+def _app_tareas(tmp_path, secreto="t"):
+    repo = _repo(tmp_path)
+    u = repo.obtener_o_crear_usuario("11")
+    cid = repo.crear_cobro(u.id, "Acme", "10", "USDC", date(2026, 1, 1))
+    herr = Herr([{"cobro_id": str(cid), "estado": "total", "cliente": "Acme", "pendiente": "0",
+                  "esperado": "10", "recibido": "10"}])
+    return TestClient(crear_app(repo, crear_herramientas=lambda uid: herr, enviar=lambda c, t: None,
+                                tareas_secreto=secreto))
+
+
+def test_tareas_secreto_y_conteos(tmp_path):
+    c = _app_tareas(tmp_path)
+    assert c.post("/tareas/conciliar").status_code == 403
+    assert c.post("/tareas/avisos", headers={"X-Tareas-Secreto": "x"}).status_code == 403
+    r = c.post("/tareas/conciliar", headers={"X-Tareas-Secreto": "t"})
+    assert r.status_code == 200 and r.json() == {"ok": True, "usuarios": 1, "cobros_marcados": 1}
+    r = c.post("/tareas/avisos", headers={"X-Tareas-Secreto": "t"})
+    assert r.status_code == 200 and r.json()["ok"] and "avisos_enviados" in r.json()
+
+
+def test_tareas_sin_secreto_configurado(tmp_path):
+    c = TestClient(crear_app(_repo(tmp_path)))
+    assert c.post("/tareas/conciliar", headers={"X-Tareas-Secreto": "t"}).status_code == 503
