@@ -17,7 +17,7 @@ from typing import Any, Callable
 from pydantic import BaseModel
 
 from core.modelos import CobroEsperado, Compromiso, Meta, Operacion, Politica, RedTransferencia
-from motor import cobrador, metas as motor_metas, redes as motor_redes
+from motor import cambios_pendientes, cobrador, metas as motor_metas, redes as motor_redes
 from motor.cobrador import Deposito
 from motor.decisor import evaluar
 from motor.metas import Gasto, ReglaInvalida
@@ -115,8 +115,10 @@ DEFINICIONES: dict[str, tuple[str, dict]] = {
                              ["cliente", "monto", "fecha_esperada"])),
     "crear_meta": ("Crea una meta de ahorro.", _obj({"nombre": _S, "objetivo": _N, "activo": _S},
                                                     ["nombre", "objetivo"])),
-    "cambiar_regla": ("Cambia una regla validada y versionada.",
+    "cambiar_regla": ("Propone cambiar una regla: queda pendiente hasta que la persona pulse Confirmar.",
                       _obj({"campo": _S, "valor": _S}, ["campo", "valor"])),
+    "cambiar_gasto_fijo": ("Propone crear o actualizar un gasto fijo mensual (pendiente de confirmación).",
+                           _obj({"nombre": _S, "monto_cop": _N, "dia": _I}, ["nombre", "monto_cop", "dia"])),
     "registrar_compromiso": ("Anota un pago futuro conocido.",
                              _obj({"nombre": _S, "monto": _N, "fecha": _S, "activo": _S},
                                   ["nombre", "monto", "fecha"])),
@@ -139,6 +141,7 @@ class Herramientas:
 
     def __init__(self, ctx: Contexto):
         self.ctx = ctx
+        self.propuestas_nuevas: list[dict] = []  # cambios pendientes que el canal debe mostrar con botones
 
     # ---- API pública
     def definiciones(self) -> list[dict]:
@@ -291,10 +294,21 @@ class Herramientas:
         return {"compromiso_id": self.ctx.repo.crear_compromiso(
             self.ctx.usuario_id, nombre.strip(), _dec(monto, "monto"), activo, f)}
 
+    def _proponer_cambio(self, tipo: str, datos: dict):
+        p = cambios_pendientes.proponer(self.ctx.repo, self.ctx.usuario_id, tipo, datos)
+        self.propuestas_nuevas.append(p)
+        return {"estado": "pendiente_confirmacion", "propuesta_id": p["id"], "resumen": p["resumen"],
+                "nota": f"NO se aplicó. La persona debe pulsar Confirmar (vence en {p['vence_en_min']} min)."}
+
     def _cambiar_regla(self, campo: str, valor: str):
-        nueva, version = motor_metas.cambiar_regla(self._politica(), campo, valor, almacen=self.ctx.repo,
-                                                   usuario_id=self.ctx.usuario_id)
-        return {"campo": campo, "valor": getattr(nueva, campo), "version": version}
+        return self._proponer_cambio("regla", {"campo": campo, "valor": str(valor)})
+
+    def _cambiar_gasto_fijo(self, nombre: str, monto_cop: str, dia: int):
+        if not str(nombre).strip():
+            raise ValueError("'nombre' no puede estar vacío.")
+        monto = _dec(monto_cop, "monto_cop")
+        return self._proponer_cambio("gasto_fijo", {"nombre": str(nombre).strip(), "monto_cop": str(monto),
+                                                    "dia": int(dia)})
 
     # ---- salidas
     def _generar_reporte(self, formato: str, periodo: str = ""):

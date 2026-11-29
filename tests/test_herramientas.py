@@ -40,7 +40,7 @@ def crear(tmp_path, usdc="1000", depositos=None):
 def test_cada_herramienta_tiene_schema():
     h = Herramientas(Contexto(repo=None, usuario_id=1, banco=None))
     nombres = {d["name"] for d in h.definiciones()}
-    assert len(nombres) == 18 and nombres == set(DEFINICIONES)
+    assert len(nombres) == 19 and nombres == set(DEFINICIONES)
     assert not any(n.startswith("belo_") for n in nombres)
 
 
@@ -90,8 +90,8 @@ def test_entradas_invalidas(tmp_path):
 def test_cambiar_regla_valida_y_versiona(tmp_path):
     h, repo, u = crear(tmp_path)
     r = h.ejecutar("cambiar_regla", {"campo": "colchon_usd", "valor": "350"})
-    assert r["ok"] and r["version"] == 1
-    assert Decimal(h.ejecutar("ver_reglas")["reglas"]["colchon_usd"]) == 350
+    assert r["ok"] and r["estado"] == "pendiente_confirmacion"
+    assert Decimal(h.ejecutar("ver_reglas")["reglas"]["colchon_usd"]) != 350  # la IA no aplica nada
     assert not h.ejecutar("cambiar_regla", {"campo": "colchon_usd", "valor": "-5"})["ok"]
     assert not h.ejecutar("cambiar_regla", {"campo": "gastos_fijos", "valor": "1"})["ok"]
 

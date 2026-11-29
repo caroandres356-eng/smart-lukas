@@ -124,6 +124,13 @@ def teclado_aprobacion(ref: str):
                                   InlineKeyboardButton("Rechazar ❌", callback_data=f"rechazar:{ref}")]])
 
 
+def teclado_cambio(id_: str):
+    """Confirmar/Cancelar un cambio de reglas propuesto; solo el botón (código) lo aplica."""
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    return InlineKeyboardMarkup([[InlineKeyboardButton("Confirmar ✅", callback_data=f"confirmar:{id_}"),
+                                  InlineKeyboardButton("Cancelar ❌", callback_data=f"cancelar:{id_}")]])
+
+
 def teclado_menu():
     """Atajos visibles a los comandos disponibles; no incluye acciones de escritura en Belo."""
     from telegram import KeyboardButton, ReplyKeyboardMarkup
@@ -370,6 +377,12 @@ class BotLukas:
             return
         texto_final = self._etiquetar_fuente(respuesta, herramientas)
         await update.message.reply_text(texto_final, parse_mode="Markdown")
+        pendientes = getattr(herramientas, "propuestas_nuevas", [])
+        for p in list(pendientes):
+            await update.message.reply_text(
+                f"✏️ ¿Confirmas este cambio?\n{p['resumen']}\n_Vence en {p['vence_en_min']} minutos._",
+                parse_mode="Markdown", reply_markup=teclado_cambio(p["id"]))
+        pendientes.clear()
 
     @staticmethod
     def _es_simulado(herramientas: Herramientas) -> bool:
@@ -389,6 +402,12 @@ class BotLukas:
     async def boton(self, update, context) -> None:
         q = update.callback_query
         accion, _, ref = (q.data or "").partition(":")
+        if accion in ("confirmar", "cancelar") and ref:
+            from motor import cambios_pendientes
+            ok, msg = cambios_pendientes.resolver(self.repo, self._usuario(update), ref, accion)
+            await q.answer("Listo" if ok else "No se aplicó")
+            await q.edit_message_text(msg)
+            return
         if accion not in ("aprobar", "rechazar") or not ref:
             await q.answer("Acción no válida.")
             return

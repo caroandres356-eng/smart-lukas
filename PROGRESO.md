@@ -46,3 +46,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 8.7 Guía docs/despliegue-gcp.md (Cloud SQL, build, Cloud Run api/web, jobs, verificación, rollback, costos) con test.
 - 9.1 Redes y contactos reales en el Contexto (servidor/conectar.py, caché 2 min; simulado desde BeloSimulado); tests/test_conectar_redes.py.
 - 9.2 /cobrar y herramienta ver_direccion_deposito (belo_get_deposit_addresses, solo lectura) con aviso de red; tests en test_herramientas y test_telegram_bot.
+2026-11-29 · 9.3 Cambios de reglas con confirmación · motor/cambios_pendientes.py, herramienta cambiar_gasto_fijo, botones Confirmar/Cancelar; cambiar_regla solo propone; test_cambios_pendientes.py
