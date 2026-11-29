@@ -21,7 +21,7 @@ TIMEOUT_DEFECTO = 30.0
 
 PROVEEDORES_OPENAI = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash"),
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
 }
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
