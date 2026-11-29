@@ -45,3 +45,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 8.6 Dockerfile (uvicorn webhook), Dockerfile.web, cloudbuild.yaml y .gcloudignore con test de validación.
 - 8.7 Guía docs/despliegue-gcp.md (Cloud SQL, build, Cloud Run api/web, jobs, verificación, rollback, costos) con test.
 - 9.1 Redes y contactos reales en el Contexto (servidor/conectar.py, caché 2 min; simulado desde BeloSimulado); tests/test_conectar_redes.py.
+- 9.2 /cobrar y herramienta ver_direccion_deposito (belo_get_deposit_addresses, solo lectura) con aviso de red; tests en test_herramientas y test_telegram_bot.

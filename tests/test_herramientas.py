@@ -40,7 +40,7 @@ def crear(tmp_path, usdc="1000", depositos=None):
 def test_cada_herramienta_tiene_schema():
     h = Herramientas(Contexto(repo=None, usuario_id=1, banco=None))
     nombres = {d["name"] for d in h.definiciones()}
-    assert len(nombres) == 17 and nombres == set(DEFINICIONES)
+    assert len(nombres) == 18 and nombres == set(DEFINICIONES)
     assert not any(n.startswith("belo_") for n in nombres)
 
 
@@ -124,3 +124,31 @@ def test_preparar_conversion(tmp_path):
     assert h.ejecutar("preparar_conversion", {"desde": "USDC", "hacia": "COLt", "monto": "5000"})["estado"] == "bloqueada"
     assert not h.ejecutar("preparar_conversion", {"desde": "USDC", "hacia": "USDC", "monto": "5"})["ok"]
     assert h.ejecutar("preparar_conversion", {"desde": "COLt", "hacia": "USDC", "monto": "5"})["estado"] == "bloqueada"
+
+
+def _con_direcciones(tmp_path, fn):
+    h, _, _ = crear(tmp_path)
+    h.ctx.direcciones = fn
+    return h
+
+
+def test_ver_direccion_deposito(tmp_path):
+    resp = {"addresses": [{"currency": "USDT", "network": "TRON", "address": "TXYZ"},
+                          {"currency": "USDT", "network": "ETH", "address": "0xE"}]}
+    h = _con_direcciones(tmp_path, lambda activo: resp)
+    r = h.ejecutar("ver_direccion_deposito", {"activo": "usdt"})
+    assert r["ok"] and len(r["direcciones"]) == 2 and "red" in r["aviso"].lower()
+    r = h.ejecutar("ver_direccion_deposito", {"activo": "USDT", "red": "tron"})
+    assert [d["direccion"] for d in r["direcciones"]] == ["TXYZ"]
+    assert not h.ejecutar("ver_direccion_deposito", {"activo": "USDT", "red": "SOL"})["ok"]
+
+
+def test_ver_direccion_deposito_sin_fuente_o_con_error(tmp_path):
+    h, _, _ = crear(tmp_path)
+    assert not h.ejecutar("ver_direccion_deposito", {"activo": "USDT"})["ok"]
+
+    def falla(_):
+        raise RuntimeError("secreto interno")
+
+    r = _con_direcciones(tmp_path, falla).ejecutar("ver_direccion_deposito", {"activo": "USDT"})
+    assert not r["ok"] and "secreto" not in r["error"]

@@ -156,3 +156,19 @@ def test_aplicacion_y_modos(tmp_path):
     a = AppFalsa()
     ejecutar(a, {})
     assert a.modo == "polling"
+
+
+def test_cobrar_muestra_direccion_y_aviso(tmp_path):
+    bot, _, _ = montar(tmp_path)
+    u = upd()
+    correr(bot.cobrar(u, ctx()))
+    assert "/cobrar USDT" in u.message.respuestas[0]
+    h = bot.crear_herramientas(1)
+    h.ctx.direcciones = lambda a: {"addresses": [{"currency": "USDT", "network": "TRON", "address": "TXYZ"}]}
+    u2 = upd()
+    correr(bot.cobrar(u2, ctx("USDT")))
+    r = u2.message.respuestas[0]
+    assert "TXYZ" in r and "TRON" in r and "red" in r.lower() and "⚠️" in r
+    u3 = upd()
+    correr(bot.cobrar(u3, ctx("USDT", "SOL")))
+    assert "❌" in u3.message.respuestas[0]

@@ -28,6 +28,7 @@ AYUDA = (
     "• /cobros — Cobros esperados y estado\n"
     "• /metas — Metas de ahorro\n"
     "• /reglas — Reglas y límites activos\n"
+    "• /cobrar <activo> — Dirección para recibir un pago\n"
     "• /reporte <mes> excel|word — Genera un reporte\n"
     "• /avisos on|off — Activa o desactiva avisos diarios\n"
     "• /conectar — Vincula tu cuenta de Belo\n\n"
@@ -269,6 +270,31 @@ class BotLukas:
 
         await update.message.reply_text(texto, parse_mode="Markdown")
 
+    async def cobrar(self, update, context) -> None:
+        """/cobrar <activo> [red]: dirección de depósito (solo lectura) con aviso de verificar la red."""
+        args = list(getattr(context, "args", None) or [])
+        if not args:
+            await update.message.reply_text("Dime qué activo quieres recibir, por ejemplo: /cobrar USDT")
+            return
+        try:
+            herramientas = self.crear_herramientas(self._usuario(update))
+            peticion = {"activo": args[0]}
+            if len(args) > 1:
+                peticion["red"] = args[1]
+            res = herramientas.ejecutar("ver_direccion_deposito", peticion)
+        except Exception as exc:
+            _LOG.warning("Error en /cobrar: %s", exc)
+            await update.message.reply_text("⚠️ No pude consultar tu cuenta de Belo. Intenta de nuevo en un momento.")
+            return
+        if not res.get("ok"):
+            await update.message.reply_text(f"❌ {res.get('error', 'Error desconocido')}")
+            return
+        lineas = [f"• Red *{d['red']}*: `{d['direccion']}`" for d in res["direcciones"]]
+        texto = "\n".join([f"📥 *Para recibir {res['activo']}:*", *lineas, "", f"⚠️ {res['aviso']}"])
+        if self._es_simulado(herramientas):
+            texto = f"🧪 _Datos simulados (modo prueba)_\n\n{texto}"
+        await update.message.reply_text(texto, parse_mode="Markdown")
+
     async def reporte(self, update, context) -> None:
         uid = self._usuario(update)
         args = [a.lower() for a in (context.args or [])]
@@ -390,6 +416,7 @@ def crear_aplicacion(token: str, bot: BotLukas):
     app.add_handler(CommandHandler("conectar", bot.conectar))
     for cmd in COMANDOS_LECTURA:
         app.add_handler(CommandHandler(cmd, lambda u, c, _c=cmd: bot.lectura(u, c, _c)))
+    app.add_handler(CommandHandler("cobrar", bot.cobrar))
     app.add_handler(CommandHandler("reporte", bot.reporte))
     app.add_handler(CommandHandler("avisos", bot.avisos))
     app.add_handler(CallbackQueryHandler(bot.boton))

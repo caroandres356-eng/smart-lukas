@@ -66,6 +66,7 @@ class Contexto:
     dir_reportes: Path = field(default_factory=_directorio_reportes)
     depositos: Callable[[], list[Deposito]] | None = None
     fuente_datos: str = "simulado"
+    direcciones: Callable[[str | None], Any] | None = None  # activo -> respuesta de direcciones de depósito
 
 
 def _dec(valor: Any, campo: str) -> Decimal:
@@ -107,6 +108,8 @@ DEFINICIONES: dict[str, tuple[str, dict]] = {
                           _obj({"atraso_cobro_dias": _I, "variacion_cambio_pct": _N})),
     "comparar_redes": ("Red más barata para un activo.",
                        _obj({"activo": _S, "comision_maxima": _N}, ["activo"])),
+    "ver_direccion_deposito": ("Dirección y red para recibir un depósito (verificar la red antes de compartirla).",
+                               _obj({"activo": _S, "red": _S}, ["activo"])),
     "registrar_cobro": ("Anota un cobro esperado (estimado, no es dinero disponible).",
                         _obj({"cliente": _S, "monto": _N, "fecha_esperada": _S, "activo": _S},
                              ["cliente", "monto", "fecha_esperada"])),
@@ -254,6 +257,23 @@ class Herramientas:
     def _comparar_redes(self, activo: str, comision_maxima: str | None = None):
         tope = _dec(comision_maxima, "comision_maxima") if comision_maxima is not None else None
         return {"eleccion": motor_redes.elegir_red(self.ctx.redes, activo, tope)}
+
+    def _ver_direccion_deposito(self, activo: str, red: str | None = None):
+        if self.ctx.direcciones is None:
+            raise ValueError("No tengo acceso a las direcciones de depósito en este momento.")
+        activo = str(activo).strip().upper() if str(activo).strip().upper() != "COLT" else "COLt"
+        try:
+            resp = self.ctx.direcciones(activo) or {}
+        except Exception:
+            raise ValueError("No pude consultar la dirección de depósito. Intenta de nuevo en un momento.") from None
+        dirs = [d for d in resp.get("addresses", []) if str(d.get("currency", activo)).upper() == activo.upper()]
+        if red:
+            dirs = [d for d in dirs if str(d.get("network", "")).upper() == red.strip().upper()]
+        if not dirs:
+            raise ValueError(f"No encontré dirección de depósito para {activo}" + (f" en la red {red}." if red else "."))
+        return {"activo": activo, "direcciones": [{"red": d.get("network"), "direccion": d.get("address")} for d in dirs],
+                "aviso": "Verifica que quien te paga use exactamente esta red antes de compartir la dirección: "
+                         "un envío por otra red puede perderse."}
 
     # ---- escritura de datos propios (no mueve dinero)
     def _registrar_cobro(self, cliente: str, monto: str, fecha_esperada: str, activo: str = "USDC"):

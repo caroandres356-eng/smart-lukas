@@ -93,6 +93,11 @@ def _cargar_redes_y_conocidos(banco: Any, uid: int, fuente: str, ahora: Callable
     return list(redes), list(conocidos)
 
 
+def _direcciones(banco: Any):
+    """Función `activo -> direcciones` sobre `belo_get_deposit_addresses` (solo lectura)."""
+    return lambda activo=None: banco.direcciones_deposito(activo)
+
+
 def _belo_simulado_lectura() -> Any:
     """Belo simulado (solo lectura) para redes y contactos cuando el banco no los expone."""
     from banco.belo_mcp import BeloMcpBanco
@@ -122,6 +127,7 @@ def armar_conexion_belo(env: dict, repo) -> ConexionBelo:
             return Herramientas(Contexto(
                 repo=repo, usuario_id=uid, banco=_banco, fuente_datos=_fuente,
                 tasas_usd=_cargar_tasas_usd(_banco, modo), redes=redes, conocidos=conocidos,
+                direcciones=_direcciones(origen),
             ))
 
         return ConexionBelo(None, None, crear_herramientas, "", publico)
@@ -155,6 +161,7 @@ def armar_conexion_belo(env: dict, repo) -> ConexionBelo:
         return Herramientas(Contexto(
             repo=repo, usuario_id=uid, banco=banco_usuario, fuente_datos="belo",
             tasas_usd=_cargar_tasas_usd(banco_usuario, modo), redes=redes, conocidos=conocidos,
+            direcciones=_direcciones(banco_usuario),
         ))
 
     return ConexionBelo(iniciar_oauth, completar_oauth, crear_herramientas, redirect_uri, publico)
