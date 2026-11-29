@@ -47,6 +47,6 @@ Telegram → bot → OAuth de lectura por usuario → agente (elige herramienta 
 |---|---|
 | Motor, bandeja, UI | Real (sobre datos simulados) |
 | Banco | Simulado (`BANCO_MODO=simulado`) |
-| Belo MCP | Adaptador OAuth de solo lectura probado con servidor falso; sin conexión real ni lectura de datos de una cuenta. Consentimiento real pendiente de una persona. |
+| Belo MCP | El MCP administrado por VS Code verificó lecturas reales de solo lectura; el adaptador OAuth de la aplicación sigue probado con servidor falso y requiere configuración propia. No se hicieron previews ni escrituras. |
 | TRM | Real vía Socrata, con caché |
 | LLM | Plantillas; DeepSeek pendiente de llave |

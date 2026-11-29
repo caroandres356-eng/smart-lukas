@@ -15,10 +15,10 @@ El agente anota aquí lo que no puede resolver solo. Formato: qué se necesita, 
   Colombia, flujo de aprobación y vencimiento de cotizaciones.
 - [ ] **Cuentas de despliegue:** Railway o Render (back y bot) y Streamlit Community Cloud (web).
 - [x] **Coordinar con el equipo:** autorizado tocar todas las carpetas e integrar `origin/visualizacion`.
-- [ ] **Probar OAuth de solo lectura y lectura MCP reales:** registrar/configurar `BELO_OAUTH_CLIENT_ID`, usar el redirect
-  `<PUBLIC_BASE_URL>/oauth/belo/callback`, conectar desde Telegram y comprobar `/saldo` y `/cobros`. Esta persona debe
-  validar scopes y formatos reales; el agente no conectó la cuenta ni consultó datos. No usar `belo_preview_*`,
-  confirmaciones ni `belo_accept_pix_payout_terms`.
+- [ ] **Probar OAuth de solo lectura de la aplicación:** registrar/configurar `BELO_OAUTH_CLIENT_ID`, usar el redirect
+  `<PUBLIC_BASE_URL>/oauth/belo/callback`, conectar desde Telegram y comprobar `/saldo` y `/cobros`. El MCP
+  administrado por VS Code ya confirmó lecturas reales de solo lectura y el formato de saldos/tasas; falta validar
+  la conexión propia de la aplicación. No usar `belo_preview_*`, confirmaciones ni `belo_accept_pix_payout_terms`.
 - [ ] **Probar proveedor LLM real:** `llm.py` tiene tests con transporte falso. Validar una llave propia de Gemini,
   Groq, DeepSeek o Anthropic. Para Anthropic se debe configurar explícitamente `LLM_MODELO`; no hay un modelo
   predeterminado certificado aquí.

@@ -103,6 +103,15 @@ def test_movimientos_formato_paginado_y_rendimiento_observado():
     ]
 
 
+def test_rendimiento_porcentaje_textual_se_convierte_a_fraccion():
+    b, _ = _banco({
+        "belo_get_balances": {
+            "data": [{"currencyCode": "USDC", "available": "10", "yield": {"rate": "35.00%"}}]
+        }
+    })
+    assert b.rendimiento("USDC").tasa_anual == Decimal("0.35")
+
+
 def test_respuesta_sin_coleccion_de_saldos_no_se_interpreta_como_cero():
     b, _ = _banco({"belo_get_balances": {"unexpected": []}})
     from banco.belo_mcp import ErrorConsultaBelo

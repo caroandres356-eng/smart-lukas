@@ -61,6 +61,13 @@ def _a_decimal(valor: Any) -> Decimal:
         raise ValueError(f"Valor decimal inválido: {valor!r}") from exc
 
 
+def _a_tasa_anual(valor: Any) -> Decimal:
+    """Convierte tasas porcentuales textuales de Belo a la fracción del dominio."""
+    if isinstance(valor, str) and valor.strip().endswith("%"):
+        return _a_decimal(valor.strip()[:-1]) / Decimal("100")
+    return _a_decimal(valor)
+
+
 def _hoy_utc() -> date:
     return datetime.now(timezone.utc).date()
 
@@ -179,7 +186,7 @@ def _parsear_rendimiento(datos: Any, *, moneda: Moneda) -> Rendimiento:
         raise ValueError(f"Belo no incluyó la tasa de rendimiento para {moneda}.")
     return Rendimiento(
         moneda=_obtener_campo(cuerpo, "currency", "currencyCode", "moneda", default=moneda),
-        tasa_anual=_a_decimal(tasa),
+        tasa_anual=_a_tasa_anual(tasa),
         fuente="belo",
     )
 
