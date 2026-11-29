@@ -146,7 +146,7 @@ def test_formatear_y_teclado():
 def test_aplicacion_y_modos(tmp_path):
     bot, _, _ = montar(tmp_path)
     assert crear_aplicacion("123:ABC", bot).handlers
-    with pytest.raises(ValueError, match="usa polling"):
+    with pytest.raises(ValueError, match="usa polling aquí"):
         ejecutar(SimpleNamespace(), {"TELEGRAM_MODO": "webhook"})
 
     class AppFalsa:

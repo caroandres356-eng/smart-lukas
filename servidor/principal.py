@@ -36,6 +36,16 @@ def crear_desde_entorno(env: dict | None = None):
             print(f"AVISO: OAuth de Belo quedó sin cablear: {exc}")
     from canales.enviador import crear_enviador
     from servidor.tareas import avisos_activos
+    from servidor.webhook import cablear_desde_entorno, es_modo_webhook
+
+    extra: dict = {}
+    if es_modo_webhook(e) and (e.get("TELEGRAM_BOT_TOKEN") or "").strip():
+        from agente.llm import crear_cliente
+        from servidor.conectar import armar_conexion_belo
+
+        conexion_bot = armar_conexion_belo(e, repo)
+        crear_herramientas = crear_herramientas or conexion_bot.crear_herramientas
+        extra = cablear_desde_entorno(e, repo, conexion_bot, crear_cliente(e))
 
     token = (e.get("TELEGRAM_BOT_TOKEN") or "").strip()
     return crear_app(repo, crear_herramientas=crear_herramientas,
@@ -44,7 +54,7 @@ def crear_desde_entorno(env: dict | None = None):
                      enviar=crear_enviador(token) if token else None,
                      avisos_activos=lambda uid: avisos_activos(repo, uid),
                      programar=(e.get("PROGRAMAR_TAREAS", "true").lower() == "true"),
-                     hora_avisos=int(e.get("HORA_AVISOS") or 9))
+                     hora_avisos=int(e.get("HORA_AVISOS") or 9), **extra)
 
 
 app = crear_desde_entorno()

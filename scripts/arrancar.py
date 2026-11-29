@@ -58,8 +58,13 @@ def validar_env(env: dict) -> tuple[list[str], list[str]]:
         errores.append("Falta LLM_MODELO (Anthropic requiere el identificador de un modelo habilitado).")
 
     telegram_modo = (g("TELEGRAM_MODO") or "polling").lower()
-    if telegram_modo != "polling":
-        errores.append("TELEGRAM_MODO debe ser polling; webhook aún no está integrado con FastAPI.")
+    if telegram_modo not in ("polling", "webhook"):
+        errores.append("TELEGRAM_MODO debe ser polling o webhook.")
+    if telegram_modo == "webhook":
+        if not g("TELEGRAM_WEBHOOK_SECRETO"):
+            errores.append("Falta TELEGRAM_WEBHOOK_SECRETO (obligatorio con TELEGRAM_MODO=webhook).")
+        if not g("PUBLIC_BASE_URL"):
+            errores.append("Falta PUBLIC_BASE_URL (el webhook se registra en <PUBLIC_BASE_URL>/telegram/webhook).")
 
     if not g("TELEGRAM_BOT_TOKEN"):
         avisos.append("TELEGRAM_BOT_TOKEN vacío: el bot no arranca (solo servidor).")
@@ -128,16 +133,26 @@ def main(argv: list[str] | None = None) -> int:
 
     token = (env.get("TELEGRAM_BOT_TOKEN") or "").strip()
     enviar = crear_enviador(token) if token else None  # avisos diarios y "cuenta conectada ✅"
+    from servidor.webhook import cablear_desde_entorno
+    extra = cablear_desde_entorno(env, repo, conexion, crear_cliente(env))
     app = crear_app(repo, crear_herramientas=conexion.crear_herramientas,
                     secreto_webhook=env.get("TELEGRAM_WEBHOOK_SECRETO") or None,
                     iniciar_oauth=conexion.iniciar_oauth, completar_oauth=conexion.completar_oauth,
                     enviar=enviar, avisos_activos=lambda uid: avisos_activos(repo, uid),
-                    programar=True, hora_avisos=int(env.get("HORA_AVISOS") or 9))
+                    programar=True, hora_avisos=int(env.get("HORA_AVISOS") or 9), **extra)
     puerto = int(env.get("PORT") or 8080)
     servidor = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=puerto, log_level="info"))
     hilo = threading.Thread(target=servidor.run, daemon=True)
     hilo.start()
     print(f"Servidor en el puerto {puerto} (avisos diarios y OAuth activos).")
+
+    if extra:  # modo webhook: Telegram llama a /telegram/webhook; no hay polling.
+        print("Modo webhook: el bot recibe updates por FastAPI. Ctrl+C para salir.")
+        try:
+            hilo.join()
+        except KeyboardInterrupt:
+            servidor.should_exit = True
+        return 0
 
     if not token:
         print("Sin token de Telegram: solo corre el servidor. Ctrl+C para salir.")

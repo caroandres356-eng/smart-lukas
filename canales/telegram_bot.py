@@ -403,6 +403,6 @@ def ejecutar(app, env: dict | None = None) -> None:
     e = os.environ if env is None else env
     if (e.get("TELEGRAM_MODO") or "polling").lower() == "webhook":
         raise ValueError(
-            "TELEGRAM_MODO=webhook no está integrado con el servidor FastAPI; usa polling."
+            "TELEGRAM_MODO=webhook se atiende desde FastAPI (servidor/webhook.py); usa polling aquí."
         )
     app.run_polling()

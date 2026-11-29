@@ -42,7 +42,7 @@ flowchart TD
 
 ## Flujo de un mensaje de Telegram hasta Belo (objetivo)
 
-Telegram → menú/comando → bot → OAuth de lectura por usuario → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → adaptador MCP de solo lectura. El arranque de despliegue inicia polling, FastAPI y el scheduler en un proceso. Las operaciones siguen separadas: los botones visibles son navegación y los botones de decisión solo registran localmente; nada ejecuta pagos en Belo. El flujo OAuth y las lecturas están probados con fakes; la autorización real de la app requiere consentimiento humano. La UI privada comparte una identidad local para persistir la política; no tiene autenticación y no usa MCP.
+Telegram → menú/comando → bot → OAuth de lectura por usuario → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → adaptador MCP de solo lectura. El arranque de despliegue inicia polling (o, con `TELEGRAM_MODO=webhook`, recibe updates en `POST /telegram/webhook` vía `servidor/webhook.py`), FastAPI y el scheduler en un proceso. Las operaciones siguen separadas: los botones visibles son navegación y los botones de decisión solo registran localmente; nada ejecuta pagos en Belo. El flujo OAuth y las lecturas están probados con fakes; la autorización real de la app requiere consentimiento humano. La UI privada comparte una identidad local para persistir la política; no tiene autenticación y no usa MCP.
 
 ## Real vs simulado
 

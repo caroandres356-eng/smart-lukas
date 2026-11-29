@@ -29,14 +29,19 @@ def crear_app(repo, *, procesar_update: Callable | None = None,
               crear_herramientas: Callable[[int], object] | None = None,
               avisos_activos: Callable[[int], bool] = lambda uid: True,
               secreto_webhook: str | None = None, programar: bool = False,
-              hora_avisos: int = 9, reloj: Callable[[], float] = time.time) -> FastAPI:
+              hora_avisos: int = 9, reloj: Callable[[], float] = time.time,
+              al_arrancar: Callable | None = None, al_cerrar: Callable | None = None) -> FastAPI:
     """Arma la app. ``programar=True`` activa APScheduler (conciliación y avisos diarios)."""
     @contextlib.asynccontextmanager
     async def _vida(a: FastAPI):
         sched = getattr(a.state, "scheduler", None)
         if sched:
             sched.start()
+        if al_arrancar:
+            await _llamar(al_arrancar)
         yield
+        if al_cerrar:
+            await _llamar(al_cerrar)
         if sched and sched.running:
             sched.shutdown(wait=False)
 

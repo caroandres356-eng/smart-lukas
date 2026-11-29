@@ -35,10 +35,14 @@ def test_llm_prohibido_con_datos_reales():
     assert any("LLM_PROVEEDOR" in e and "BANCO_MODO" in e for e in errores)
 
 
-def test_llm_sin_llave_y_webhook_no_soportado():
+def test_llm_sin_llave_y_webhook_exige_secreto_y_url():
     errores, _ = validar_env({"LLM_PROVEEDOR": "groq", "TELEGRAM_MODO": "webhook"})
     assert any("LLM_API_KEY" in e for e in errores)
-    assert any("TELEGRAM_MODO" in e and "polling" in e for e in errores)
+    assert any("TELEGRAM_WEBHOOK_SECRETO" in e for e in errores)
+    assert any("PUBLIC_BASE_URL" in e for e in errores)
+    ok, _ = validar_env({"TELEGRAM_MODO": "webhook", "TELEGRAM_WEBHOOK_SECRETO": "s",
+                         "PUBLIC_BASE_URL": "https://x.test"})
+    assert ok == []
 
 
 def test_anthropic_exige_modelo_explicito():

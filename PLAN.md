@@ -197,7 +197,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 `POST /tareas/avisos` con encabezado `X-Tareas-Secreto`; IA con `LLM_PROVEEDOR=gemini` (AI Studio, no Vertex).
 En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$REGION`.
 
-- [ ] **8.1 Webhook de Telegram en FastAPI.** Con `TELEGRAM_MODO=webhook`, `servidor/principal.py` arma el bot
+- [x] **8.1 Webhook de Telegram en FastAPI.** Con `TELEGRAM_MODO=webhook`, `servidor/principal.py` arma el bot
   (python-telegram-bot sin polling) y conecta `procesar_update` a `POST /telegram/webhook`, validando
   `X-Telegram-Bot-Api-Secret-Token` contra `TELEGRAM_WEBHOOK_SECRETO`. Al arrancar registra (idempotente) el webhook
   `PUBLIC_BASE_URL/telegram/webhook` con ese secreto. Polling sigue para local; `scripts/arrancar.py` deja de rechazar
