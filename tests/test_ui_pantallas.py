@@ -1,11 +1,11 @@
-"""Humo de las pantallas nuevas (AppTest, sin red) y lógica de ui/datos.py."""
+"""Humo de las pantallas nuevas (AppTest, sin red) y lógica de web/datos.py."""
 from datetime import date
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from almacen.repositorio import crear_repositorio
-from ui import datos
+from web import datos
 
 PANTALLAS = [
     ("panorama", "render"), ("gestion", "render_cobros"), ("gestion", "render_compromisos"),
@@ -26,9 +26,9 @@ def test_pantalla_abre_sin_errores(modulo, fn):
     def script(modulo, fn):
         import importlib
 
-        from ui import estado
+        from web import estado
         estado.inicializar()
-        getattr(importlib.import_module(f"ui.{modulo}"), fn)()
+        getattr(importlib.import_module(f"web.{modulo}"), fn)()
 
     at = AppTest.from_function(script, args=(modulo, fn), default_timeout=30).run()
     assert not at.exception, [e.stack_trace for e in at.exception]
@@ -42,7 +42,7 @@ def test_app_importa_todas_las_pantallas():
 
 
 def _pestanas():
-    from ui import secciones
+    from web import secciones
     return [(ruta, clave) for _, _, ruta, pestanas in secciones.SECCIONES for _, _, clave in pestanas]
 
 
@@ -51,7 +51,7 @@ def test_cada_pestana_de_cada_seccion_abre(ruta, clave):
     def script(ruta, clave):
         import streamlit as st
 
-        from ui import estado, secciones
+        from web import estado, secciones
         estado.inicializar()
         st.query_params["tab"] = clave
         pestanas = next(p for _, _, r, p in secciones.SECCIONES if r == ruta)
@@ -64,7 +64,7 @@ def test_cada_pestana_de_cada_seccion_abre(ruta, clave):
 
 
 def test_pestana_desconocida_abre_la_primera():
-    from ui import secciones
+    from web import secciones
     pestanas = secciones.SECCIONES[0][3]
     assert secciones.pestana_elegida(pestanas, "no-existe") == pestanas[0]
     assert secciones.pestana_elegida(pestanas, None) == pestanas[0]
@@ -72,7 +72,7 @@ def test_pestana_desconocida_abre_la_primera():
 
 def test_escenario_del_dolar_esta_en_escenarios_y_no_en_rutas():
     def script(cual):
-        from ui import estado, redes_escenarios, rutas
+        from web import estado, redes_escenarios, rutas
         estado.inicializar()
         (rutas.render if cual == "rutas" else redes_escenarios.render_escenarios)()
 
@@ -85,7 +85,7 @@ def test_escenario_del_dolar_esta_en_escenarios_y_no_en_rutas():
 
 def test_regla_invalida_muestra_error():
     def script():
-        from ui import estado, gestion
+        from web import estado, gestion
         estado.inicializar()
         gestion.render_reglas()
 
@@ -97,7 +97,7 @@ def test_regla_invalida_muestra_error():
 
 def test_regla_y_gasto_fijo_persisten_entre_sesiones():
     def script():
-        from ui import estado, gestion
+        from web import estado, gestion
         estado.inicializar()
         gestion.render_reglas()
 
@@ -116,7 +116,7 @@ def test_regla_y_gasto_fijo_persisten_entre_sesiones():
     def verificar():
         import streamlit as st
         from decimal import Decimal
-        from ui import estado
+        from web import estado
 
         estado.inicializar()
         assert st.session_state["politica"].colchon_usd == Decimal("350")
@@ -126,7 +126,7 @@ def test_regla_y_gasto_fijo_persisten_entre_sesiones():
     assert not at.exception, [e.stack_trace for e in at.exception]
 def test_bitacora_muestra_solo_la_actividad_del_usuario():
     def script():
-        from ui import datos, gestion
+        from web import datos, gestion
         repo, uid = datos.repo_sesion()  # cada sesión web tiene su propio usuario aleatorio
         repo.registrar("evento_web", {"de": "web"}, uid)
         otro = repo.obtener_o_crear_usuario("chat-123", "Telegram")
@@ -150,7 +150,7 @@ def _textos(at) -> str:
 @pytest.mark.parametrize("fn", GESTION)
 def test_gestion_muestra_insignia_de_datos_simulados(fn):
     def script(fn):
-        from ui import estado, gestion
+        from web import estado, gestion
         estado.inicializar()  # BANCO_MODO=simulado (fixture)
         getattr(gestion, fn)()
 
@@ -164,7 +164,7 @@ def test_gestion_sin_insignia_con_banco_real(fn):
     def script(fn):
         import streamlit as st
 
-        from ui import estado, gestion
+        from web import estado, gestion
         estado.inicializar()
         st.session_state["modo"] = "mcp"  # como si el banco fuera Belo real
         getattr(gestion, fn)()
@@ -180,7 +180,7 @@ def _escenarios_con_cobro_a(dias: int):
 
         import streamlit as st
 
-        from ui import datos, estado, redes_escenarios
+        from web import datos, estado, redes_escenarios
         estado.inicializar()
         if not st.session_state.get("_cobro_creado"):
             repo, uid = datos.repo_sesion()
@@ -264,7 +264,7 @@ def test_segura_pendiente_sigue_igual():
 def test_es_error_de_banco_dentro_de_exceptiongroup():
     import httpx
 
-    from ui import estado
+    from web import estado
     grupo = ExceptionGroup("unhandled errors in a TaskGroup", [httpx.ConnectError("x")])
     assert estado.es_error_de_banco(grupo)
     assert not estado.es_error_de_banco(ValueError("x"))
@@ -278,7 +278,7 @@ def test_panorama_con_modo_mcp_usa_fakes_sin_traceback(monkeypatch):
     def script():
         import app
         import streamlit as st
-        from ui import estado, panorama
+        from web import estado, panorama
         estado.inicializar()
         assert st.session_state["modo"] == "fakes"
         app._segura(panorama.render)()
@@ -290,13 +290,13 @@ def test_panorama_con_modo_mcp_usa_fakes_sin_traceback(monkeypatch):
 
 def test_error_de_consulta_belo_se_trata_como_error_de_banco():
     from banco.belo_mcp import ErrorConsultaBelo
-    from ui import estado
+    from web import estado
     assert estado.es_error_de_banco(ErrorConsultaBelo("formato de saldos no reconocido"))
 
 
 def test_bitacora_vacia_muestra_aviso():
     def script():
-        from ui import gestion
+        from web import gestion
         gestion.render_bitacora()
 
     at = AppTest.from_function(script, default_timeout=30).run()
@@ -330,7 +330,7 @@ def test_ui_no_conecta_cuentas_reales_sin_identidad_web(monkeypatch, modo):
 
     def script(modo):
         import streamlit as st
-        from ui import estado
+        from web import estado
 
         estado.inicializar()
         assert st.session_state["modo"] == "fakes"
@@ -363,10 +363,10 @@ def test_etiqueta_simulado_segun_modo(modulo, fn, modo, esperada):
 
         import streamlit as st
 
-        from ui import estado
+        from web import estado
         estado.inicializar()
         st.session_state["modo"] = modo
-        getattr(importlib.import_module(f"ui.{modulo}"), fn)()
+        getattr(importlib.import_module(f"web.{modulo}"), fn)()
 
     at = AppTest.from_function(script, args=(modulo, fn, modo), default_timeout=30).run()
     assert not at.exception, [e.stack_trace for e in at.exception]
@@ -377,7 +377,7 @@ def test_redes_siempre_rotula_simulado():
     def script():
         import streamlit as st
 
-        from ui import estado, redes_escenarios
+        from web import estado, redes_escenarios
         estado.inicializar()
         st.session_state["modo"] = "mcp"
         redes_escenarios.render_redes()
@@ -389,7 +389,7 @@ def test_redes_siempre_rotula_simulado():
 
 def test_saldo_libre_kpis_en_una_sola_fila_sin_mayusculas():
     def script():
-        from ui import estado, panorama
+        from web import estado, panorama
         estado.inicializar()
         panorama.render()
 
@@ -403,7 +403,7 @@ def test_saldo_libre_kpis_en_una_sola_fila_sin_mayusculas():
 
 def test_politica_usa_filas_de_kpis_y_la_barra_de_limite():
     def script():
-        from ui import estado, politica
+        from web import estado, politica
         estado.inicializar()
         politica.render()
 

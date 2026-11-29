@@ -20,11 +20,11 @@ load_dotenv()
 
 import streamlit as st  # noqa: E402
 
-from ui import componentes, estado, secciones  # noqa: E402
+from web import componentes, estado, secciones  # noqa: E402
 
-MARCA = Path(__file__).parent / "ui" / "marca.svg"
+MARCA = Path(__file__).parent / "web" / "marca.svg"
 
-# 5 secciones arriba; dentro, pestañas (ver ui/secciones.py). (título, función, ícono, ruta en la URL)
+# 5 secciones arriba; dentro, pestañas (ver web/secciones.py). (título, función, ícono, ruta en la URL)
 PANTALLAS: list[tuple[str, Callable[[], None], str, str]] = [
     (titulo, secciones.pagina(ruta, pestanas), icono, ruta) for titulo, icono, ruta, pestanas in secciones.SECCIONES
 ]
@@ -67,7 +67,7 @@ def _acceso_por_token() -> bool:
     token = st.query_params.get("t")
     if not token:
         return False
-    from ui import datos
+    from web import datos
 
     repo = datos.repo_compartido()
     uid = repo.canjear_token_web(token)

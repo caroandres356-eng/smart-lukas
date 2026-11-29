@@ -6,7 +6,7 @@ from almacen.repositorio import crear_repositorio
 from banco.belo_mcp import BeloMcpBanco
 from banco.belo_simulado import BeloSimulado
 from core.modelos import Operacion
-from servidor.ejecutor import Ejecutor
+from motor.ejecutor import Ejecutor
 
 
 def _op(monto="100"):
@@ -90,9 +90,9 @@ def test_pago_pix_y_sin_destino(tmp_path):
     assert not r.ok and len(sim._orden) == 1
 
 
-# ---- aprobación → ejecutor (servidor/aprobacion.py)
+# ---- aprobación → ejecutor (motor/aprobacion.py)
 def test_aprobar_operacion_guardada_no_repite(tmp_path):
-    from servidor.aprobacion import aprobar_operacion, guardar_operacion, rechazar_operacion
+    from motor.aprobacion import aprobar_operacion, guardar_operacion, rechazar_operacion
     sim, ej, repo = _armar(tmp_path)
     op = _op()
     guardar_operacion(repo, 1, op)
@@ -105,7 +105,7 @@ def test_aprobar_operacion_guardada_no_repite(tmp_path):
 
 
 def test_aprobar_con_escritura_apagada_solo_registra(tmp_path):
-    from servidor.aprobacion import aprobar_operacion, guardar_operacion
+    from motor.aprobacion import aprobar_operacion, guardar_operacion
     sim, ej, repo = _armar(tmp_path, escritura=False)
     op = _op()
     guardar_operacion(repo, 1, op)

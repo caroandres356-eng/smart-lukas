@@ -5,7 +5,7 @@ guarda una caché local en JSON y aplica fallbacks en orden:
 1. API Socrata (`datos.gov.co`) o caché en memoria de la instancia.
 2. Caché JSON local (`SOCRATA_CACHE_PATH`, por defecto `banco/datos/trm_cache.json`).
 3. CSV local (`banco/datos/trm.csv`) con columnas `valor` y `vigenciadesde`.
-4. Fixtures sintéticos (`fixtures/cotizaciones_30d.json`) vía `fakes.cargar_cotizaciones_ejemplo()`.
+4. Fixtures sintéticos (`banco/fixtures/cotizaciones_30d.json`) vía `fakes.cargar_cotizaciones_ejemplo()`.
 
 Las cotizaciones van SIN spread en `tasa`, con `spread=0.01` y `fuente="simulado"`.
 """
@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 
 from core.modelos import Cotizacion, Moneda
-from fakes.fakes import cargar_cotizaciones_ejemplo
+from banco.fakes import cargar_cotizaciones_ejemplo
 
 SPREAD_POR_DEFECTO = Decimal("0.01")
 DATASET_POR_DEFECTO = "32sa-8pi3"

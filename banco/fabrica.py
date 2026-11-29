@@ -39,7 +39,7 @@ def _pendiente(modo: str, que: str) -> NotImplementedError:
 def obtener_reloj(modo: str | None = None) -> Reloj:
     modo = modo_actual() if modo is None else _validar_modo(modo)
     if modo == "fakes":
-        from fakes.fakes import RelojFalso
+        from banco.fakes import RelojFalso
 
         return RelojFalso()
 
@@ -56,7 +56,7 @@ def obtener_reloj(modo: str | None = None) -> Reloj:
 def obtener_mercado(modo: str | None = None) -> MercadoPort:
     modo = modo_actual() if modo is None else _validar_modo(modo)
     if modo == "fakes":
-        from fakes.fakes import MercadoFalso
+        from banco.fakes import MercadoFalso
 
         return MercadoFalso()
 
@@ -68,7 +68,7 @@ def obtener_mercado(modo: str | None = None) -> MercadoPort:
 def obtener_banco(reloj: Reloj | None = None, *, modo: str | None = None) -> BancoPort:
     modo = modo_actual() if modo is None else _validar_modo(modo)
     if modo == "fakes":
-        from fakes.fakes import BancoFalso
+        from banco.fakes import BancoFalso
 
         return BancoFalso()
 

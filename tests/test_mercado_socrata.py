@@ -13,7 +13,7 @@ import pytest
 from banco.mercado import MercadoCSV, MercadoSocrata
 from core.modelos import Cotizacion
 from core.puertos import MercadoPort
-from fakes.fakes import cargar_cotizaciones_ejemplo
+from banco.fakes import cargar_cotizaciones_ejemplo
 
 
 def _respuesta_socrata_ejemplo() -> list[dict[str, str]]:

@@ -5,9 +5,9 @@ from decimal import Decimal
 
 import pytest
 
-from aprobaciones.bandeja import Bandeja, cambio_para
+from motor.bandeja import Bandeja, cambio_para
 from core.modelos import Operacion
-from fakes.fakes import RelojFalso
+from banco.fakes import RelojFalso
 
 @pytest.fixture
 def reloj():
@@ -153,7 +153,7 @@ def test_historial_en_orden_de_creacion(bandeja):
 
 
 def test_clave_operacion_ignora_id_y_monto():
-    from aprobaciones.bandeja import clave_operacion
+    from motor.bandeja import clave_operacion
 
     a, b = op(450), op(Decimal("449.05"))
     assert a.id != b.id

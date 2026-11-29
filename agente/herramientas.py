@@ -25,7 +25,7 @@ from motor.politica import cargar_politica
 from motor.reportes import DatosReporte, generar_excel, generar_word
 from motor.saldo_seguro import SaldoSeguro, calcular_saldo_seguro
 from motor.verificador import Destinatario, verificar_destinatario
-from servidor.aprobacion import guardar_operacion
+from motor.aprobacion import guardar_operacion
 
 _ESTABLES = {"USD", "USDC", "USDT"}
 

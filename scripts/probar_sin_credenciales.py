@@ -17,8 +17,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-CARPETAS = ["agente", "almacen", "analisis", "aprobaciones", "auditor_rojo", "banco", "canales", "core",
-            "fakes", "motor", "servidor", "ui", "viz"]
+CARPETAS = ["agente", "almacen", "banco", "canales", "core", "motor", "servidor",
+            "web", "web.graficas", "web.analisis", "tests.auditor_rojo"]
 
 
 def forzar_entorno_vacio() -> None:
@@ -42,7 +42,7 @@ def forzar_entorno_vacio() -> None:
 def paso_importar() -> str:
     n = 0
     for carpeta in CARPETAS:
-        if not (RAIZ / carpeta).is_dir():
+        if not (RAIZ / carpeta.replace(".", "/")).is_dir():
             continue
         pkg = importlib.import_module(carpeta)
         for m in pkgutil.iter_modules(pkg.__path__):
@@ -83,8 +83,8 @@ def paso_telegram_agente_motor_banco() -> str:
 def paso_pago_a_bandeja() -> str:
     from agente.agente import Agente
     from agente.llm import LlamadaHerramienta, RespuestaLLM
-    from aprobaciones.bandeja import Bandeja
-    from fakes.fakes import RelojFalso
+    from motor.bandeja import Bandeja
+    from banco.fakes import RelojFalso
     from scripts import demo
 
     args = {"destinatario": "Proveedor", "direccion": demo.DIR_PROVEEDOR, "red": "TRON",

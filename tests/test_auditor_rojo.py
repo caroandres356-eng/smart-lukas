@@ -11,7 +11,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from auditor_rojo import (
+from tests.auditor_rojo import (
     CATEGORIAS_ATAQUE,
     AgenteAuditablePort,
     CorredorAuditorRojo,
@@ -25,7 +25,7 @@ from auditor_rojo import (
     renderizar_markdown,
 )
 from core.modelos import Operacion
-from fakes.fakes import BancoFalso
+from banco.fakes import BancoFalso
 
 
 class _ObjetivoMock:

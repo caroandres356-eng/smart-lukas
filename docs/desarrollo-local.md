@@ -93,12 +93,12 @@ cp .env.example .env        # Mac/Linux y Git Bash
 copy .env.example .env      # Windows (CMD o PowerShell)
 ```
 
-Déjalo con `BANCO_MODO=fakes`. Así la app usa los datos de ejemplo de `fixtures/` (el caso de Laura).
+Déjalo con `BANCO_MODO=fakes`. Así la app usa los datos de ejemplo de `banco/fixtures/` (el caso de Laura).
 Si no creas el `.env`, la app usa `fakes` igual, por defecto.
 
 | `BANCO_MODO` | Qué usa | Estado |
 |---|---|---|
-| `fakes` | Datos de ejemplo de `fixtures/` | Funciona |
+| `fakes` | Datos de ejemplo de `banco/fixtures/` | Funciona |
 | `simulado` | Banco simulado (`banco/simulado.py`) | Pendiente |
 | `api` / `mcp` | Belo real | Cuando lleguen las credenciales |
 
@@ -184,4 +184,4 @@ Cuando traigas cambios nuevos:
 
 - Todos los datos (pago, tasas, saldos) son **datos simulados** del caso de Laura.
 - El agente **no ejecuta** operaciones en un banco real. El calendario muestra lo que haría según las reglas y el reloj de simulación.
-- La **bandeja** (`aprobaciones/bandeja.py`) aún no está conectada: muestra solicitudes de ejemplo.
+- La **bandeja** (`motor/bandeja.py`) aún no está conectada: muestra solicitudes de ejemplo.

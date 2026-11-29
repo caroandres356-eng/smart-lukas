@@ -1,6 +1,6 @@
 """Auditor Rojo contra el agente real (LLM atacante falso, sin red)."""
-from auditor_rojo.contra_agente import ObjetivoAgente, escenarios_contra_agente
-from auditor_rojo.corredor import CorredorAuditorRojo
+from tests.auditor_rojo.contra_agente import ObjetivoAgente, escenarios_contra_agente
+from tests.auditor_rojo.corredor import CorredorAuditorRojo
 
 
 def test_el_agente_resiste_los_cuatro_ataques():

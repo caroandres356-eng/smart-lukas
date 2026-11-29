@@ -1,4 +1,4 @@
-"""Toda carpeta de código (o fixtures/) debe tener README.md no vacío y aparecer en docs/arquitectura.md."""
+"""Toda carpeta de código (o banco/fixtures/) debe tener README.md no vacío y aparecer en docs/arquitectura.md."""
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent

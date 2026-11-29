@@ -443,7 +443,7 @@ class BotLukas:
 
     def avisos_activos(self, usuario_id: int) -> bool:
         """Activos por defecto; manda el último /avisos on|off de la persona (misma regla que el servidor)."""
-        from servidor.tareas import avisos_activos
+        from motor.avisos import avisos_activos
 
         return avisos_activos(self.repo, usuario_id)
 
@@ -539,7 +539,7 @@ class BotLukas:
             await q.answer("Acción no válida.")
             return
         uid = self._usuario(update)
-        from servidor import aprobacion
+        from motor import aprobacion
         if accion == "rechazar" and aprobacion.rechazar_operacion(self.repo, uid, ref):
             await q.answer("Listo")
             await editar(q, "❌ Rechazado. No se movió dinero.")

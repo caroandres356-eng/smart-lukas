@@ -212,7 +212,7 @@ def test_cobrar_muestra_direccion_y_aviso(tmp_path):
 def test_boton_aprobar_operacion_preparada_y_rechazar(tmp_path):
     from datetime import date
     from core.modelos import Operacion
-    from servidor.aprobacion import guardar_operacion
+    from motor.aprobacion import guardar_operacion
     bot, repo, usr = montar(tmp_path)
     op = Operacion(tipo="conversion", desde="USDC", hacia="USDT", monto="10", categoria="conversion", fecha_programada=date(2026, 1, 1))
     op2 = Operacion(tipo="conversion", desde="USDC", hacia="USDT", monto="5", categoria="conversion", fecha_programada=date(2026, 1, 1))

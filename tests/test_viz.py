@@ -1,4 +1,4 @@
-"""Pruebas de las gráficas: datos de ejemplo de fakes/, sin Streamlit."""
+"""Pruebas de las gráficas: datos de ejemplo de banco/fakes.py, sin Streamlit."""
 
 import subprocess
 import sys
@@ -7,11 +7,11 @@ from html import escape
 
 import pytest
 
-from fakes import fakes
+from banco import fakes
 from motor.decisor import proponer
 from motor.rutas import RUTA_A
-from viz import estilo
-from viz.evolucion import serie_pesos
+from web.graficas import estilo
+from web.graficas.evolucion import serie_pesos
 
 
 @pytest.fixture
@@ -34,8 +34,8 @@ def historico():
 
 def test_viz_no_importa_streamlit():
     codigo = (
-        "import sys; import viz.evolucion, viz.flujo, viz.evolucion_echarts, viz.escenarios_echarts, viz.saldo, "
-        "viz.rutas_echarts, viz.redes, ui.calendario; "
+        "import sys; import web.graficas.evolucion, web.graficas.flujo, web.graficas.evolucion_echarts, web.graficas.escenarios_echarts, web.graficas.saldo, "
+        "web.graficas.rutas_echarts, web.graficas.redes, web.calendario; "
         "sys.exit(1 if 'streamlit' in sys.modules else 0)"
     )
     assert subprocess.run([sys.executable, "-c", codigo]).returncode == 0
@@ -70,7 +70,7 @@ def propuesta_motor(politica):
 
 def test_flujo_cuadra_con_las_reservas_del_motor(propuesta_motor, politica):
     from motor.rutas import calcular_reservas
-    from viz.flujo import destinos, opciones_flujo
+    from web.graficas.flujo import destinos, opciones_flujo
 
     reservas = calcular_reservas(propuesta_motor.ingreso, politica)
     assert sum(m for m, _ in destinos(propuesta_motor).values()) == reservas.disponible_usd
@@ -81,7 +81,7 @@ def test_flujo_cuadra_con_las_reservas_del_motor(propuesta_motor, politica):
 
 
 def test_minimo_para_gastos_sigue_la_politica(politica, historico):
-    from viz.evolucion_echarts import minimo_gastos
+    from web.graficas.evolucion_echarts import minimo_gastos
 
     minimo = minimo_gastos(politica, historico)
     assert len(minimo) == 30
@@ -91,7 +91,7 @@ def test_minimo_para_gastos_sigue_la_politica(politica, historico):
 
 
 def test_evolucion_echarts_marca_el_faltante_de_la_ruta_no_valida(propuesta_motor, historico, politica):
-    from viz.evolucion_echarts import opciones_evolucion
+    from web.graficas.evolucion_echarts import opciones_evolucion
 
     opciones = opciones_evolucion(propuesta_motor, historico, politica)
     invalidas = [r for r in propuesta_motor.rutas if not r.valida]
@@ -102,7 +102,7 @@ def test_evolucion_echarts_marca_el_faltante_de_la_ruta_no_valida(propuesta_moto
 
 
 def test_calendario_una_ficha_por_operacion(propuesta_motor, politica):
-    from ui.calendario import html_calendario, resumen
+    from web.calendario import html_calendario, resumen
 
     html = html_calendario(propuesta_motor, politica, propuesta_motor.ingreso.fecha)
     assert html.count("class='chip ") == len(propuesta_motor.veredictos)
@@ -118,7 +118,7 @@ def test_calendario_una_ficha_por_operacion(propuesta_motor, politica):
 def test_momento_de_cada_operacion_segun_el_reloj(propuesta_motor):
     from datetime import timedelta
 
-    from ui.calendario import momento
+    from web.calendario import momento
 
     dia_pago = propuesta_motor.ingreso.fecha
     arriendo = next(v for v in propuesta_motor.veredictos if v.estado == "requiere_aprobacion")
@@ -135,7 +135,7 @@ def test_momento_de_cada_operacion_segun_el_reloj(propuesta_motor):
 
 @pytest.fixture
 def curva_motor():
-    from analisis.escenarios import curva
+    from web.analisis.escenarios import curva
     return curva(fakes.cargar_ingreso_ejemplo(), fakes.cargar_cotizaciones_ejemplo(),
                  fakes.cargar_rendimiento_ejemplo(), fakes.cargar_politica_ejemplo())
 
@@ -146,7 +146,7 @@ def _serie(opciones, letra):
 
 def test_curva_marca_el_equilibrio_en_cero_y_al_usuario(curva_motor):
     from motor.rutas import RUTA_B
-    from viz.escenarios_echarts import opciones_curva
+    from web.graficas.escenarios_echarts import opciones_curva
     op = opciones_curva(curva_motor, RUTA_B, Decimal("1.67"), Decimal(3))
     b = _serie(op, "B")
     coords = [p["coord"] for p in b["markPoint"]["data"]]
@@ -158,7 +158,7 @@ def test_curva_marca_el_equilibrio_en_cero_y_al_usuario(curva_motor):
 
 def test_curva_diferencias_salen_del_motor(curva_motor):
     from motor.rutas import RUTA_B
-    from viz.escenarios_echarts import diferencias, opciones_curva
+    from web.graficas.escenarios_echarts import diferencias, opciones_curva
     op = opciones_curva(curva_motor, RUTA_B, None, Decimal(0))
     datos_b = _serie(op, "B")["data"]
     assert [d[1] for d in datos_b] == [float(d) for _, d in diferencias(curva_motor, RUTA_B)]
@@ -186,7 +186,7 @@ def _saldo_laura():
 
 
 def test_saldo_dibuja_la_linea_del_motor_y_el_tramo_bajo_el_colchon():
-    from viz.saldo import opciones_saldo, tramos_descubiertos
+    from web.graficas.saldo import opciones_saldo, tramos_descubiertos
     ss, hoy, comp, cob = _saldo_laura()
     op = opciones_saldo(ss, hoy, comp, cob)
     linea = op["series"][0]["data"]
@@ -199,7 +199,7 @@ def test_saldo_dibuja_la_linea_del_motor_y_el_tramo_bajo_el_colchon():
 
 
 def test_saldo_el_cobro_es_estimado_y_no_se_suma_a_la_linea():
-    from viz.saldo import opciones_saldo
+    from web.graficas.saldo import opciones_saldo
     ss, hoy, comp, cob = _saldo_laura()
     op = opciones_saldo(ss, hoy, comp, cob)
     assert max(v for _, v in op["series"][0]["data"]) == 1000.0  # el cobro de 500 no sube la línea
@@ -213,7 +213,7 @@ def test_saldo_el_cobro_es_estimado_y_no_se_suma_a_la_linea():
 
 
 def test_rutas_echarts_diferencias_del_motor_y_elegida_resaltada(propuesta_motor):
-    from viz.rutas_echarts import opciones_rutas, titulo_rutas
+    from web.graficas.rutas_echarts import opciones_rutas, titulo_rutas
     op = opciones_rutas(propuesta_motor)
     barras = {b["name"]: b for b in op["series"][0]["data"]}
     todo_hoy = next(r for r in propuesta_motor.rutas if r.nombre == RUTA_A)
@@ -232,8 +232,8 @@ def test_rutas_echarts_diferencias_del_motor_y_elegida_resaltada(propuesta_motor
 
 def test_redes_la_mas_barata_en_verde_y_en_orden():
     from motor.redes import elegir_red
-    from ui.datos import REDES_EJEMPLO
-    from viz.redes import opciones_redes
+    from web.datos import REDES_EJEMPLO
+    from web.graficas.redes import opciones_redes
     e = elegir_red(REDES_EJEMPLO, "USDC", None)
     op = opciones_redes(e, "USDC")
     barras = op["series"][0]["data"]
@@ -244,7 +244,7 @@ def test_redes_la_mas_barata_en_verde_y_en_orden():
 
 
 def test_atraso_rosa_solo_si_baja_lo_libre_si_cobran():
-    from viz.redes import opciones_atraso
+    from web.graficas.redes import opciones_atraso
     ss, *_ = _saldo_laura()
     menos = ss.model_copy(update={"libre_si_cobran_usd": ss.libre_si_cobran_usd - 500})
     assert opciones_atraso(ss, ss, 0)["series"][0]["data"][1]["itemStyle"]["color"] == estilo.VERDE
@@ -255,7 +255,7 @@ def test_atraso_rosa_solo_si_baja_lo_libre_si_cobran():
 
 def test_saldo_sin_visualmap_y_tramo_rosa_bajo_el_colchon():
     # visualMap con eje de tiempo rompe ECharts en el navegador (reading 'coord'): no se usa.
-    from viz.saldo import opciones_saldo
+    from web.graficas.saldo import opciones_saldo
     ss, hoy, comp, cob = _saldo_laura()
     op = opciones_saldo(ss, hoy, comp, cob)
     assert "visualMap" not in op
@@ -268,7 +268,7 @@ def test_saldo_sin_tramos_descubiertos_no_agrega_serie_rosa():
     from datetime import date
 
     from motor.saldo_seguro import calcular_saldo_seguro
-    from viz.saldo import opciones_saldo
+    from web.graficas.saldo import opciones_saldo
     hoy = date(2026, 12, 1)
     ss = calcular_saldo_seguro({"USDC": Decimal("1000")}, [], [], hoy, colchon_usd=Decimal("200"))
     op = opciones_saldo(ss, hoy, [], [])

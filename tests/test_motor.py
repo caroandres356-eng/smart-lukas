@@ -10,7 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import pytest
 
 from core.modelos import CambioPolitica, Cotizacion, Movimiento, Operacion
-from fakes import fakes
+from banco import fakes
 
 HOY = date(2026, 11, 1)
 
@@ -303,7 +303,7 @@ def test_con_tasa_subiendo_b_gana_por_mas(politica):
 
 
 def test_calcular_rutas_con_fixtures(politica):
-    """A y C coinciden con fixtures/propuesta.json (±1 COP). B NO: el fixture usa otra regla
+    """A y C coinciden con banco/fixtures/propuesta.json (±1 COP). B NO: el fixture usa otra regla
     (USD enteros para los gastos y tramos saldo/restantes). B se verificó a mano: 2.612.508."""
     from motor.rutas import calcular_rutas
 

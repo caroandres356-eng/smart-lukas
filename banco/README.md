@@ -15,6 +15,8 @@ Adaptadores de `BancoPort`, `MercadoPort` y `Reloj`. El resto del código los ob
 | `registro.py` | Registro SQLite de operaciones (idempotencia). |
 | `mandatos.py` | Mandatos firmados estilo AP2. |
 | `datos/` | Caché de TRM. |
+| `fakes.py` | Banco, mercado y reloj falsos basados en `banco/fixtures/` (modo `BANCO_MODO=fakes` y tests). |
+| `banco/fixtures/` | Datos JSON de ejemplo del caso de demo (saldos, cotizaciones, propuesta, solicitudes). |
 
 - **Tests:** `test_banco_simulado`, `test_belo_simulado`, `test_belo_adaptadores`, `test_contrato_banco`, `test_esqueletos_conectores`, `test_mandatos`, `test_mcp_cliente`, `test_mercado_socrata`, `test_reloj_registro`.
 - **Estado:** simulado y MCP. El adaptador MCP/OAuth de la aplicación está probado con servidor falso; el MCP administrado por VS Code confirmó lecturas reales de solo lectura y formato de tasas. Falta consentimiento OAuth y lectura real desde la app. No se invocan previews ni escrituras.

@@ -18,5 +18,8 @@ Reglas y cuentas deterministas.
 | `reportes.py` | `generar_excel()` (hojas Resumen, Ingresos por cliente, Gastos, Comisiones, Metas) y `generar_word()` (resumen narrativo) desde `DatosReporte`. |
 | `avisos.py` | `generar_avisos()`: cobro vencido, compromiso cubierto o no, dinero quieto vs bóveda, comisión de más; tope semanal, sin repetir, con fuente. |
 | `backtest.py` | Qué ruta habría ganado cada mes. |
+| `ejecutor.py` | `Ejecutor(banco, repo, usuario_id=, intentos=, espera_s=, dormir=).ejecutar(op, destino=None)`: preview → confirm → consulta estado con reintentos → bitácora. Respeta `BELO_ESCRITURA_HABILITADA`; idempotente por `operacion.id`; tras timeout solo consulta estado. Si la persona aún no aprueba en Belo devuelve `ok=False` (pendiente), sin mover dinero. |
+| `aprobacion.py` | `guardar_operacion`, `aprobar_operacion`, `rechazar_operacion`: guarda la operación preparada y la ejecuta con `Ejecutor` solo al aprobar (botón de Telegram); sin repetir. |
+| `bandeja.py` | `Bandeja`: `crear_solicitud`, `responder`, `actualizar_vencidas`, `pendientes`, `en_cola`, `historial`. Control humano antes de operaciones importantes; no ejecuta, solo devuelve `CambioPolitica`. |
 
-- **Depende de:** `core`. **La usan:** `ui/`, `aprobaciones/`. **Tests:** `tests/test_motor.py`, `tests/test_saldo_seguro.py`, `tests/test_cobrador.py`, `tests/test_metas.py`, `tests/test_redes_verificador.py`, `tests/test_reportes.py`, `tests/test_avisos.py`, `tests/test_cambios_pendientes.py`, `tests/test_presupuesto.py`. **Estado:** real.
+- **Depende de:** `core`. **La usan:** `agente/`, `canales/`, `servidor/`, `web/`. **Tests:** `tests/test_motor.py`, `tests/test_saldo_seguro.py`, `tests/test_cobrador.py`, `tests/test_metas.py`, `tests/test_redes_verificador.py`, `tests/test_reportes.py`, `tests/test_avisos.py`, `tests/test_cambios_pendientes.py`, `tests/test_presupuesto.py`, `tests/test_bandeja.py`, `tests/test_ejecutor.py`. **Estado:** real.

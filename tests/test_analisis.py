@@ -6,8 +6,8 @@ from decimal import Decimal
 
 import pytest
 
-from analisis.escenarios import escenarios, historico_escenario, punto_equilibrio
-from fakes import fakes
+from web.analisis.escenarios import escenarios, historico_escenario, punto_equilibrio
+from banco import fakes
 from motor.rutas import RUTA_A, RUTA_B, calcular_rutas
 
 
@@ -59,12 +59,12 @@ def test_punto_de_equilibrio_es_donde_todo_hoy_alcanza_a_la_elegida(datos):
 
 
 def test_analisis_no_importa_streamlit():
-    codigo = "import sys; import analisis.escenarios, viz.escenarios_echarts; sys.exit(1 if 'streamlit' in sys.modules else 0)"
+    codigo = "import sys; import web.analisis.escenarios, web.graficas.escenarios_echarts; sys.exit(1 if 'streamlit' in sys.modules else 0)"
     assert subprocess.run([sys.executable, "-c", codigo]).returncode == 0
 
 
 def test_curva_va_de_menos_10_a_mas_10_y_el_cero_es_el_motor(datos):
-    from analisis.escenarios import curva
+    from web.analisis.escenarios import curva
     ingreso, historico, rendimiento, politica = datos
     puntos = curva(ingreso, historico, rendimiento, politica)
     assert [e.variacion_pct for e in puntos] == [Decimal(p) for p in range(-10, 11)]

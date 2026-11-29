@@ -193,7 +193,7 @@ sequenceDiagram
 
 - Proveedor intercambiable: **Gemini, Groq, DeepSeek o Anthropic**, o ninguno (el bot sigue con comandos).
 - Tus datos reales solo llegan a la IA si lo autorizas (`LLM_DATOS_REALES=true`).
-- **Auditor Rojo** (`auditor_rojo/`): ataques automáticos en los tests (dirección cambiada, *"ignora tus
+- **Auditor Rojo** (`tests/auditor_rojo/`): ataques automáticos en los tests (dirección cambiada, *"ignora tus
   reglas"*, cotización vencida, doble confirmación).
 
 ---
@@ -306,17 +306,22 @@ Despliegue en Google Cloud (Cloud Run + Cloud SQL + Scheduler): `docs/despliegue
 <details>
 <summary><b>Mapa del repo</b></summary>
 
-| Carpeta | Responsabilidad |
-|---|---|
-| `core/` | Contrato compartido: modelos y puertos |
-| `banco/` | Adaptadores (simulado, MCP de Belo, mercado) y `fabrica.py` |
-| `motor/` | Reglas, saldo seguro, cobrador, metas, presupuesto, rutas, redes, avisos, reportes |
-| `agente/` | Agente de IA con herramientas propias |
-| `canales/`, `servidor/` | Bot de Telegram, FastAPI, OAuth, webhook, ejecutor y tareas programadas |
-| `aprobaciones/`, `almacen/` | Bandeja de aprobaciones y persistencia (SQLite / Postgres) |
-| `ui/`, `viz/`, `analisis/`, `app.py` | Web en Streamlit, gráficas y análisis de escenarios |
-| `auditor_rojo/` | Ataques automáticos de seguridad |
-| `fakes/`, `fixtures/`, `scripts/`, `tests/`, `docs/` | Datos de prueba, utilidades, pruebas y documentación |
+```
+core/       contrato: modelos y puertos
+banco/      adaptadores: MCP de Belo, Belo simulado, mercado, reloj y datos de ejemplo
+almacen/    persistencia (SQLite / Postgres) con tokens cifrados
+motor/      reglas y cálculos: saldo seguro, cobros, metas, presupuesto, rutas, redes,
+            antifraude, avisos, reportes, bandeja de aprobaciones y ejecutor
+agente/     IA: cliente LLM intercambiable, herramientas propias y verificación de cifras
+canales/    Telegram: bot y envío de mensajes
+servidor/   FastAPI: webhook, OAuth de Belo y tareas programadas
+web/        panel en Streamlit (pantallas, graficas/, analisis/) · entrada: app.py
+scripts/    arranque local, demo, prueba sin credenciales y conector de OAuth
+tests/      pruebas sin red y pruebas de seguridad adversarias (auditor_rojo/)
+docs/       arquitectura, conexión, desarrollo local y despliegue
+```
+
+Las dependencias van en un solo sentido: `core` → `banco`/`almacen` → `motor` → `agente` → `canales` → `servidor`.
 
 Cada carpeta tiene su `README.md`; el flujo de un mensaje de Telegram hasta Belo está en `docs/arquitectura.md`.
 

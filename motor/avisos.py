@@ -100,3 +100,13 @@ def generar_avisos(
     nuevos = sorted((a for a in candidatos if a.clave not in enviados),
                     key=lambda a: (a.prioridad, a.clave))
     return nuevos[:cupo]
+
+
+def avisos_activos(repo, usuario_id: int) -> bool:
+    """Activos por defecto; manda el último ``/avisos on|off`` de la persona.
+
+    Solo cuentan ``avisos:on`` y ``avisos:off``: otros eventos (p. ej. ``avisos:error``) no cambian la
+    preferencia, para que un fallo de envío no apague los avisos en silencio.
+    """
+    eventos = [b.evento for b in repo.listar_bitacora(usuario_id) if b.evento in ("avisos:on", "avisos:off")]
+    return not eventos or eventos[-1] == "avisos:on"

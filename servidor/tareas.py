@@ -8,17 +8,9 @@ from datetime import date
 from decimal import Decimal
 from typing import Callable
 
+from motor.avisos import avisos_activos  # noqa: F401 (se reexporta para el servidor)
+
 UMBRAL_QUIETO_USD = Decimal("500")  # libre por encima de esto se considera "dinero quieto"
-
-
-def avisos_activos(repo, usuario_id: int) -> bool:
-    """Activos por defecto; manda el último ``/avisos on|off`` de la persona.
-
-    Solo cuentan ``avisos:on`` y ``avisos:off``: otros eventos (p. ej. ``avisos:error``) no cambian la
-    preferencia, para que un fallo de envío no apague los avisos en silencio.
-    """
-    eventos = [b.evento for b in repo.listar_bitacora(usuario_id) if b.evento in ("avisos:on", "avisos:off")]
-    return not eventos or eventos[-1] == "avisos:on"
 
 
 def _cobros(res: dict) -> list[dict]:

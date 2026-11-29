@@ -237,7 +237,7 @@ El adaptador \texttt{banco/belo\_mcp.py} ya sabe llamarlas, pero ninguna funcion
 
 \begin{enumerate}
   \item \textbf{Aprobar un pago no lo envía a Belo.} El botón Aprobar de Telegram solo registra la decisión
-        en la bitácora. El módulo que haría el envío real (\texttt{servidor/ejecutor.py}: preview, confirm y
+        en la bitácora. El módulo que haría el envío real (\texttt{motor/ejecutor.py}: preview, confirm y
         consulta de estado con reintentos seguros) existe y tiene tests, pero nada lo llama.
   \item \textbf{En uso real, comparar redes y el verificador antifraude no tienen datos.}
         \texttt{scripts/arrancar.py} arranca el agente sin las redes de Belo y sin los contactos; solo la

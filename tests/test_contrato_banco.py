@@ -13,7 +13,7 @@ from banco.reloj import RelojSimulado
 from banco.simulado import BancoSimulado
 from core.modelos import Operacion
 from core.puertos import BancoPort
-from fakes.fakes import BancoFalso
+from banco.fakes import BancoFalso
 
 ADAPTADORES = [
     pytest.param(BancoFalso, id="fakes"),
