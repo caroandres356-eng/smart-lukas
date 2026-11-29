@@ -12,6 +12,7 @@ Claves en st.session_state:
 
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
 from typing import Any, Callable
 
@@ -35,6 +36,36 @@ def intentar(fn: Callable[..., Any], *args: Any, respaldo: Callable[[], Any] | N
 
 def aviso_pendiente(mensaje: str) -> None:
     st.warning(f"🚧 Pendiente: {mensaje or 'módulo sin implementar'} — se muestran datos de ejemplo.")
+
+
+_MODULOS_BANCO = ("mcp", "httpx", "httpx2", "httpcore", "httpcore2", "banco")
+log = logging.getLogger(__name__)
+
+
+def es_error_de_banco(e: BaseException) -> bool:
+    """True si el error (o su causa, o algo dentro de un ExceptionGroup) viene del banco o de su conexión."""
+    pendientes, vistos = [e], set()
+    while pendientes:
+        x = pendientes.pop()
+        if x is None or id(x) in vistos:
+            continue
+        vistos.add(id(x))
+        if type(x).__module__.split(".")[0] in _MODULOS_BANCO:
+            return True
+        pendientes += [x.__cause__, x.__context__, *getattr(x, "exceptions", ())]
+    return False
+
+
+def aviso_error(e: Exception) -> None:
+    """Aviso claro en vez de un traceback; la traza completa queda en el log de la terminal."""
+    log.exception("Error al cargar la pantalla")
+    if es_error_de_banco(e):
+        st.error("No pudimos leer tu banco (Belo). Puede ser una caída momentánea o un límite de llamadas: "
+                 "reintenta en un momento.")
+    else:
+        st.error("Algo falló al cargar esta pantalla. Reintenta en un momento.")
+    with st.expander("Detalle técnico"):
+        st.code(f"{type(e).__name__}: {str(e)[:300]}", language=None)
 
 
 def pendiente_diseno() -> None:

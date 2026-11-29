@@ -145,6 +145,70 @@ def test_escenarios_avisa_si_el_atraso_no_cambia_nada():
     assert any("no saca ni mete cobros" in c.value for c in at.caption)
 
 
+def _segura_que_lanza(tipo: str):
+    def script(tipo):
+        import httpx
+
+        import app
+
+        def pantalla():
+            if tipo == "banco":
+                raise httpx.ConnectError("All connection attempts failed")
+            if tipo == "pendiente":
+                raise NotImplementedError("Persona X: algo")
+            raise ValueError("dato raro")
+
+        app._segura(pantalla)()
+
+    return AppTest.from_function(script, args=(tipo,), default_timeout=30).run()
+
+
+def _errores(at) -> str:
+    return " ".join(str(e.value) for e in at.error)
+
+
+def test_segura_error_de_banco_muestra_aviso_y_no_traceback():
+    at = _segura_que_lanza("banco")
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    assert "No pudimos leer tu banco" in _errores(at)
+
+
+def test_segura_error_generico_muestra_aviso():
+    at = _segura_que_lanza("otro")
+    assert not at.exception
+    assert "Algo falló al cargar esta pantalla" in _errores(at)
+
+
+def test_segura_pendiente_sigue_igual():
+    at = _segura_que_lanza("pendiente")
+    assert not at.exception and not at.error
+    assert any("Pendiente" in w.value for w in at.warning)
+
+
+def test_es_error_de_banco_dentro_de_exceptiongroup():
+    import httpx
+
+    from ui import estado
+    grupo = ExceptionGroup("unhandled errors in a TaskGroup", [httpx.ConnectError("x")])
+    assert estado.es_error_de_banco(grupo)
+    assert not estado.es_error_de_banco(ValueError("x"))
+
+
+def test_panorama_con_banco_caido_no_muestra_traceback(monkeypatch):
+    monkeypatch.setenv("BANCO_MODO", "mcp")
+    monkeypatch.setenv("BELO_MCP_URL", "http://127.0.0.1:9/mcp")  # puerto local cerrado: nunca Belo
+
+    def script():
+        import app
+        from ui import estado, panorama
+        estado.inicializar()
+        app._segura(panorama.render)()
+
+    at = AppTest.from_function(script, default_timeout=60).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    assert "No pudimos leer tu banco" in _errores(at)
+
+
 def test_bitacora_vacia_muestra_aviso():
     def script():
         from ui import gestion

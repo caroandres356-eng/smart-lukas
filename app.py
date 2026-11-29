@@ -42,13 +42,20 @@ PANTALLAS: list[tuple[str, Callable[[], None], str, str]] = [
 
 
 def _segura(render: Callable[[], None]) -> Callable[[], None]:
-    """Envuelve una pantalla: si algo aún no está implementado, muestra el aviso en vez de romperse."""
+    """Envuelve una pantalla: nunca muestra un traceback.
+
+    - NotImplementedError -> aviso de módulo pendiente (como antes).
+    - Cualquier otro error (p. ej. Belo caído, límite de llamadas o sin login) -> aviso claro.
+    Las señales de control de Streamlit (st.rerun, st.stop) heredan de BaseException y no se atrapan.
+    """
 
     def pantalla() -> None:
         try:
             render()
         except NotImplementedError as e:
             estado.aviso_pendiente(str(e))
+        except Exception as e:  # noqa: BLE001 - es justo la red de seguridad de cada pantalla
+            estado.aviso_error(e)
 
     return pantalla
 
