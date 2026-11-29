@@ -102,6 +102,49 @@ def test_gestion_sin_insignia_con_banco_real(fn):
     assert "Datos simulados" not in _textos(at)
 
 
+def _escenarios_con_cobro_a(dias: int):
+    def script(dias):
+        from datetime import timedelta
+
+        import streamlit as st
+
+        from ui import datos, estado, redes_escenarios
+        estado.inicializar()
+        if not st.session_state.get("_cobro_creado"):
+            repo, uid = datos.repo_sesion()
+            datos.agregar_cobro(repo, uid, "Cliente", "500", "USDC", st.session_state["reloj"].hoy() + timedelta(days=dias))
+            st.session_state["_cobro_creado"] = True
+        redes_escenarios.render_escenarios()
+
+    return AppTest.from_function(script, args=(dias,), default_timeout=30)
+
+
+def _metrica(at, inicio: str):
+    return next(m for m in at.metric if m.label.startswith(inicio))
+
+
+def test_escenarios_el_atraso_mueve_libre_si_cobran():
+    at = _escenarios_con_cobro_a(25).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    antes = _metrica(at, "Libre si cobran en el escenario").value
+    at.slider[1].set_value(10).run()  # el cobro sale del horizonte de 30 días
+    despues = _metrica(at, "Libre si cobran en el escenario").value
+    assert antes != despues
+    assert _metrica(at, "Libre hoy en el escenario").value == _metrica(at, "Libre hoy (base)").value
+
+
+def test_escenarios_explica_que_el_dolar_no_mueve_saldos_estables():
+    at = _escenarios_con_cobro_a(5).run()
+    assert not at.exception
+    assert any("no los mueve" in i.value for i in at.info)
+
+
+def test_escenarios_avisa_si_el_atraso_no_cambia_nada():
+    at = _escenarios_con_cobro_a(5).run()
+    at.slider[1].set_value(3).run()  # el cobro sigue dentro del horizonte
+    assert any("no saca ni mete cobros" in c.value for c in at.caption)
+
+
 def test_bitacora_vacia_muestra_aviso():
     def script():
         from ui import gestion
