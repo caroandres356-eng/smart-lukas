@@ -20,7 +20,12 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
-Moneda = Literal["USD", "COP", "USDT", "USDC", "COLt"]  # USDC y COLt agregados (tarea 1.3)
+Moneda = Literal[  # Monedas soportadas por Belo (ampliadas para cubrir respuestas reales del MCP)
+    "USD", "COP",           # Fiat
+    "USDT", "USDC",         # Stablecoins USD
+    "COLt", "CLPt", "BOLt", "PERt",  # Fiat tokens Belo
+    "BTC", "ETH",           # Cripto
+]
 Fuente = Literal["simulado", "belo"]
 
 _PATRON_ACTIVO = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,11}$")

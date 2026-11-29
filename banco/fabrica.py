@@ -20,11 +20,15 @@ _FECHA_INICIO_SIMULADO = date(2026, 11, 1)
 _SQLITE_POR_DEFECTO = "banco/datos/registro.sqlite"
 
 
-def modo_actual() -> str:
-    modo = os.getenv("BANCO_MODO", "fakes").strip().lower() or "fakes"
+def _validar_modo(modo: str) -> str:
+    modo = modo.strip().lower() or "fakes"
     if modo not in MODOS:
         raise ValueError(f"BANCO_MODO='{modo}' no es válido. Opciones: {', '.join(MODOS)}")
     return modo
+
+
+def modo_actual() -> str:
+    return _validar_modo(os.getenv("BANCO_MODO", "fakes"))
 
 
 def _pendiente(modo: str, que: str) -> NotImplementedError:
@@ -32,8 +36,8 @@ def _pendiente(modo: str, que: str) -> NotImplementedError:
     return NotImplementedError(f"{quien}: {que} para BANCO_MODO={modo}")
 
 
-def obtener_reloj() -> Reloj:
-    modo = modo_actual()
+def obtener_reloj(modo: str | None = None) -> Reloj:
+    modo = modo_actual() if modo is None else _validar_modo(modo)
     if modo == "fakes":
         from fakes.fakes import RelojFalso
 
@@ -49,8 +53,8 @@ def obtener_reloj() -> Reloj:
     return RelojSimulado(_FECHA_INICIO_SIMULADO)
 
 
-def obtener_mercado() -> MercadoPort:
-    modo = modo_actual()
+def obtener_mercado(modo: str | None = None) -> MercadoPort:
+    modo = modo_actual() if modo is None else _validar_modo(modo)
     if modo == "fakes":
         from fakes.fakes import MercadoFalso
 
@@ -61,8 +65,8 @@ def obtener_mercado() -> MercadoPort:
     return MercadoSocrata()
 
 
-def obtener_banco(reloj: Reloj | None = None) -> BancoPort:
-    modo = modo_actual()
+def obtener_banco(reloj: Reloj | None = None, *, modo: str | None = None) -> BancoPort:
+    modo = modo_actual() if modo is None else _validar_modo(modo)
     if modo == "fakes":
         from fakes.fakes import BancoFalso
 
@@ -74,8 +78,8 @@ def obtener_banco(reloj: Reloj | None = None) -> BancoPort:
 
         ruta_sqlite = (os.getenv("BANCO_SQLITE_PATH") or _SQLITE_POR_DEFECTO).strip() or _SQLITE_POR_DEFECTO
         return BancoSimulado(
-            reloj or obtener_reloj(),
-            mercado=obtener_mercado(),
+            reloj or obtener_reloj(modo),
+            mercado=obtener_mercado(modo),
             registro=Registro(ruta_sqlite),
         )
 
@@ -121,17 +125,25 @@ def obtener_banco_belo(reloj: Reloj | None = None):
     raise _pendiente("api", "obtener_banco_belo (usa BANCO_MODO=mcp)")
 
 
-def obtener_banco_mcp_usuario(repo, usuario_id: int, *, client_id: str, redirect_uri: str):
-    """Crea un adaptador MCP de solo lectura con OAuth aislado por usuario."""
-    if modo_actual() != "mcp":
-        raise _pendiente(modo_actual(), "obtener_banco_mcp_usuario (requiere BANCO_MODO=mcp)")
+def obtener_banco_mcp_usuario(repo, usuario_id: int, *, client_id: str | None = None,
+                              redirect_uri: str = "", modo: str | None = None,
+                              url_mcp: str | None = None, ruta_clientes: str | None = None):
+    """Crea un adaptador MCP de solo lectura con OAuth aislado por usuario.
+
+    ``client_id`` es opcional: vacío -> DCR automático del SDK en el primer consentimiento
+    (cliente compartido persistente, sin duplicados). Con valor -> usa ese cliente registrado.
+    """
+    modo = modo_actual() if modo is None else _validar_modo(modo)
+    if modo != "mcp":
+        raise _pendiente(modo, "obtener_banco_mcp_usuario (requiere BANCO_MODO=mcp)")
 
     from banco.belo_mcp import BeloMcpBanco
-    from banco.mcp_cliente import AlmacenTokensMcp, ClienteMcp, crear_autenticacion
+    from banco.mcp_cliente import AlmacenClientesOAuth, AlmacenTokensMcp, ClienteMcp, crear_autenticacion
 
-    url = os.getenv("BELO_MCP_URL", "https://b2b.belo.app/mcp")
+    url = url_mcp or os.getenv("BELO_MCP_URL", "https://b2b.belo.app/mcp")
     almacenamiento = AlmacenTokensMcp(
-        repo, usuario_id, client_id=client_id, redirect_uri=redirect_uri
+        repo, usuario_id, client_id=client_id, redirect_uri=redirect_uri,
+        clientes=AlmacenClientesOAuth(ruta_clientes),
     )
     auth = crear_autenticacion(url, almacenamiento, redirect_uri=redirect_uri)
     cliente = ClienteMcp(url, auth=auth)

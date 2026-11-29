@@ -20,7 +20,7 @@ import httpx
 TIMEOUT_DEFECTO = 30.0
 
 PROVEEDORES_OPENAI = {
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.0-flash"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash"),
     "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
     "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
 }
@@ -161,11 +161,21 @@ def _post(url: str, headers: dict, cuerpo: dict, timeout: float, transport) -> d
 
 
 def crear_cliente(env: dict | None = None, transport: httpx.BaseTransport | None = None) -> ClienteLLM:
-    """Elige el cliente según ``LLM_PROVEEDOR``. Sin proveedor o sin llave → ``ClienteNinguno``."""
+    """Elige el cliente según ``LLM_PROVEEDOR``. Sin proveedor o sin llave → ``ClienteNinguno``.
+
+    Con ``BANCO_MODO`` real (``api``/``mcp``) se rehúsa (fail-closed): los datos de la cuenta de
+    Belo nunca se envían al modelo. El bot responde con comandos fijos o degrada a simulado.
+    """
     e = os.environ if env is None else env
     proveedor = (e.get("LLM_PROVEEDOR") or "ninguno").strip().lower()
     llave = (e.get("LLM_API_KEY") or "").strip()
     modelo = (e.get("LLM_MODELO") or "").strip()
+    modo_banco = (e.get("BANCO_MODO") or "simulado").strip().lower()
+    if proveedor != "ninguno" and modo_banco in ("api", "mcp"):
+        raise ErrorLLM(
+            "LLM_PROVEEDOR no puede usarse con BANCO_MODO=api|mcp: no se envían datos reales de "
+            "Belo al modelo. Usa BANCO_MODO=simulado o LLM_PROVEEDOR=ninguno."
+        )
     if proveedor == "ninguno" or not llave:
         return ClienteNinguno()
     if proveedor in PROVEEDORES_OPENAI:

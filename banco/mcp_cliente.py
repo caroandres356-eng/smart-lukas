@@ -1,8 +1,11 @@
 """Cliente MCP de Belo con OAuth 2.1 (PKCE S256, cliente público, refresh token).
 
-Usa el SDK oficial `mcp` (Streamable HTTP). Los tokens y el registro del cliente se guardan
-cifrados en `almacen/` (un solo JSON por usuario). Scopes de lectura por defecto: las escrituras
-requieren pedir scopes adicionales de forma explícita.
+Usa el SDK oficial `mcp` (Streamable HTTP). Los tokens se guardan cifrados en `almacen/` (uno por
+usuario). El registro del cliente OAuth es **de la app, no del usuario**: si no hay
+`BELO_OAUTH_CLIENT_ID`, el SDK lo registra con Dynamic Client Registration (DCR) usando el
+redirect de Smart Lukas y se persiste una sola vez en `banco/datos/oauth_cliente.json` para no
+crear clientes duplicados. Scopes de lectura por defecto: las escrituras requieren pedir scopes
+adicionales de forma explícita.
 
 No se prueba contra Belo real (ver PENDIENTES.md): los tests inyectan un servidor MCP falso.
 """
@@ -12,8 +15,10 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import tempfile
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -30,11 +35,58 @@ from mcp.shared.auth import (
 )
 from pydantic import ConfigDict, field_validator
 
+# `offline_access` solo habilita el refresh token (no da acceso a datos); sin él la renovación
+# depende de que Belo entregue refresh tokens sin pedirse. Si el servidor lo ignora, el flujo
+# degrada a reconectar cuando el token expira (fail-closed, ver _handle_refresh_response).
 SCOPES_LECTURA = (
     "account:read transactions:read contacts:read deposits:read transfers:read vaults:read"
+    " offline_access"
 )
 _SCOPES_LECTURA = frozenset(SCOPES_LECTURA.split())
 REDIRECT_URI_POR_DEFECTO = "http://localhost:8765/callback"
+RUTA_CLIENTE_POR_DEFECTO = Path.home() / ".smart-lukas" / "oauth_cliente.json"
+
+
+class AlmacenClientesOAuth:
+    """Registro del cliente OAuth **de la app**, compartido entre usuarios y ejecuciones.
+
+    El registro público se persiste fuera del repositorio (se puede elegir otra ruta con
+    `BELO_OAUTH_CLIENTE_RUTA`). Los tokens de cada persona sí van cifrados al repositorio.
+    """
+
+    def __init__(self, ruta: str | Path | None = None):
+        self._ruta = Path(ruta or os.getenv("BELO_OAUTH_CLIENTE_RUTA") or RUTA_CLIENTE_POR_DEFECTO)
+
+    def leer(self) -> OAuthClientInformationFull | None:
+        if not self._ruta.exists():
+            return None
+        try:
+            return OAuthClientInformationFull.model_validate(
+                json.loads(self._ruta.read_text(encoding="utf-8"))
+            )
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(
+                f"No se pudo leer el registro OAuth guardado en {self._ruta}; "
+                "se detuvo el inicio para evitar registrar clientes duplicados."
+            ) from exc
+
+    def guardar(self, info: OAuthClientInformationFull) -> None:
+        if info.client_secret or info.token_endpoint_auth_method not in (None, "none"):
+            raise ValueError("Smart Lukas solo admite clientes OAuth públicos sin secreto.")
+        self._ruta.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporal = tempfile.mkstemp(
+            prefix=f".{self._ruta.name}.", suffix=".tmp", dir=self._ruta.parent
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as archivo:
+                json.dump(info.model_dump(mode="json", exclude_none=True), archivo, indent=2)
+            os.chmod(temporal, 0o600)
+            os.replace(temporal, self._ruta)
+        finally:
+            try:
+                os.unlink(temporal)
+            except FileNotFoundError:
+                pass
 
 
 class ErrorMcp(RuntimeError):
@@ -84,14 +136,23 @@ def _validar_scopes_lectura(scopes: str | None) -> None:
 
 
 class AlmacenTokensMcp:
-    """`TokenStorage` del SDK respaldado por `Repositorio` (tokens cifrados)."""
+    """`TokenStorage` del SDK respaldado por `Repositorio` (tokens cifrados).
+
+    Los tokens son por usuario. El ``client_info`` es de la app: con ``clientes`` (recomendado)
+    se guarda una sola vez en ``AlmacenClientesOAuth`` para todos los usuarios; sin ``clientes``
+    se guarda por usuario (compatibilidad con tests). Si ``client_id`` trae un cliente ya
+    registrado (``BELO_OAUTH_CLIENT_ID``), se siembra en el almacén compartido; si no hay nada,
+    el SDK hace DCR y lo persiste con ``set_client_info``.
+    """
 
     def __init__(self, repo: Any, usuario_id: int, *, client_id: str | None = None,
-                 redirect_uri: str | None = None):
+                 redirect_uri: str | None = None,
+                 clientes: AlmacenClientesOAuth | None = None):
         self._repo = repo
         self._uid = usuario_id
         self._client_id = client_id
         self._redirect_uri = redirect_uri
+        self._clientes = clientes
 
     def _leer(self) -> dict:
         crudo = self._repo.leer_token(self._uid)
@@ -110,6 +171,26 @@ class AlmacenTokensMcp:
         self._escribir("tokens", tokens.model_dump(mode="json", exclude_none=True))
 
     async def get_client_info(self) -> OAuthClientInformationFull | None:
+        if self._clientes is not None:
+            info = self._clientes.leer()
+            if info is not None:
+                if self._client_id and info.client_id != self._client_id:
+                    raise OAuthFlowError(
+                        "BELO_OAUTH_CLIENT_ID no coincide con el cliente OAuth persistido. "
+                        "Deja la variable vacía para reutilizarlo o elimina el archivo "
+                        "BELO_OAUTH_CLIENTE_RUTA para registrar otro."
+                    )
+                self._validar_redirect(info)
+                return info
+            if self._client_id:
+                return OAuthClientInformationFull(
+                    client_id=self._client_id,
+                    client_name="Smart Lukas",
+                    redirect_uris=[self._redirect_uri or REDIRECT_URI_POR_DEFECTO],
+                    token_endpoint_auth_method="none",
+                    scope=SCOPES_LECTURA,
+                )
+            return None
         d = self._leer().get("client_info")
         if d:
             return OAuthClientInformationFull.model_validate(d)
@@ -124,7 +205,24 @@ class AlmacenTokensMcp:
         return None
 
     async def set_client_info(self, info: OAuthClientInformationFull) -> None:
+        if self._clientes is not None:
+            # El DCR del SDK llega aquí: se guarda una sola vez para toda la app.
+            self._clientes.guardar(info)
+            return
         self._escribir("client_info", info.model_dump(mode="json", exclude_none=True))
+
+    def _validar_redirect(self, info: OAuthClientInformationFull) -> None:
+        """Falla temprano si el redirect actual difiere del registro DCR persistido."""
+        if not self._redirect_uri:
+            return
+        registrados = {str(u) for u in (info.redirect_uris or [])}
+        if self._redirect_uri not in registrados:
+            raise OAuthFlowError(
+                "El cliente OAuth registrado no incluye el redirect de esta app "
+                f"({self._redirect_uri}); tiene {sorted(registrados)}. Borra el archivo del "
+                "cliente (BELO_OAUTH_CLIENTE_RUTA) o deja BELO_OAUTH_CLIENT_ID vacío para "
+                "registrar de nuevo por DCR."
+            )
 
 
 @dataclass
@@ -137,11 +235,17 @@ class _AutorizacionPendiente:
 
 
 class FlujoOAuthMcp:
-    """Coordina el consentimiento OAuth del SDK con los endpoints web de Smart Lukas."""
+    """Coordina el consentimiento OAuth del SDK con los endpoints web de Smart Lukas.
 
-    def __init__(self, repo: Any, url_mcp: str, client_id: str, *,
+    ``client_id`` es opcional: vacío -> el SDK registra el cliente por DCR con el redirect de
+    Smart Lukas (persistido en ``AlmacenClientesOAuth``); con valor -> usa ese cliente
+    registrado (p. ej. uno creado a mano) y valida que su redirect coincida.
+    """
+
+    def __init__(self, repo: Any, url_mcp: str, client_id: str | None = None, *,
                  cliente_factory: Callable[..., Any] | None = None,
-                 reloj: Callable[[], float] = time.monotonic, ttl: int = 600):
+                 reloj: Callable[[], float] = time.monotonic, ttl: int = 600,
+                 ruta_clientes: str | Path | None = None):
         self._repo = repo
         self._url_mcp = url_mcp
         self._client_id = client_id
@@ -149,6 +253,8 @@ class FlujoOAuthMcp:
         self._reloj = reloj
         self._ttl = ttl
         self._pendientes: dict[str, _AutorizacionPendiente] = {}
+        self._clientes = AlmacenClientesOAuth(ruta_clientes)
+        self._inicio_lock = asyncio.Lock()
 
     @staticmethod
     async def _cancelar(pendiente: _AutorizacionPendiente) -> None:
@@ -164,6 +270,10 @@ class FlujoOAuthMcp:
 
     async def iniciar(self, usuario_id: int, state: str, redirect_uri: str) -> str:
         """Inicia el handshake SDK y devuelve la URL para redirigir a Belo."""
+        async with self._inicio_lock:
+            return await self._iniciar(usuario_id, state, redirect_uri)
+
+    async def _iniciar(self, usuario_id: int, state: str, redirect_uri: str) -> str:
         if state in self._pendientes:
             raise OAuthFlowError("Ya hay una autorización iniciada con este state.")
 
@@ -190,7 +300,8 @@ class FlujoOAuthMcp:
             return AuthorizationCodeResult(code=r.code, state=pendiente.state_sdk, iss=r.iss)
 
         almacenamiento = AlmacenTokensMcp(
-            self._repo, usuario_id, client_id=self._client_id, redirect_uri=redirect_uri
+            self._repo, usuario_id, client_id=self._client_id, redirect_uri=redirect_uri,
+            clientes=self._clientes,
         )
         auth = crear_autenticacion(
             self._url_mcp,
@@ -308,4 +419,11 @@ class ClienteMcp:
 
     def llamar_tool_sync(self, nombre: str, argumentos: dict | None = None) -> Any:
         """Versión síncrona: sirve como `caller` de `BeloMcpBanco`."""
-        return asyncio.run(self.llamar_tool(nombre, argumentos))
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(self.llamar_tool(nombre, argumentos))
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, self.llamar_tool(nombre, argumentos)).result()

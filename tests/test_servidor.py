@@ -1,5 +1,7 @@
 """Tests del servidor FastAPI con TestClient (sin red)."""
-from datetime import date
+from datetime import date, datetime, timedelta
+from threading import Event
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
@@ -115,3 +117,39 @@ def test_conciliar_marca_cobrados(tmp_path):
 def test_tareas_programadas_expuestas(tmp_path):
     app = crear_app(_repo(tmp_path))
     assert callable(app.state.tarea_avisos) and callable(app.state.tarea_conciliacion)
+
+
+def test_scheduler_registra_jobs_diarios_y_ejecuta_jobs(tmp_path):
+    repo = _repo(tmp_path)
+    usuario = repo.obtener_o_crear_usuario("9")
+    total = repo.crear_cobro(usuario.id, "Acme", "10", "USDC", date(2026, 1, 1))
+    vencido = repo.crear_cobro(usuario.id, "Beta", "20", "USDC", date(2026, 1, 2))
+    herramienta_llamada, aviso_enviado = Event(), Event()
+
+    class Herramientas:
+        def ejecutar(self, _nombre, _args=None):
+            herramienta_llamada.set()
+            return {"ok": True, "cobros": [
+                {"cobro_id": str(total), "estado": "total"},
+                {"cobro_id": str(vencido), "estado": "vencido", "cliente": "Beta",
+                 "pendiente": "20", "esperado": "20", "recibido": "0"},
+            ]}
+
+    app = crear_app(
+        repo,
+        crear_herramientas=lambda _uid: Herramientas(),
+        enviar=lambda _chat, _texto: aviso_enviado.set(),
+        programar=True,
+        hora_avisos=9,
+    )
+    scheduler = app.state.scheduler
+    assert scheduler.get_job("conciliacion").trigger.timezone.key == "America/Bogota"
+    assert scheduler.get_job("avisos").trigger.timezone.key == "America/Bogota"
+    proxima = datetime.now(ZoneInfo("America/Bogota")) + timedelta(milliseconds=200)
+    scheduler.modify_job("conciliacion", next_run_time=proxima)
+    scheduler.modify_job("avisos", next_run_time=proxima)
+    with TestClient(app):
+        assert herramienta_llamada.wait(3)
+        assert aviso_enviado.wait(3)
+    assert repo.listar_cobros(usuario.id, "cobrado")[0].id == total
+    assert not scheduler.running

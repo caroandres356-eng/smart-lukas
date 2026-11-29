@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 import streamlit as st
 
-from motor.metas import CAMPOS_EDITABLES, ReglaInvalida, cambiar_regla
+from core.modelos import GastoFijo
+from motor.metas import CAMPOS_EDITABLES, ReglaInvalida, cambiar_gastos_fijos, cambiar_regla
 from ui import datos
 
 
@@ -103,6 +105,45 @@ def render_reglas() -> None:
     with st.expander("Historial de versiones"):
         for v, _contenido in repo.historial_politicas(uid):
             st.write(f"Versión {v}")
+
+    st.subheader("Gastos fijos mensuales")
+    with st.form("f_gasto_fijo", clear_on_submit=True):
+        nombre = st.text_input("Nombre del gasto fijo")
+        monto = st.text_input("Monto mensual en COP")
+        dia = st.number_input("Día de vencimiento", min_value=1, max_value=31, value=1, step=1)
+        agregar = st.form_submit_button("Agregar gasto fijo")
+    if agregar:
+        try:
+            if not nombre.strip():
+                raise ReglaInvalida("Escribe el nombre del gasto fijo.")
+            monto_cop = Decimal(monto.strip().replace(",", "."))
+            if not monto_cop.is_finite() or monto_cop < 0:
+                raise ReglaInvalida("El monto debe ser un número válido mayor o igual a cero.")
+            gasto = GastoFijo(nombre=nombre.strip(), monto_cop=monto_cop, dia=int(dia))
+            nueva, version = cambiar_gastos_fijos(
+                st.session_state["politica"], [*st.session_state["politica"].gastos_fijos, gasto],
+                almacen=repo, usuario_id=uid,
+            )
+            st.session_state["politica"] = nueva
+            repo.registrar("gasto_fijo_agregado", {
+                "nombre": gasto.nombre, "monto_cop": str(gasto.monto_cop),
+                "dia": gasto.dia, "version": version,
+            }, uid)
+            st.success(f"Gasto fijo guardado (versión {version}).")
+        except (InvalidOperation, ReglaInvalida, ValueError) as e:
+            st.error(str(e))
+
+    for indice, gasto in enumerate(st.session_state["politica"].gastos_fijos):
+        a, b = st.columns([5, 1])
+        a.write(f"**{gasto.nombre}** · COP {gasto.monto_cop} · día {gasto.dia}")
+        if b.button("Quitar", key=f"gasto_fijo_{indice}"):
+            nueva, version = cambiar_gastos_fijos(
+                st.session_state["politica"],
+                [g for i, g in enumerate(st.session_state["politica"].gastos_fijos) if i != indice],
+                almacen=repo, usuario_id=uid,
+            )
+            st.session_state["politica"] = nueva
+            repo.registrar("gasto_fijo_quitado", {"nombre": gasto.nombre, "version": version}, uid)
 
 
 def render_bitacora() -> None:

@@ -26,9 +26,9 @@ flowchart TD
 | `motor/` | Política, rutas, decisor, saldo seguro con gastos fijos y extracción numérica | `decisor.py`, `rutas.py`, `saldo_seguro.py`, `explicador.py`, `cobrador.py`, `metas.py`, `redes.py`, `verificador.py`, `reportes.py`, `avisos.py` | ui, agente, aprobaciones |
 | `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
 | `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero), verificación numérica y respuesta legible de respaldo | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
-| `canales/` | Bot de Telegram; identifica datos simulados y registra decisiones localmente sin aprobar pagos en Belo | `telegram_bot.py` | arranque local, servidor |
-| `servidor/` | FastAPI: webhook de Telegram, OAuth de Belo, avisos y conciliación diarios (APScheduler), ejecutor de operaciones aprobadas | `app.py`, `tareas.py`, `ejecutor.py`, `principal.py` (entrada de producción) | despliegue (`docs/despliegue.md`) |
-| `ui/` | Pantallas Streamlit; aísla datos por sesión y bloquea MCP porque aún no hay identidad/OAuth web por usuario | `panorama.py`, `gestion.py`, `redes_escenarios.py`, `ajustes.py`, `datos.py` | `app.py` |
+| `canales/` | Bot de Telegram en polling con menú visible; identifica datos simulados y registra decisiones localmente sin aprobar pagos en Belo | `telegram_bot.py` | `scripts/arrancar.py` |
+| `servidor/` | FastAPI: salud y OAuth de Belo; APScheduler ejecuta conciliación y avisos diarios en `America/Bogota` | `app.py`, `tareas.py`, `ejecutor.py`, `principal.py` (fábrica FastAPI) | `scripts/arrancar.py`, despliegue |
+| `ui/` | Pantallas Streamlit; persiste reglas y gastos fijos en un perfil local compartido y bloquea MCP sin identidad web | `panorama.py`, `gestion.py`, `redes_escenarios.py`, `ajustes.py`, `datos.py` | `app.py` |
 | `analisis/` | Escenarios del dólar (reutiliza `motor.rutas`) | `escenarios.py` | ui |
 | `viz/` | Gráficos de la UI (evolución, flujo, reparto, rutas) | `estilo.py`, `flujo.py`, `evolucion.py` | ui |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py`, `contra_agente.py` (ataques al agente) | CLI |
@@ -39,7 +39,7 @@ flowchart TD
 
 ## Flujo de un mensaje de Telegram hasta Belo (objetivo)
 
-Telegram → bot → OAuth de lectura por usuario → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → adaptador MCP de solo lectura. Las operaciones siguen un flujo separado: se preparan en el motor y requieren consentimiento de la persona en Belo; los botones Telegram solo registran una decisión local. El flujo OAuth, incluidos rechazo y expiración, está probado con fakes; la conexión y lectura de cuenta real corresponden a una persona. La UI web no usa MCP hasta contar con identidad y OAuth web por usuario.
+Telegram → menú/comando → bot → OAuth de lectura por usuario → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → adaptador MCP de solo lectura. El arranque de despliegue inicia polling, FastAPI y el scheduler en un proceso. Las operaciones siguen separadas: los botones visibles son navegación y los botones de decisión solo registran localmente; nada ejecuta pagos en Belo. El flujo OAuth y las lecturas están probados con fakes; la autorización real de la app requiere consentimiento humano. La UI privada comparte una identidad local para persistir la política; no tiene autenticación y no usa MCP.
 
 ## Real vs simulado
 
@@ -47,6 +47,6 @@ Telegram → bot → OAuth de lectura por usuario → agente (elige herramienta 
 |---|---|
 | Motor, bandeja, UI | Real (sobre datos simulados) |
 | Banco | Simulado (`BANCO_MODO=simulado`) |
-| Belo MCP | El MCP administrado por VS Code verificó lecturas reales de solo lectura; el adaptador OAuth de la aplicación sigue probado con servidor falso y requiere configuración propia. No se hicieron previews ni escrituras. |
+| Belo MCP | El MCP administrado por VS Code verificó lecturas reales de solo lectura; el flujo OAuth propio de la app está probado con fakes y DCR persiste fuera del repo. Falta consentimiento/lectura end-to-end con la app. No se hicieron previews ni escrituras. |
 | TRM | Real vía Socrata, con caché |
 | LLM | Plantillas; DeepSeek pendiente de llave |

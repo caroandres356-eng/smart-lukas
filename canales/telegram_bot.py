@@ -6,17 +6,55 @@ solo dejan registro en la bitácora (el pago real lo aprueba la persona en Belo)
 """
 from __future__ import annotations
 
+import logging
 import os
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
 
 from agente.agente import Agente
 from agente.herramientas import Herramientas
 
-AYUDA = ("Soy Smart Lukas, tu copiloto de caja. Comandos: /saldo, /libre, /cobros, /metas, /reglas, "
-         "/reporte <mes> excel|word, /avisos on|off, /conectar. También puedes escribirme en texto libre.")
+_LOG = logging.getLogger(__name__)
+
 COMANDOS_LECTURA = {"saldo": "ver_panorama", "libre": "ver_saldo_seguro", "cobros": "ver_cobros",
                     "metas": "ver_metas", "reglas": "ver_reglas"}
+
+AYUDA = (
+    "👋 *Hola, soy Smart Lukas*, tu copiloto de caja.\n\n"
+    "📌 *Comandos disponibles:*\n"
+    "• /saldo — Panorama completo de tus finanzas\n"
+    "• /libre — Cuánto puedes usar sin riesgo\n"
+    "• /cobros — Cobros esperados y estado\n"
+    "• /metas — Metas de ahorro\n"
+    "• /reglas — Reglas y límites activos\n"
+    "• /reporte <mes> excel|word — Genera un reporte\n"
+    "• /avisos on|off — Activa o desactiva avisos diarios\n"
+    "• /conectar — Vincula tu cuenta de Belo\n\n"
+    "💬 También puedes escribirme en texto libre y te respondo."
+)
+
+AYUDA_BELO_NO_CONECTADO = (
+    "🔗 *Tu cuenta de Belo no está conectada todavía.*\n\n"
+    "Usa /conectar para vincularla. Solo se requiere lectura; nunca se moverá dinero desde aquí."
+)
+
+
+def _fmt_monto(valor: Any, moneda: str = "") -> str:
+    """Formatea un monto decimal con separadores de miles y símbolo."""
+    try:
+        d = Decimal(str(valor))
+        # Choose format based on magnitude
+        if d == 0:
+            return f"0 {moneda}".strip()
+        abs_d = abs(d)
+        if abs_d >= 1:
+            formatted = f"{d:,.2f}"
+        else:
+            formatted = f"{d:.6f}".rstrip("0").rstrip(".")
+        return f"{formatted} {moneda}".strip() if moneda else formatted
+    except Exception:
+        return f"{valor} {moneda}".strip()
 
 
 def formatear(datos: Any, nivel: int = 0) -> str:
@@ -27,22 +65,74 @@ def formatear(datos: Any, nivel: int = 0) -> str:
         for k, v in datos.items():
             if k == "ok":
                 continue
-            nombre = k.replace("_", " ")
+            nombre = k.replace("_", " ").capitalize()
             if isinstance(v, (dict, list)):
-                lineas.append(f"{pad}{nombre}:\n{formatear(v, nivel + 1)}")
+                lineas.append(f"{pad}*{nombre}:*\n{formatear(v, nivel + 1)}")
             else:
-                lineas.append(f"{pad}{nombre}: {v}")
+                lineas.append(f"{pad}• {nombre}: {v}")
         return "\n".join(lineas)
     if isinstance(datos, list):
-        return "\n".join(f"{pad}- " + formatear(x, nivel + 1).lstrip() for x in datos) or f"{pad}(vacío)"
+        return "\n".join(f"{pad}▪ " + formatear(x, nivel + 1).lstrip() for x in datos) or f"{pad}_(vacío)_"
     return f"{pad}{datos}"
+
+
+def _resumir_saldo(saldo: dict) -> str:
+    """Formatea un saldo_seguro con emojis y estructura clara."""
+    if not saldo.get("determinable"):
+        msg = saldo.get("mensaje", "No se pudo determinar el saldo seguro.")
+        return f"⚠️ {msg}"
+
+    obs = saldo.get("saldo_observado_usd", "0")
+    libre = saldo.get("libre_usd", "0")
+    colchon = saldo.get("colchon_usd", "0")
+    comprometido = saldo.get("comprometido_usd", "0")
+    cobros_est = Decimal(str(saldo.get("cobros_estimados_usd", "0")))
+
+    texto = (
+        f"💰 *Saldo en Belo:* {_fmt_monto(obs, 'USD')}\n"
+        f"🔒 Compromisos: {_fmt_monto(comprometido, 'USD')}\n"
+        f"🛡️ Colchón: {_fmt_monto(colchon, 'USD')}\n"
+        f"✅ *Libre y seguro: {_fmt_monto(libre, 'USD')}*"
+    )
+    if cobros_est > 0:
+        texto += f"\n📬 Cobros estimados: {_fmt_monto(cobros_est, 'USD')} _(aún no disponibles)_"
+    if saldo.get("cobertura_ok") is False:
+        texto += "\n⚠️ _Los compromisos podrían dejar el saldo bajo el colchón._"
+    return texto
+
+
+def _resumir_cobros(cobros: list) -> str:
+    """Formatea la lista de cobros esperados."""
+    if not cobros:
+        return "📭 No hay cobros esperados registrados."
+    iconos = {"recibido": "✅", "parcial": "🟡", "vencido": "🔴", "esperado": "🕐"}
+    lineas = []
+    for c in cobros:
+        icono = iconos.get(c.get("estado", ""), "•")
+        cliente = c.get("cliente", "?")
+        estado = c.get("estado", "?")
+        pendiente = c.get("pendiente", "")
+        lineas.append(f"{icono} *{cliente}* — {estado}" + (f" | Pendiente: {pendiente}" if pendiente else ""))
+    return "📋 *Cobros esperados:*\n" + "\n".join(lineas) + "\n\n_Estos son estimados, no dinero disponible._"
 
 
 def teclado_aprobacion(ref: str):
     """Registra una decisión local; no aprueba pagos en Belo ni ejecuta operaciones."""
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-    return InlineKeyboardMarkup([[InlineKeyboardButton("Registrar decisión ✅", callback_data=f"aprobar:{ref}"),
+    return InlineKeyboardMarkup([[InlineKeyboardButton("Registrar ✅", callback_data=f"aprobar:{ref}"),
                                   InlineKeyboardButton("Rechazar ❌", callback_data=f"rechazar:{ref}")]])
+
+
+def teclado_menu():
+    """Atajos visibles a los comandos disponibles; no incluye acciones de escritura en Belo."""
+    from telegram import KeyboardButton, ReplyKeyboardMarkup
+    filas = [["/saldo", "/libre"], ["/cobros", "/metas"], ["/reglas", "/conectar"],
+             ["/reporte", "/avisos"]]
+    return ReplyKeyboardMarkup(
+        [[KeyboardButton(texto) for texto in fila] for fila in filas],
+        resize_keyboard=True,
+        input_field_placeholder="Escribe o elige un comando",
+    )
 
 
 class BotLukas:
@@ -60,50 +150,172 @@ class BotLukas:
     # ---- comandos
     async def start(self, update, context) -> None:
         self._usuario(update)
-        await update.message.reply_text(AYUDA)
+        await update.message.reply_text(
+            AYUDA,
+            reply_markup=teclado_menu(),
+            parse_mode="Markdown",
+        )
 
     async def conectar(self, update, context) -> None:
         uid = self._usuario(update)
         url = self.url_conectar(uid) if self.url_conectar else None
-        await update.message.reply_text(
-            f"Abre este enlace para conectar tu cuenta de Belo: {url}" if url else
-            "Aún no está configurada la conexión con Belo. Cuando se configure, aquí te llegará el enlace.")
+        if url:
+            texto = (
+                f"🔗 *Conecta tu cuenta de Belo*\n\n"
+                f"Abre este enlace en el navegador de tu computadora:\n"
+                f"{url}\n\n"
+                f"⏱ _El enlace vence en 10 minutos. Usa /conectar para pedir uno nuevo._\n"
+                f"🛡 Solo se solicita acceso de *solo lectura*. No se moverá dinero."
+            )
+        else:
+            texto = (
+                "⚙️ La conexión con Belo aún no está configurada en este servidor.\n"
+                "Cuando se configure, aquí te llegará el enlace para vincular tu cuenta."
+            )
+        await update.message.reply_text(texto, parse_mode="Markdown", disable_web_page_preview=True)
 
     async def lectura(self, update, context, comando: str) -> None:
         uid = self._usuario(update)
-        herramientas = self.crear_herramientas(uid)
-        res = herramientas.ejecutar(COMANDOS_LECTURA[comando], {})
-        texto = Agente._resumir_resultado(res) if res.get("ok") else res["error"]
-        await update.message.reply_text(self._etiquetar_fuente(texto, herramientas))
+        # Indicador de "escribiendo..."
+        try:
+            await context.bot.send_chat_action(
+                chat_id=update.effective_chat.id, action="typing"
+            )
+        except AttributeError:
+            pass
+        try:
+            herramientas = self.crear_herramientas(uid)
+            nombre_tool = COMANDOS_LECTURA[comando]
+            res = herramientas.ejecutar(nombre_tool, {})
+        except Exception as exc:
+            _LOG.warning("Error creando herramientas para usuario %s: %s", uid, exc)
+            await update.message.reply_text(
+                "⚠️ No pude consultar tu cuenta de Belo.\n\n"
+                "Si ya la conectaste, intenta de nuevo en un momento.\n"
+                "Si no la has conectado, usa /conectar primero.",
+                parse_mode="Markdown",
+            )
+            return
+
+        if not res.get("ok"):
+            error = res.get("error", "Error desconocido")
+            if "oauth" in error.lower() or "token" in error.lower() or "autoriza" in error.lower():
+                await update.message.reply_text(AYUDA_BELO_NO_CONECTADO, parse_mode="Markdown")
+            else:
+                await update.message.reply_text(f"❌ {error}", parse_mode="Markdown")
+            return
+
+        # Formateo rico según el tipo de comando
+        if comando == "saldo":
+            saldo = res.get("saldo_seguro")
+            cobros = res.get("cobros", [])
+            compromisos = res.get("compromisos", [])
+            metas = res.get("metas", [])
+            partes = []
+
+            if isinstance(saldo, dict):
+                partes.append(_resumir_saldo(saldo))
+            if cobros:
+                partes.append(_resumir_cobros(cobros))
+            if compromisos:
+                partes.append(f"📅 *Compromisos activos:* {len(compromisos)}")
+            if metas:
+                partes.append(f"🎯 *Metas activas:* {len(metas)}")
+
+            texto = "\n\n".join(partes) if partes else "No hay datos disponibles."
+
+        elif comando == "cobros":
+            cobros = res.get("cobros", [])
+            texto = _resumir_cobros(cobros)
+
+        elif comando == "libre":
+            saldo = res.get("saldo_seguro")
+            texto = _resumir_saldo(saldo) if isinstance(saldo, dict) else Agente._resumir_resultado(res)
+
+        elif comando == "metas":
+            metas = res.get("metas", [])
+            if not metas:
+                texto = "🎯 No tienes metas registradas.\n\nPuede escribirme _\"crear meta ahorro $500 USDC\"_ para crear una."
+            else:
+                lineas = []
+                for m in metas:
+                    meta = m.get("meta", {})
+                    ev = m.get("evaluacion", {})
+                    icono = "✅" if ev.get("posible") else "⚠️"
+                    lineas.append(
+                        f"{icono} *{meta.get('nombre', '?')}*: "
+                        f"{_fmt_monto(meta.get('objetivo', '0'), meta.get('activo', 'USDC'))} — "
+                        f"{ev.get('motivo', '')}"
+                    )
+                texto = "🎯 *Metas de ahorro:*\n" + "\n".join(lineas)
+
+        elif comando == "reglas":
+            reglas = res.get("reglas", {})
+            if isinstance(reglas, dict):
+                texto = (
+                    f"📜 *Reglas activas:*\n"
+                    f"• Colchón mínimo: {_fmt_monto(reglas.get('colchon_usd', '?'), 'USD')}\n"
+                    f"• Límite por operación: {_fmt_monto(reglas.get('auto_max_usd_por_operacion', '?'), 'USD')}\n"
+                    f"• Límite diario: {_fmt_monto(reglas.get('auto_max_usd_por_dia', '?'), 'USD')}\n"
+                    f"• Impuestos: {reglas.get('impuestos_pct', '?')}%"
+                )
+            else:
+                texto = Agente._resumir_resultado(res)
+        else:
+            texto = Agente._resumir_resultado(res)
+
+        if self._es_simulado(herramientas):
+            texto = f"🧪 _Datos simulados (modo prueba)_\n\n{texto}"
+
+        await update.message.reply_text(texto, parse_mode="Markdown")
 
     async def reporte(self, update, context) -> None:
         uid = self._usuario(update)
         args = [a.lower() for a in (context.args or [])]
         formato = next((a for a in args if a in ("excel", "word")), None)
         if not formato:
-            await update.message.reply_text("Uso: /reporte <mes> excel|word (ej. /reporte 2026-11 excel).")
+            await update.message.reply_text(
+                "📊 *Uso:* /reporte <mes> excel|word\n_Ejemplo: /reporte 2026-11 excel_",
+                parse_mode="Markdown",
+            )
             return
+        try:
+            await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="upload_document")
+        except AttributeError:
+            pass
         periodo = next((a for a in args if a != formato), "")
-        herramientas = self.crear_herramientas(uid)
-        res = herramientas.ejecutar("generar_reporte", {"formato": formato, "periodo": periodo})
+        try:
+            herramientas = self.crear_herramientas(uid)
+            res = herramientas.ejecutar("generar_reporte", {"formato": formato, "periodo": periodo})
+        except Exception as exc:
+            _LOG.warning("Error generando reporte para usuario %s: %s", uid, exc)
+            await update.message.reply_text("❌ No pude generar el reporte. Intenta de nuevo.", parse_mode="Markdown")
+            return
         if not res.get("ok"):
-            await update.message.reply_text(res["error"])
+            await update.message.reply_text(f"❌ {res.get('error', 'Error al generar el reporte.')}", parse_mode="Markdown")
             return
         ruta = Path(res["ruta"])
         if self._es_simulado(herramientas):
-            await update.message.reply_text("🧪 Datos simulados.")
+            await update.message.reply_text("🧪 _Reporte con datos simulados._", parse_mode="Markdown")
         with ruta.open("rb") as f:
-            await update.message.reply_document(document=f, filename=ruta.name)
+            await update.message.reply_document(document=f, filename=ruta.name,
+                                                caption=f"📊 Reporte {periodo or 'actual'}")
 
     async def avisos(self, update, context) -> None:
         uid = self._usuario(update)
         arg = ((context.args or [""])[0]).lower()
         if arg not in ("on", "off"):
-            estado = "activados." if self.avisos_activos(uid) else "desactivados."
-            await update.message.reply_text("Uso: /avisos on|off. Ahora están " + estado)
+            estado = "activados 🔔" if self.avisos_activos(uid) else "desactivados 🔕"
+            await update.message.reply_text(
+                f"🔔 *Avisos diarios:* {estado}\n\nUsa /avisos on o /avisos off para cambiarlos.",
+                parse_mode="Markdown",
+            )
             return
         self.repo.registrar(f"avisos:{arg}", {}, uid)
-        await update.message.reply_text("Avisos activados." if arg == "on" else "Avisos desactivados.")
+        if arg == "on":
+            await update.message.reply_text("🔔 *Avisos activados.* Te avisaré cada mañana con tu panorama.", parse_mode="Markdown")
+        else:
+            await update.message.reply_text("🔕 *Avisos desactivados.* Puedes reactivarlos con /avisos on.", parse_mode="Markdown")
 
     def avisos_activos(self, usuario_id: int) -> bool:
         """Activos por defecto; manda el último /avisos de la persona."""
@@ -113,10 +325,24 @@ class BotLukas:
     # ---- texto, voz y botones
     async def texto(self, update, context) -> None:
         uid = self._usuario(update)
-        herramientas = self.crear_herramientas(uid)
-        agente = Agente(self.llm, herramientas)
-        respuesta = agente.responder(update.message.text)
-        await update.message.reply_text(self._etiquetar_fuente(respuesta, herramientas))
+        try:
+            await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+        except AttributeError:
+            pass
+        try:
+            herramientas = self.crear_herramientas(uid)
+            agente = Agente(self.llm, herramientas)
+            respuesta = agente.responder(update.message.text)
+        except Exception as exc:
+            _LOG.warning("Error en texto libre para usuario %s: %s", uid, exc)
+            await update.message.reply_text(
+                "⚠️ No pude procesar tu mensaje ahora mismo.\n"
+                "Prueba con un comando: /saldo, /cobros o /metas.",
+                parse_mode="Markdown",
+            )
+            return
+        texto_final = self._etiquetar_fuente(respuesta, herramientas)
+        await update.message.reply_text(texto_final, parse_mode="Markdown")
 
     @staticmethod
     def _es_simulado(herramientas: Herramientas) -> bool:
@@ -124,10 +350,14 @@ class BotLukas:
 
     @classmethod
     def _etiquetar_fuente(cls, texto: str, herramientas: Herramientas) -> str:
-        return f"🧪 Datos simulados.\n{texto}" if cls._es_simulado(herramientas) else texto
+        return f"🧪 _Datos simulados._\n{texto}" if cls._es_simulado(herramientas) else texto
 
     async def voz(self, update, context) -> None:
-        await update.message.reply_text("Todavía no entiendo notas de voz; escríbeme el mensaje, por favor.")
+        await update.message.reply_text(
+            "🎙️ Todavía no entiendo notas de voz.\n"
+            "Escríbeme el mensaje y te respondo enseguida.",
+            parse_mode="Markdown",
+        )
 
     async def boton(self, update, context) -> None:
         q = update.callback_query
@@ -138,10 +368,17 @@ class BotLukas:
         uid = self._usuario(update)
         self.repo.registrar(f"aprobacion:{accion}", {"ref": ref}, uid)
         await q.answer("Listo")
-        await q.edit_message_text(
-            "Decisión registrada localmente. Esto no aprueba pagos en Belo ni ejecuta operaciones."
-            if accion == "aprobar" else "Rechazado localmente. No se hizo nada."
-        )
+        if accion == "aprobar":
+            await q.edit_message_text(
+                "✅ *Decisión registrada localmente.*\n"
+                "_Esto no aprueba pagos en Belo ni ejecuta operaciones._",
+                parse_mode="Markdown",
+            )
+        else:
+            await q.edit_message_text(
+                "❌ *Rechazado localmente.* No se hizo nada.",
+                parse_mode="Markdown",
+            )
 
 
 def crear_aplicacion(token: str, bot: BotLukas):
@@ -161,13 +398,10 @@ def crear_aplicacion(token: str, bot: BotLukas):
 
 
 def ejecutar(app, env: dict | None = None) -> None:
-    """Arranca en polling (local) o webhook (``TELEGRAM_MODO=webhook`` + ``PUBLIC_BASE_URL``)."""
+    """Arranca en polling junto al servidor FastAPI."""
     e = os.environ if env is None else env
     if (e.get("TELEGRAM_MODO") or "polling").lower() == "webhook":
-        base = (e.get("PUBLIC_BASE_URL") or "").rstrip("/")
-        if not base:
-            raise ValueError("Para el modo webhook falta PUBLIC_BASE_URL.")
-        app.run_webhook(listen="0.0.0.0", port=int(e.get("PORT") or 8080), url_path="telegram",
-                        webhook_url=f"{base}/telegram")
-    else:
-        app.run_polling()
+        raise ValueError(
+            "TELEGRAM_MODO=webhook no está integrado con el servidor FastAPI; usa polling."
+        )
+    app.run_polling()

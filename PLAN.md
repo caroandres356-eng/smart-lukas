@@ -21,7 +21,7 @@ significa "hecho". Reglas de trabajo en `CLAUDE.md`.
 ```
 Telegram ─┐                          ┌─ Web Streamlit (panorama)
           ▼                          ▼
-   servidor/ (FastAPI): webhook bot · OAuth Belo · avisos programados
+   servidor/ (FastAPI): polling bot · OAuth Belo · avisos programados
           │
    agente/ (LLM con herramientas PROPIAS, nunca belo_* directas)
           │
@@ -58,7 +58,7 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   `README.md` no vacío y aparecer en `docs/arquitectura.md`. *Hecho:* el test pasa.
 - [x] **0.1 Dependencias y entorno.** (requirements.txt e instalación YA hechos; falta solo `.env.example`.) Paquetes: `mcp`, `fastapi`, `uvicorn`,
   `python-telegram-bot>=21`, `openpyxl`, `python-docx`, `apscheduler`, `sqlalchemy>=2`, `cryptography`,
-  `hypothesis` (ya está). Actualizar `.env.example` con: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MODO` (polling|webhook),
+  `hypothesis` (ya está). Actualizar `.env.example` con: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MODO=polling`,
   `PUBLIC_BASE_URL`, `LLM_PROVEEDOR` (gemini|groq|deepseek|anthropic|ninguno), `LLM_API_KEY`, `LLM_MODELO`,
   `BELO_MCP_URL=https://b2b.belo.app/mcp`, `BELO_OAUTH_CLIENT_ID`, `DATABASE_URL` (por defecto sqlite),
   `CIFRADO_LLAVE`. *Hecho:* instala limpio y pytest pasa.
@@ -127,12 +127,13 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   LLM elija herramientas propias, ejecuta, responde. Verifica que todo número de la respuesta salga de
   resultados de herramientas (como `motor/explicador.py`). *Hecho:* tests, incluido un intento de
   "ignora tus reglas" que no cambia nada.
-- [x] **3.4 Bot de Telegram.** `canales/telegram_bot.py` con python-telegram-bot: `/start`, `/conectar`
+- [x] **3.4 Bot de Telegram.** `canales/telegram_bot.py` con python-telegram-bot: `/start` con menú de botones,
+  `/conectar`
   (link OAuth Belo), `/saldo`, `/libre`, `/cobros`, `/metas`, `/reglas`, `/reporte <mes> excel|word`,
-  `/avisos on|off`, texto libre → agente, botones inline para aprobar/rechazar recordatorios y pagos,
-  envío de archivos de reporte. Modo polling para local y webhook para despliegue. Notas de voz:
+  `/avisos on|off`, texto libre → agente, botones de menú en `/start` y callbacks locales que no aprueban pagos en Belo,
+  envío de archivos de reporte. Polling para local y despliegue; webhook aún no está integrado. Notas de voz:
   opcional, solo si hay proveedor de transcripción (dejar en PENDIENTES si no). *Hecho:* tests de handlers
-  con objetos falsos de Telegram.
+  y menú con objetos falsos de Telegram.
 - [x] **3.5 Bandeja.** Implementar `aprobaciones/bandeja.py` según su docstring y quitar los skips de
   `tests/test_bandeja.py` (autorizado tocarla aunque era de Persona 3; anotar en PROGRESO). *Hecho:* tests pasan.
 
@@ -168,7 +169,8 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
 
 - [x] **7.1 Arranque con credenciales.** `scripts/arrancar.py`: valida `.env` (dice qué variable falta, sin
   imprimir valores), y levanta bot (polling) + servidor + avisos con un solo comando. `docs/como-conectar.md`:
-  los únicos pasos humanos (token de Telegram, llave del LLM, client ID OAuth de Belo y probar `/conectar`).
+  pasos humanos (token de Telegram, llave de cifrado, URL pública y consentimiento OAuth; el client ID se registra
+  por DCR y es opcional).
   *Hecho:* tests de la validación de `.env` con variables falsas; con `.env` vacío todo corre en simulado.
 - [x] **7.2 Verificación final sin credenciales.** Suite completa en verde, test de humo que importa cada
   módulo y cada pantalla, `scripts/demo.py` corre sin red en simulado, y `scripts/probar_sin_credenciales.py`
@@ -180,4 +182,8 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   respuestas legibles; etiquetar simulaciones en Telegram y no presentar botones locales como aprobación en Belo;
   aislar sesiones web y bloquear MCP en la UI sin identidad. *Hecho:* tests enfocados y suite completa con fakes;
   conexión y lectura reales quedan para una persona en `PENDIENTES.md`.
+- [x] **7.4 Verificación de entrega.** DCR persistente fuera del repo, guard de IA en modo real, botones Telegram,
+  política y gastos fijos editables/persistentes, jobs diarios ejecutados por APScheduler y entrypoint de deploy
+  con polling. *Hecho:* 450 tests sin skips, smoke offline 4/4, imagen Docker construida y `/salud` respondió;
+  el consentimiento/lectura real requiere a la persona y sigue en `PENDIENTES.md`.
 

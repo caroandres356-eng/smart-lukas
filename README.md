@@ -29,8 +29,8 @@ python scripts/demo.py               # recorre el caso de Laura (USDC/USDT/COLt 
 pytest -q                            # suite completa, sin red
 ```
 
-- Servidor (webhook, OAuth, avisos): `servidor/principal.py`; despliegue en `docs/despliegue.md`.
-- Bot local: modo polling (`TELEGRAM_MODO`), ver `canales/README.md`.
+- Arranque integrado (FastAPI, Telegram polling, OAuth y tareas): `python scripts/arrancar.py`; despliegue en `docs/despliegue.md`.
+- Bot con menú de botones: modo polling (`TELEGRAM_MODO=polling`), ver `canales/README.md`.
 - Variables de entorno: `.env.example`. Nunca se escriben secretos en el repo.
 
 ## 3. Real vs simulado
@@ -41,7 +41,7 @@ pytest -q                            # suite completa, sin red
 | Banco | **Simulado** por defecto (`fuente="simulado"`); el adaptador MCP y OAuth de solo lectura están implementados y probados con fakes, pero la cuenta real aún no se conectó |
 | LLM | `ninguno` por defecto; con llave en `.env` redacta y elige herramientas |
 | Telegram | Respuestas simuladas etiquetadas; botones solo registran una decisión local, no aprueban pagos en Belo |
-| Web | Datos aislados por sesión; sin identidad/autenticación web ni OAuth por usuario. El modo MCP se bloquea y cae a fakes. No desplegar como servicio multiusuario ni conectar cuentas reales desde la web todavía. |
+| Web | Una identidad local compartida persiste reglas y gastos fijos; sin autenticación, solo para uso privado. MCP se bloquea. No desplegar para varias personas ni conectar cuentas reales desde la web. |
 | Datos de demo | Caso Laura, etiquetados como simulados |
 
 Lo pendiente de parte humana (token, llave LLM, OAuth, prueba real de Belo) está en `PENDIENTES.md`.

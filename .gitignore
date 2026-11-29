@@ -25,6 +25,7 @@ env/
 *.sqlite3
 *.db
 banco/datos/trm_cache.json
+banco/datos/oauth_cliente.json
 reportes/
 
 # Editores / SO

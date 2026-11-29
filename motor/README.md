@@ -7,10 +7,10 @@ Reglas y cuentas deterministas.
 | `politica.py` / `politica.yaml` | Carga, guarda y modifica la política del usuario. |
 | `rutas.py` | Calcula las 3 rutas de conversión (A/B/C). |
 | `decisor.py` | Veredicto: `auto`, `requiere_aprobacion` o `bloqueada`. |
-| `explicador.py` | Explicaciones simples (plantillas; IA opcional); extracción de cifras para la verificación numérica del agente. |
+| `explicador.py` | Explicaciones simples (plantillas; IA opcional solo con datos simulados); extracción de cifras para la verificación numérica del agente. |
 | `saldo_seguro.py` | `calcular_saldo_seguro()`: libre vs comprometido por horizonte, incluidos gastos fijos recurrentes; cobros solo como estimado; colchón, impuestos y escenarios; indeterminable sin tasa. |
 | `cobrador.py` | `registrar_cobro()`, `conciliar()` (total/parcial/excedente/vencido/pendiente contra `Deposito`), `redactar_recordatorio()` (solo texto, no envía). |
-| `metas.py` | `gastos_por_categoria()`, `evaluar_meta()` (sale del saldo libre o de recortes; imposible con motivo), `cambiar_regla()` validada con `Politica` y versionada en el almacén. |
+| `metas.py` | `gastos_por_categoria()`, `evaluar_meta()` (sale del saldo libre o de recortes; imposible con motivo), `cambiar_regla()` y `cambiar_gastos_fijos()` validadas y versionadas en el almacén. |
 | `redes.py` | `elegir_red()` (más barata dentro de límite y redes permitidas), `comision_pagada_de_mas()` sobre el historial. |
 | `verificador.py` | `verificar_destinatario()`: APTO / SOSPECHOSO / BLOQUEADO (nuevo, dirección cambiada, lista negra) con motivo. |
 | `reportes.py` | `generar_excel()` (hojas Resumen, Ingresos por cliente, Gastos, Comisiones, Metas) y `generar_word()` (resumen narrativo) desde `DatosReporte`. |

@@ -441,6 +441,21 @@ def test_sin_llave_de_ia_devuelve_la_plantilla(monkeypatch):
     assert explicador.explicar(p) == explicador.plantilla(p)
 
 
+@pytest.mark.parametrize("modo", ["api", "mcp"])
+def test_explicador_no_envia_datos_reales_a_ia(monkeypatch, modo):
+    from motor import explicador
+
+    monkeypatch.setenv("BANCO_MODO", modo)
+    monkeypatch.setenv("IA_PROVEEDOR", "gemini")
+    monkeypatch.setenv("IA_API_KEY", "llave-de-prueba")
+    monkeypatch.setattr(
+        explicador, "_pedir_a_ia",
+        lambda *_: pytest.fail("no debe enviar datos reales del banco a la IA"),
+    )
+    p = fakes.cargar_propuesta_ejemplo()
+    assert explicador.explicar(p) == explicador.plantilla(p)
+
+
 def test_ia_que_cambia_un_numero_se_descarta(monkeypatch):
     from motor import explicador
 
@@ -455,6 +470,7 @@ def test_ia_que_cambia_un_numero_se_descarta(monkeypatch):
 def test_ia_que_respeta_los_numeros_se_usa(monkeypatch):
     from motor import explicador
 
+    monkeypatch.setenv("BANCO_MODO", "simulado")
     monkeypatch.setenv("IA_PROVEEDOR", "gemini")
     monkeypatch.setenv("IA_API_KEY", "llave-de-prueba")
     p = fakes.cargar_propuesta_ejemplo()

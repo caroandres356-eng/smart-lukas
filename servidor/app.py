@@ -9,6 +9,7 @@ import contextlib
 import inspect
 import secrets
 import time
+from zoneinfo import ZoneInfo
 from typing import Any, Callable
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -109,7 +110,62 @@ def crear_app(repo, *, procesar_update: Callable | None = None,
             chat = next((u.chat_id for u in repo.listar_usuarios() if u.id == uid), None)
             if chat:
                 await _llamar(enviar, chat, "Listo, tu cuenta de Belo quedó conectada ✅")
-        return "<h3>Cuenta conectada. Ya puedes volver a Telegram.</h3>"
+        return """<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Lukas – Conexión exitosa</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+    }
+    .card {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 24px;
+      padding: 48px 40px;
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .icon { font-size: 72px; margin-bottom: 20px; animation: pop 0.5s ease; }
+    @keyframes pop {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    h1 { font-size: 26px; font-weight: 700; margin-bottom: 12px; color: #4ade80; }
+    p { font-size: 16px; line-height: 1.6; color: rgba(255,255,255,0.75); margin-bottom: 8px; }
+    .badge {
+      display: inline-block;
+      background: rgba(74,222,128,0.15);
+      border: 1px solid rgba(74,222,128,0.3);
+      color: #4ade80;
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 13px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">✅</div>
+    <h1>¡Cuenta conectada!</h1>
+    <p>Tu cuenta de Belo quedó vinculada con Smart Lukas.</p>
+    <p>Ya puedes volver a Telegram y usar <strong>/saldo</strong>, <strong>/cobros</strong> y más.</p>
+    <div class="badge">🔒 Solo lectura · Sin movimiento de dinero</div>
+  </div>
+</body>
+</html>"""
 
     async def _avisos():
         if enviar and crear_herramientas:
@@ -123,7 +179,7 @@ def crear_app(repo, *, procesar_update: Callable | None = None,
 
     if programar:
         from apscheduler.schedulers.asyncio import AsyncIOScheduler
-        sched = AsyncIOScheduler()
+        sched = AsyncIOScheduler(timezone=ZoneInfo("America/Bogota"))
         sched.add_job(_conciliar, "cron", hour=max(hora_avisos - 1, 0), id="conciliacion")
         sched.add_job(_avisos, "cron", hour=hora_avisos, id="avisos")
         app.state.scheduler = sched

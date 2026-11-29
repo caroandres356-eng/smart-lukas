@@ -1,17 +1,18 @@
 # servidor/
 
-Servidor FastAPI: recibe el webhook de Telegram, hace el OAuth de Belo y corre las tareas diarias.
+FastAPI sirve salud y OAuth de Belo; el proceso integrado arranca además el bot de Telegram por polling y APScheduler.
 
 | Archivo | Qué hace |
 |---|---|
 | `__init__.py` | Paquete. |
 | `app.py` | `crear_app(repo, procesar_update=, url_autorizacion=, intercambiar_codigo=, enviar=, crear_herramientas=, secreto_webhook=, programar=)`. Rutas: `GET /salud`, `POST /telegram/webhook` (secreto opcional), `GET /oauth/belo/inicio?chat_id=` (state de un solo uso, 10 min), `GET /oauth/belo/callback` (guarda el token cifrado y avisa por Telegram). Con `programar=True` usa APScheduler: conciliación y avisos diarios. |
+| `conectar.py` | `armar_conexion_belo(env, repo)` -> `ConexionBelo`: único punto de cableado. Con `BANCO_MODO=mcp`, DCR registra un cliente público con `<PUBLIC_BASE_URL>/oauth/belo/callback`; su metadata persiste fuera del repo en `BELO_OAUTH_CLIENTE_RUTA` o `~/.smart-lukas/oauth_cliente.json`. |
 | `tareas.py` | `conciliar_cobros(repo, crear_herramientas)` (marca cobrados los pagados) y `enviar_avisos(repo, crear_herramientas, enviar, avisos_activos)` (cobros vencidos/parciales, sin repetir). |
 | `ejecutor.py` | `Ejecutor(banco, repo, usuario_id=, intentos=, espera_s=, dormir=).ejecutar(op, destino=None)`: preview → confirm → consulta estado con reintentos → bitácora. Respeta `BELO_ESCRITURA_HABILITADA`; idempotente por `operacion.id`; tras timeout solo consulta estado. Si la persona aún no aprueba en Belo devuelve `ok=False` (pendiente), sin mover dinero. |
 
-- **Uso:** `app = crear_app(repo, procesar_update=..., programar=True)`; `uvicorn` lo sirve.
-- **Depende de:** `almacen/`, `fastapi`, `apscheduler`. **La usa:** arranque de despliegue.
+- **Uso:** `python scripts/arrancar.py` inicia FastAPI, el bot por polling y los jobs. `principal.py` permite construir FastAPI aparte para pruebas.
+- **Depende de:** `almacen/`, `fastapi`, `apscheduler`, `python-telegram-bot`. **La usa:** arranque de despliegue.
 - **Tests:** `tests/test_servidor.py`, `tests/test_ejecutor.py` (TestClient, sin red).
-- **Estado:** probado con fakes. El callback cancela estados rechazados o vencidos y el token MCP queda limitado a lectura. Pendiente (humano): client ID OAuth, `PUBLIC_BASE_URL` y probar `/conectar` con la cuenta de Belo; no se han consultado datos reales.
+- **Estado:** probado con fakes; los jobs diarios usan `America/Bogota`. Solo polling está integrado con el proceso desplegado. El flujo DCR es automático si `BELO_OAUTH_CLIENT_ID` queda vacío; falta probar consentimiento y lectura real desde la app.
 
-- `principal.py`: entrada de producción (`uvicorn servidor.principal:app`); `crear_desde_entorno(env)` arma la app con `DATABASE_URL`/`CIFRADO_LLAVE`. Test: `tests/test_despliegue.py`.
+- `principal.py`: `crear_desde_entorno(env)` arma FastAPI y cablea OAuth; no arranca el bot. El comando de producción es `scripts/arrancar.py`. Tests: `tests/test_despliegue.py`, `tests/test_conectar.py`.

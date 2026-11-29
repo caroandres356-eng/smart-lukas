@@ -14,7 +14,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-MODOS_BANCO = {"fakes", "simulado", "api", "mcp"}
+MODOS_BANCO = {"fakes", "simulado", "mcp"}
 PROVEEDORES_LLM = {"gemini", "groq", "deepseek", "anthropic", "ninguno"}
 
 
@@ -27,28 +27,39 @@ def validar_env(env: dict) -> tuple[list[str], list[str]]:
         return (env.get(k) or "").strip()
 
     modo = (g("BANCO_MODO") or "simulado").lower()
-    if modo not in MODOS_BANCO:
+    if modo == "api":
+        errores.append("BANCO_MODO=api no se usa en Smart Lukas; conecta exclusivamente por MCP con BANCO_MODO=mcp.")
+    elif modo not in MODOS_BANCO:
         errores.append(f"BANCO_MODO no es válido (usa: {', '.join(sorted(MODOS_BANCO))}).")
     if modo == "mcp":
-        if not g("BELO_OAUTH_CLIENT_ID"):
-            errores.append("Falta BELO_OAUTH_CLIENT_ID (necesario con BANCO_MODO=mcp).")
         if not g("CIFRADO_LLAVE"):
             errores.append("Falta CIFRADO_LLAVE (necesaria para guardar tokens de Belo cifrados).")
         if not g("PUBLIC_BASE_URL"):
             errores.append("Falta PUBLIC_BASE_URL (necesaria para el callback OAuth de Belo).")
-    if modo == "api" and not (g("BELO_API_URL") and g("BELO_API_KEY")):
-        errores.append("Faltan BELO_API_URL y/o BELO_API_KEY (necesarios con BANCO_MODO=api).")
-
+        if g("BELO_OAUTH_CLIENT_ID"):
+            avisos.append(
+                "BELO_OAUTH_CLIENT_ID definido: úsalo solo si ese cliente fue registrado con este "
+                "mismo redirect (<PUBLIC_BASE_URL>/oauth/belo/callback); el de VS Code no sirve. "
+                "Déjalo vacío para registro automático (DCR) en el primer /conectar.")
+        else:
+            avisos.append(
+                "BELO_OAUTH_CLIENT_ID vacío: Smart Lukas registrará su cliente OAuth público ante "
+                "Belo en el primer /conectar (DCR) y lo guardará en banco/datos/oauth_cliente.json.")
     llm = (g("LLM_PROVEEDOR") or "ninguno").lower()
     if llm not in PROVEEDORES_LLM:
         errores.append(f"LLM_PROVEEDOR no es válido (usa: {', '.join(sorted(PROVEEDORES_LLM))}).")
     elif llm != "ninguno" and not g("LLM_API_KEY"):
         errores.append("Falta LLM_API_KEY (LLM_PROVEEDOR pide una llave).")
+    if llm != "ninguno" and modo in ("api", "mcp"):
+        errores.append(
+            "LLM_PROVEEDOR solo puede usarse con BANCO_MODO=fakes|simulado: no se envían datos "
+            "reales de Belo al modelo. Pon LLM_PROVEEDOR=ninguno o BANCO_MODO=simulado.")
     if llm == "anthropic" and not g("LLM_MODELO"):
         errores.append("Falta LLM_MODELO (Anthropic requiere el identificador de un modelo habilitado).")
 
-    if (g("TELEGRAM_MODO") or "polling").lower() == "webhook" and not g("PUBLIC_BASE_URL"):
-        errores.append("Falta PUBLIC_BASE_URL (necesaria con TELEGRAM_MODO=webhook).")
+    telegram_modo = (g("TELEGRAM_MODO") or "polling").lower()
+    if telegram_modo != "polling":
+        errores.append("TELEGRAM_MODO debe ser polling; webhook aún no está integrado con FastAPI.")
 
     if not g("TELEGRAM_BOT_TOKEN"):
         avisos.append("TELEGRAM_BOT_TOKEN vacío: el bot no arranca (solo servidor).")
@@ -93,49 +104,16 @@ def main(argv: list[str] | None = None) -> int:
 
     import uvicorn
 
-    from agente.herramientas import Contexto, Herramientas
     from agente.llm import crear_cliente
     from almacen.repositorio import Repositorio
-    from banco.fabrica import obtener_banco, obtener_banco_mcp_usuario
-    from banco.mcp_cliente import FlujoOAuthMcp
     from canales.telegram_bot import BotLukas, crear_aplicacion, ejecutar
     from servidor.app import crear_app
+    from servidor.conectar import armar_conexion_belo
 
     repo = Repositorio(env.get("DATABASE_URL") or None, env.get("CIFRADO_LLAVE") or None)
-    modo_banco = (env.get("BANCO_MODO") or "simulado").strip().lower()
-    public_base_url = (env.get("PUBLIC_BASE_URL") or "").rstrip("/")
-    flujo_oauth = None
-    iniciar_oauth = completar_oauth = None
-    redirect_uri = ""
-    if modo_banco == "mcp":
-        redirect_uri = public_base_url + "/oauth/belo/callback"
-        flujo_oauth = FlujoOAuthMcp(
-            repo, env.get("BELO_MCP_URL") or "https://b2b.belo.app/mcp",
-            env["BELO_OAUTH_CLIENT_ID"].strip(),
-        )
-
-        async def iniciar_oauth(usuario_id: int, state: str) -> str:
-            return await flujo_oauth.iniciar(usuario_id, state, redirect_uri)
-
-        async def completar_oauth(state: str, code: str, error: str, issuer: str) -> list[str]:
-            return await flujo_oauth.completar(state, code, error, issuer)
-
-        banco = None
-    else:
-        banco = obtener_banco()
-
-    def crear_herramientas(uid: int) -> Herramientas:
-        banco_usuario = (
-            obtener_banco_mcp_usuario(
-                repo, uid, client_id=env["BELO_OAUTH_CLIENT_ID"].strip(), redirect_uri=redirect_uri
-            )
-            if modo_banco == "mcp"
-            else banco
-        )
-        return Herramientas(Contexto(
-            repo=repo, usuario_id=uid, banco=banco_usuario,
-            fuente_datos="belo" if modo_banco == "mcp" else "simulado",
-        ))
+    conexion = armar_conexion_belo(env, repo)
+    public_base_url = conexion.public_base_url
+    flujo_oauth = conexion if conexion.oauth_activo else None
 
     def url_conectar(usuario_id: int) -> str | None:
         if flujo_oauth is None:
@@ -145,9 +123,9 @@ def main(argv: list[str] | None = None) -> int:
             return None
         return f"{public_base_url}/oauth/belo/inicio?{urlencode({'chat_id': usuario.chat_id})}"
 
-    app = crear_app(repo, crear_herramientas=crear_herramientas,
+    app = crear_app(repo, crear_herramientas=conexion.crear_herramientas,
                     secreto_webhook=env.get("TELEGRAM_WEBHOOK_SECRETO") or None,
-                    iniciar_oauth=iniciar_oauth, completar_oauth=completar_oauth,
+                    iniciar_oauth=conexion.iniciar_oauth, completar_oauth=conexion.completar_oauth,
                     programar=True, hora_avisos=int(env.get("HORA_AVISOS") or 9))
     puerto = int(env.get("PORT") or 8080)
     servidor = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=puerto, log_level="info"))
@@ -165,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     bot = BotLukas(
-        repo, crear_herramientas, crear_cliente(env),
+        repo, conexion.crear_herramientas, crear_cliente(env),
         url_conectar=url_conectar if flujo_oauth is not None else None,
     )
     ejecutar(crear_aplicacion(token, bot), env)

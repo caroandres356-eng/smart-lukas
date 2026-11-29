@@ -16,13 +16,16 @@ from __future__ import annotations
 import os
 import re
 from decimal import Decimal
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 from core.modelos import Propuesta, Veredicto
 from motor.rutas import RUTA_A, fmt_cop, fmt_usd
 
-load_dotenv()  # una sola vez al importar; no pisa variables que ya existan
+# Una sola vez al importar; no pisa variables que ya existan. Ruta explícita del repo para no
+# levantar por accidente un .env de un directorio padre (p. ej. al correr dentro de otra carpeta).
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
 TIMEOUT_IA_S = 5.0
 PROVEEDORES_IA = ("gemini", "groq")
@@ -167,6 +170,9 @@ def _pedir_a_ia(proveedor: str, llave: str, texto: str) -> str:
 def explicar(propuesta: Propuesta) -> str:
     """Texto en lenguaje simple: qué llegó, qué se reservó, qué ruta y por qué, qué necesita aprobación y cuánto se gana."""
     texto = plantilla(propuesta)
+    modo_banco = (os.getenv("BANCO_MODO") or "fakes").strip().lower()
+    if modo_banco not in ("fakes", "simulado"):
+        return texto
     proveedor = (os.getenv("IA_PROVEEDOR") or "plantillas").strip().lower()
     llave = (os.getenv("IA_API_KEY") or "").strip()
     if proveedor not in PROVEEDORES_IA or not llave:
