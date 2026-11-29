@@ -9,14 +9,12 @@ import streamlit as st
 
 from motor.metas import CAMPOS_EDITABLES, ReglaInvalida, cambiar_regla
 from ui import componentes, datos
-
-MODOS_SIMULADOS = ("fakes", "simulado")
+from ui.estado import MODOS_SIMULADOS, es_simulado  # noqa: F401 (MODOS_SIMULADOS se reexporta)
 
 
 def _encabezado(titulo: str, subtitulo: str = "") -> None:
     """Mismo encabezado que el resto de pantallas; la insignia "Datos simulados" solo si el banco no es real."""
-    simulado = st.session_state.get("modo", "fakes") in MODOS_SIMULADOS
-    componentes.encabezado(titulo, subtitulo, simulado=simulado)
+    componentes.encabezado(titulo, subtitulo, simulado=es_simulado())
 
 
 def _form_monto(clave: str, etiqueta: str):

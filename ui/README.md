@@ -24,5 +24,5 @@ Pantallas de Streamlit; cada módulo expone `render()`. Se lanzan con `streamlit
 | `redes_escenarios.py` | Pagos y redes (`elegir_red`) y Escenarios (variación del dólar / atraso de cobros sobre el saldo seguro). |
 | `ajustes.py` | Descargas Excel/Word, estado de Belo/Telegram y avisos. |
 
-- Etiqueta "Datos simulados" visible con banco simulado/fakes. Base: `DATABASE_URL` (SQLite local por defecto).
+- Etiqueta "Datos simulados" visible con banco simulado/fakes (`estado.es_simulado()`); con `api`/`mcp` no aparece, salvo en Pagos y redes (redes de ejemplo). Base: `DATABASE_URL` (SQLite local por defecto).
 - **Tests:** `tests/test_ui_pantallas.py` (AppTest por pantalla). **Estado:** simulado; redes de ejemplo hasta tener MCP real.

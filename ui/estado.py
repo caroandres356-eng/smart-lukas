@@ -72,6 +72,14 @@ def pendiente_diseno() -> None:
     st.info("Persona 3: pendiente diseño final")
 
 
+MODOS_SIMULADOS = ("fakes", "simulado")
+
+
+def es_simulado() -> bool:
+    """True si el banco de la sesión no es Belo real (BANCO_MODO fakes o simulado)."""
+    return st.session_state.get("modo", "fakes") in MODOS_SIMULADOS
+
+
 def etiqueta_fuente(fuente: str) -> None:
     if fuente == "simulado":
         st.caption("🧪 **Datos simulados**")

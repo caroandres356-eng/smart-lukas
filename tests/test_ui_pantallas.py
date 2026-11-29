@@ -234,3 +234,42 @@ def test_datos_agregar_y_leer(tmp_path):
 def test_monto_invalido(malo):
     with pytest.raises(ValueError):
         datos.monto_valido(malo)
+
+
+ETIQUETA_SEGUN_MODO = [("panorama", "render"), ("ajustes", "render"), ("redes_escenarios", "render_escenarios")]
+
+
+def _captions(at) -> str:
+    return " ".join(str(c.value) for c in at.caption)
+
+
+@pytest.mark.parametrize("modo,esperada", [("simulado", True), ("mcp", False)])
+@pytest.mark.parametrize("modulo,fn", ETIQUETA_SEGUN_MODO)
+def test_etiqueta_simulado_segun_modo(modulo, fn, modo, esperada):
+    def script(modulo, fn, modo):
+        import importlib
+
+        import streamlit as st
+
+        from ui import estado
+        estado.inicializar()
+        st.session_state["modo"] = modo
+        getattr(importlib.import_module(f"ui.{modulo}"), fn)()
+
+    at = AppTest.from_function(script, args=(modulo, fn, modo), default_timeout=30).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    assert ("Datos simulados" in _captions(at)) == esperada
+
+
+def test_redes_siempre_rotula_simulado():
+    def script():
+        import streamlit as st
+
+        from ui import estado, redes_escenarios
+        estado.inicializar()
+        st.session_state["modo"] = "mcp"
+        redes_escenarios.render_redes()
+
+    at = AppTest.from_function(script, default_timeout=30).run()
+    assert not at.exception
+    assert "Datos simulados" in _captions(at)

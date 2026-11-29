@@ -21,7 +21,7 @@ def render() -> None:
     s = st.session_state
     repo, uid = datos.repo_sesion()
     st.title("Reportes y ajustes")
-    if s["modo"] != "real":
+    if estado.es_simulado():
         estado.etiqueta_fuente("simulado")
     t1, t2 = st.tabs(["Reportes", "Conexiones y avisos"])
     with t1:
@@ -31,7 +31,8 @@ def render() -> None:
         st.download_button("Descargar Excel", _bytes(generar_excel, "reporte.xlsx", d), "reporte.xlsx")
         st.download_button("Descargar Word", _bytes(generar_word, "reporte.docx", d), "reporte.docx")
     with t2:
-        st.write("**Belo:** " + ("modo real" if s["modo"] == "real" else f"modo {s['modo']} (sin conexión real)"))
+        st.write("**Belo:** " + (f"modo {s['modo']} (conexión real)" if not estado.es_simulado()
+                                  else f"modo {s['modo']} (sin conexión real)"))
         hay_token = os.getenv("TELEGRAM_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN")
         st.write("**Telegram:** " + ("token configurado" if hay_token else "sin token: llena `.env` y reinicia"))
         st.caption("Para conectar Belo se usa el enlace de OAuth del servidor; la conexión real la prueba una persona.")

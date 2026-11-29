@@ -11,7 +11,7 @@ def render() -> None:
     s = st.session_state
     repo, uid = datos.repo_sesion()
     st.title("Panorama")
-    if s["modo"] in ("simulado", "fakes"):
+    if estado.es_simulado():
         estado.etiqueta_fuente("simulado")
     ss = datos.saldo_seguro_sesion(repo, uid, s["banco"], s["reloj"].hoy(), s["politica"])
     if not ss.determinable:

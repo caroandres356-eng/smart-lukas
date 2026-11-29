@@ -18,7 +18,7 @@ def _delta(nuevo: Decimal, base: Decimal) -> str | None:
 
 def render_redes() -> None:
     st.title("Pagos y redes")
-    estado.etiqueta_fuente("simulado")
+    estado.etiqueta_fuente("simulado")  # siempre: las redes son de ejemplo (datos.REDES_EJEMPLO)
     activo = st.selectbox("Activo", ["USDC", "USDT"])
     tope = st.text_input("Comisión máxima que aceptas (opcional)", value="")
     try:
@@ -37,7 +37,8 @@ def render_escenarios() -> None:
     s = st.session_state
     repo, uid = datos.repo_sesion()
     st.title("Escenarios")
-    estado.etiqueta_fuente("simulado")
+    if estado.es_simulado():  # los saldos vienen del banco: con Belo real son reales
+        estado.etiqueta_fuente("simulado")
     var = Decimal(str(st.slider("Cambio del dólar (%)", -20, 20, 0)))
     atraso = st.slider("Atraso de tus cobros (días)", 0, 30, 0)
     base = datos.saldo_seguro_sesion(repo, uid, s["banco"], s["reloj"].hoy(), s["politica"])
