@@ -21,6 +21,7 @@ RECORTE_MAX_PCT = Decimal("30")  # tope de recorte razonable por categoría
 CAMPOS_ENTEROS = {"vence_en_segundos", "max_interrupciones_dia"}
 CAMPOS_EDITABLES = CAMPOS_ENTEROS | {
     "auto_max_usd_por_operacion", "auto_max_usd_por_dia", "impuestos_pct", "colchon_usd",
+    "presupuesto_mensual_usd",
 }
 
 

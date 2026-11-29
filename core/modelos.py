@@ -196,6 +196,7 @@ class Politica(_Base):
     vence_en_segundos: int = Field(ge=0)
     max_interrupciones_dia: int = Field(ge=0)
     reglas_aprendidas: list[CambioPolitica] = Field(default_factory=list)
+    presupuesto_mensual_usd: Optional[Decimal] = Field(default=None, ge=0, description="0 o vacío = sin presupuesto.")
 
 
 # --------------------------------------------------------------------------- copiloto (0.3)

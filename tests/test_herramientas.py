@@ -40,7 +40,7 @@ def crear(tmp_path, usdc="1000", depositos=None):
 def test_cada_herramienta_tiene_schema():
     h = Herramientas(Contexto(repo=None, usuario_id=1, banco=None))
     nombres = {d["name"] for d in h.definiciones()}
-    assert len(nombres) == 19 and nombres == set(DEFINICIONES)
+    assert len(nombres) == 20 and nombres == set(DEFINICIONES)
     assert not any(n.startswith("belo_") for n in nombres)
 
 

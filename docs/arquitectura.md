@@ -23,7 +23,7 @@ flowchart TD
 | `core/` | Contrato: modelos y puertos | `modelos.py`, `puertos.py` | todas |
 | `almacen/` | Persistencia SQLAlchemy: usuarios, tokens cifrados, políticas, cobros, metas | `repositorio.py`, `cifrado.py` | bot, agente, servidor |
 | `banco/` | Adaptadores de banco, mercado y reloj; OAuth MCP solo lectura | `fabrica.py` (`obtener_banco_belo`), `simulado.py`, `belo_mcp.py`, `mcp_cliente.py` | motor, ui |
-| `motor/` | Política, rutas, decisor, saldo seguro con gastos fijos y extracción numérica | `decisor.py`, `rutas.py`, `saldo_seguro.py`, `explicador.py`, `cobrador.py`, `metas.py`, `redes.py`, `verificador.py`, `reportes.py`, `avisos.py` | ui, agente, aprobaciones |
+| `motor/` | Política, rutas, decisor, saldo seguro con gastos fijos y extracción numérica | `decisor.py`, `rutas.py`, `saldo_seguro.py`, `explicador.py`, `cobrador.py`, `metas.py`, `redes.py`, `verificador.py`, `reportes.py`, `avisos.py`, `presupuesto.py` | ui, agente, aprobaciones |
 | `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
 | `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero), verificación numérica y respuesta legible de respaldo | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
 | `canales/` | Bot de Telegram en polling con menú visible; identifica datos simulados y registra decisiones localmente sin aprobar pagos en Belo | `telegram_bot.py` | `scripts/arrancar.py` |

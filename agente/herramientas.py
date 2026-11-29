@@ -17,7 +17,7 @@ from typing import Any, Callable
 from pydantic import BaseModel
 
 from core.modelos import CobroEsperado, Compromiso, Meta, Operacion, Politica, RedTransferencia
-from motor import cambios_pendientes, cobrador, metas as motor_metas, redes as motor_redes
+from motor import cambios_pendientes, cobrador, metas as motor_metas, presupuesto as motor_presupuesto, redes as motor_redes
 from motor.cobrador import Deposito
 from motor.decisor import evaluar
 from motor.metas import Gasto, ReglaInvalida
@@ -103,6 +103,7 @@ DEFINICIONES: dict[str, tuple[str, dict]] = {
     "ver_gastos": ("Gasto promedio mensual por categoría.", _obj({"meses": _I})),
     "ver_metas": ("Metas y si se pueden cumplir sin romper colchón.", _obj({})),
     "ver_reglas": ("Reglas vigentes (topes, colchón, impuestos).", _obj({})),
+    "ver_presupuesto": ("Gastado en el mes (observado) vs presupuesto mensual en USD.", _obj({})),
     "ver_bitacora": ("Últimos eventos registrados.", _obj({"limite": _I})),
     "simular_escenario": ("Saldo seguro si los cobros se atrasan o el cambio varía.",
                           _obj({"atraso_cobro_dias": _I, "variacion_cambio_pct": _N})),
@@ -245,6 +246,11 @@ class Herramientas:
     def _ver_reglas(self):
         return {"reglas": self._politica()}
 
+    def _ver_presupuesto(self):
+        est = motor_presupuesto.estado_presupuesto(self._politica().presupuesto_mensual_usd, self._gastos(),
+                                                   self.ctx.hoy())
+        return {"presupuesto": est, **({} if est.definido else {"nota": "No hay presupuesto mensual definido."})}
+
     def _ver_bitacora(self, limite: int = 20):
         filas = self.ctx.repo.listar_bitacora(self.ctx.usuario_id)[-max(1, int(limite)):]
         return {"eventos": [{"evento": f.evento, "detalle": json.loads(f.detalle_json)} for f in filas]}
@@ -374,6 +380,13 @@ class Herramientas:
         if res["estado"] != "bloqueada":
             self.ctx.repo.registrar("propuesta_preparada", {"fecha": self.ctx.hoy().isoformat(),
                                     "monto_usd": str(usd)}, self.ctx.usuario_id)
+        if usd is not None and res["estado"] != "bloqueada":
+            est = motor_presupuesto.estado_presupuesto(self._politica().presupuesto_mensual_usd,
+                                                       self._gastos(), self.ctx.hoy())
+            if motor_presupuesto.excede(est, usd):
+                res["aviso_presupuesto"] = (
+                    f"Ojo: este pago te haría pasar tu presupuesto de {est.mes} (llevas {est.gastado_usd} de "
+                    f"{est.presupuesto_usd} USD).")
         return {**res, "verificacion": ver.resultado, "aviso_destinatario": ver.motivo,
                 "operacion": op, "ejecutada": False,
                 "siguiente_paso": "La persona debe aprobarla en Belo."}

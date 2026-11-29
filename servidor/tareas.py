@@ -70,4 +70,26 @@ def enviar_avisos(repo, crear_herramientas: Callable[[int], object], enviar: Cal
                 repo.registrar("avisos:fallo_envio", {"cobro_id": c.get("cobro_id")}, u.id)
                 continue
             enviados += 1
+        enviados += _avisar_presupuesto(repo, u, crear_herramientas, enviar)
     return enviados
+
+
+def _avisar_presupuesto(repo, u, crear_herramientas, enviar) -> int:
+    """Avisa al 80 % y al 100 % del presupuesto mensual, una vez por mes y umbral."""
+    from motor import presupuesto as pres
+
+    try:
+        res = crear_herramientas(u.id).ejecutar("ver_presupuesto", {})
+    except Exception as e:  # noqa: BLE001
+        repo.registrar("avisos:error", {"error": str(e)}, u.id)
+        return 0
+    if not res.get("ok") or not res.get("presupuesto"):
+        return 0
+    est = pres.EstadoPresupuesto.model_validate(res["presupuesto"])
+    umbral = pres.umbral_alcanzado(est)
+    if umbral is None or not repo.marcar_aviso(u.id, f"presupuesto_{umbral}:{est.mes}"):
+        return 0
+    if enviar(u.chat_id, pres.texto_aviso(est, umbral)) is False:
+        repo.registrar("avisos:fallo_envio", {"presupuesto": est.mes}, u.id)
+        return 0
+    return 1
