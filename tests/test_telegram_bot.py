@@ -293,3 +293,13 @@ def test_direccion_pegada_vencida_avisa(tmp_path, monkeypatch):
     u = upd("http://127.0.0.1:8765/callback?code=COD&state=VIEJO")
     correr(bot.texto(u, SimpleNamespace(bot=None)))
     assert "/conectar" in u.message.respuestas[0]
+
+
+def test_extraer_retorno_tolera_copias_del_celular():
+    from canales.telegram_bot import extraer_retorno_oauth
+    esperado = {"code": "C1", "state": "S1"}
+    assert extraer_retorno_oauth("127.0.0.1:8765/callback?code=C1&state=S1") == esperado  # sin http://
+    assert extraer_retorno_oauth("code=C1&state=S1") == esperado  # solo la consulta
+    assert extraer_retorno_oauth("aquí va: callback?code=C1&state=S1 gracias") == esperado
+    assert extraer_retorno_oauth("state=S1") is None  # sin código
+    assert extraer_retorno_oauth("mi presupuesto es 2000") is None

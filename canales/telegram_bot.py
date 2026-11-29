@@ -120,15 +120,26 @@ def _resumir_cobros(cobros: list) -> str:
 def extraer_retorno_oauth(texto: str) -> dict | None:
     """Parámetros de la dirección de retorno de Belo pegada en el chat, o None si no lo es.
 
-    Solo acepta direcciones de loopback (``127.0.0.1``/``localhost``) con ``state`` y ``code``/``error``.
+    Acepta la dirección de loopback (``127.0.0.1``/``localhost``) con o sin ``http://`` (en el celular a
+    veces se copia sin el esquema) o solo la parte ``code=…&state=…``. Siempre exige ``state`` y
+    ``code``/``error``; el servidor además valida que el ``state`` sea un /conectar vigente de esa persona.
     """
     import re
-    from urllib.parse import parse_qs, urlparse
+    from urllib.parse import parse_qs
 
-    m = re.search(r"https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/\S*", texto or "")
-    if not m:
-        return None
-    q = {k: v[0] for k, v in parse_qs(urlparse(m.group(0)).query).items() if v}
+    t = (texto or "").strip()
+    m = re.search(r"(?:https?://)?(?:127\.0\.0\.1|localhost)(?::\d+)?/\S*", t)
+    if m:
+        consulta = m.group(0).partition("?")[2]
+    elif re.search(r"https?://", t):
+        return None  # una dirección de otro sitio no es el retorno de Belo
+    else:
+        # Solo la parte de la consulta, p. ej. "code=…&state=…" (o "callback?code=…&state=…").
+        trozo = next((p for p in t.split() if "state=" in p), "")
+        if not trozo:
+            return None
+        consulta = trozo.split("?", 1)[-1]
+    q = {k: v[0] for k, v in parse_qs(consulta).items() if v}
     if "state" not in q or not ({"code", "error"} & q.keys()):
         return None
     return q
@@ -232,8 +243,10 @@ class BotLukas:
         pasos = ("Toca el botón, entra a Belo con tu usuario y autoriza el acceso.\n\n")
         if self.oauth_manual:
             pasos = ("1️⃣ Toca el botón, entra a Belo con tu usuario y autoriza el acceso.\n"
-                     "2️⃣ Al final el navegador abrirá una página que *no carga* (127.0.0.1). Es normal.\n"
-                     "3️⃣ Copia la *dirección completa* de esa página (barra de arriba) y pégala aquí en el chat.\n\n")
+                     "2️⃣ Al final se abrirá una página que *no carga* (dirección con 127.0.0.1). Es normal.\n"
+                     "3️⃣ Copia esa dirección y pégala aquí en el chat:\n"
+                     "   • En el navegador de Telegram: menú ⋮ (arriba) → *Copiar enlace*.\n"
+                     "   • En Chrome o Safari: toca la barra de direcciones → *Copiar*.\n\n")
         # El link va en un botón: dentro de texto Markdown, el "_" de chat_id rompe el formato.
         await responder(
             update.message,
