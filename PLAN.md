@@ -175,4 +175,9 @@ Telegram ─┐                          ┌─ Web Streamlit (panorama)
   recorre punta a punta con `.env` vacío: mensaje falso de Telegram → agente (LLM `ninguno`) → motor → banco
   simulado → respuesta y aprobación en bandeja. Imprime OK/FALLA por paso. Escribir `docs/PR_RESUMEN.md` (texto del PR hacia
   `develop`: qué se hizo + lo que queda en `PENDIENTES.md`). *Hecho:* todo pasa y el resumen existe.
+- [x] **7.3 Endurecimiento tras la revisión.** Incorporar gastos fijos al saldo seguro; parsear las formas MCP
+  cubiertas por fixtures; limpiar flujos OAuth rechazados/vencidos; evitar números de lista como cifras y producir
+  respuestas legibles; etiquetar simulaciones en Telegram y no presentar botones locales como aprobación en Belo;
+  aislar sesiones web y bloquear MCP en la UI sin identidad. *Hecho:* tests enfocados y suite completa con fakes;
+  conexión y lectura reales quedan para una persona en `PENDIENTES.md`.
 

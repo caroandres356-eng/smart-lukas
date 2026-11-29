@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal as D
 
-from core.modelos import CobroEsperado, Compromiso
+from core.modelos import CobroEsperado, Compromiso, GastoFijo
 from motor.saldo_seguro import calcular_saldo_seguro
 
 HOY = date(2026, 11, 1)
@@ -49,3 +49,34 @@ def test_variacion_cambio_afecta_colt():
 def test_fuera_de_horizonte_se_ignora():
     r = calcular_saldo_seguro({"USDT": D("100")}, [_comp("90", 30)], [], HOY, horizonte_dias=10)
     assert r.comprometido_usd == D("0.00")
+
+
+def test_gastos_fijos_se_reservan_en_sus_fechas():
+    gastos = [
+        GastoFijo(nombre="arriendo", monto_cop=D("1800000"), dia=5),
+        GastoFijo(nombre="internet", monto_cop=D("120000"), dia=10),
+    ]
+    r = calcular_saldo_seguro(
+        {"USDC": D("1000")}, [], [], HOY, colchon_usd=D("200"),
+        tasas_usd={"COP": D("0.00025")}, gastos_fijos=gastos,
+    )
+    assert r.determinable
+    assert r.comprometido_usd == D("480.00")
+    assert r.libre_usd == D("320.00")
+    assert [p.fecha for p in r.linea] == [date(2026, 11, 5), date(2026, 11, 10)]
+
+
+def test_gastos_fijos_sin_tasa_cop_dejan_saldo_indeterminable():
+    r = calcular_saldo_seguro(
+        {"USDC": D("1000")}, [], [], HOY,
+        gastos_fijos=[GastoFijo(nombre="arriendo", monto_cop=D("1800000"), dia=5)],
+    )
+    assert not r.determinable and r.faltantes == ["COP"]
+
+
+def test_gastos_fijos_se_repite_cada_mes_en_el_horizonte():
+    r = calcular_saldo_seguro(
+        {"USDC": D("1000")}, [], [], HOY, horizonte_dias=40, tasas_usd={"COP": D("0.00025")},
+        gastos_fijos=[GastoFijo(nombre="arriendo", monto_cop=D("1800000"), dia=5)],
+    )
+    assert r.comprometido_usd == D("900.00")

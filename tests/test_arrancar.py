@@ -13,10 +13,21 @@ def test_mcp_sin_client_id_falla():
     assert any("BELO_OAUTH_CLIENT_ID" in e for e in errores)
 
 
+def test_mcp_exige_callback_publico_y_cifrado():
+    errores, _ = validar_env({"BANCO_MODO": "mcp", "BELO_OAUTH_CLIENT_ID": "id-falso"})
+    assert any("PUBLIC_BASE_URL" in e for e in errores)
+    assert any("CIFRADO_LLAVE" in e for e in errores)
+
+
 def test_llm_sin_llave_y_webhook_sin_url():
     errores, _ = validar_env({"LLM_PROVEEDOR": "groq", "TELEGRAM_MODO": "webhook"})
     assert any("LLM_API_KEY" in e for e in errores)
     assert any("PUBLIC_BASE_URL" in e for e in errores)
+
+
+def test_anthropic_exige_modelo_explicito():
+    errores, _ = validar_env({"LLM_PROVEEDOR": "anthropic", "LLM_API_KEY": "llave-falsa"})
+    assert any("LLM_MODELO" in e for e in errores)
 
 
 def test_valores_invalidos():

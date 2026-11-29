@@ -1,7 +1,8 @@
 """Punto de entrada: `streamlit run app.py`.
 
-Carga el .env, obtiene banco/mercado/reloj desde banco/fabrica.py (por defecto BANCO_MODO=fakes)
-y muestra las pantallas con navegación arriba. Si un módulo aún no está implementado, la pantalla
+Carga el .env, obtiene banco/mercado/reloj desde banco/fabrica.py (por defecto BANCO_MODO=fakes;
+.env.example usa simulado) y muestra las pantallas con navegación arriba. La web no conecta cuentas MCP
+sin identidad por usuario. Si un módulo aún no está implementado, la pantalla
 muestra un aviso con el responsable en vez de romperse.
 """
 
@@ -10,12 +11,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
+import httpx
+import httpx2
+from mcp.client.auth.exceptions import OAuthFlowError
 from dotenv import load_dotenv
 
 load_dotenv()
 
 import streamlit as st  # noqa: E402
 
+from banco.belo_mcp import ErrorConsultaBelo  # noqa: E402
 from ui import (ajustes, bandeja, cierre, componentes, estado, gestion, operaciones, pago, panel,  # noqa: E402
                 panorama, politica, redes_escenarios, rutas)
 
@@ -42,13 +47,15 @@ PANTALLAS: list[tuple[str, Callable[[], None], str, str]] = [
 
 
 def _segura(render: Callable[[], None]) -> Callable[[], None]:
-    """Envuelve una pantalla: si algo aún no está implementado, muestra el aviso en vez de romperse."""
+    """Evita romper la navegación y no presenta como cero una consulta bancaria fallida."""
 
     def pantalla() -> None:
         try:
             render()
         except NotImplementedError as e:
             estado.aviso_pendiente(str(e))
+        except (ErrorConsultaBelo, httpx.HTTPError, httpx2.HTTPError, OAuthFlowError):
+            st.error("Belo no respondió o la cuenta no está autorizada. No se usará un saldo de respaldo.")
 
     return pantalla
 

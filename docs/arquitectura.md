@@ -22,13 +22,13 @@ flowchart TD
 |---|---|---|---|
 | `core/` | Contrato: modelos y puertos | `modelos.py`, `puertos.py` | todas |
 | `almacen/` | Persistencia SQLAlchemy: usuarios, tokens cifrados, políticas, cobros, metas | `repositorio.py`, `cifrado.py` | bot, agente, servidor |
-| `banco/` | Adaptadores de banco, mercado y reloj | `fabrica.py` (`obtener_banco_belo`), `simulado.py`, `belo_mcp.py`, `mcp_cliente.py` | motor, ui |
-| `motor/` | Política, rutas, decisor, explicador | `decisor.py`, `rutas.py`, `saldo_seguro.py`, `cobrador.py`, `metas.py`, `redes.py`, `verificador.py`, `reportes.py`, `avisos.py` | ui, aprobaciones |
+| `banco/` | Adaptadores de banco, mercado y reloj; OAuth MCP solo lectura | `fabrica.py` (`obtener_banco_belo`), `simulado.py`, `belo_mcp.py`, `mcp_cliente.py` | motor, ui |
+| `motor/` | Política, rutas, decisor, saldo seguro con gastos fijos y extracción numérica | `decisor.py`, `rutas.py`, `saldo_seguro.py`, `explicador.py`, `cobrador.py`, `metas.py`, `redes.py`, `verificador.py`, `reportes.py`, `avisos.py` | ui, agente, aprobaciones |
 | `aprobaciones/` | Bandeja de aprobaciones | `bandeja.py` | ui |
-| `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero) y cliente LLM | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
-| `canales/` | Canales de entrada: bot de Telegram (comandos, texto libre → agente, botones, reportes) | `telegram_bot.py` | arranque local, servidor |
+| `agente/` | Herramientas propias del LLM (17, validadas por el motor, nunca ejecutan dinero), verificación numérica y respuesta legible de respaldo | `herramientas.py`, `agente.py`, `llm.py`, `deepseek_cliente.py` | bot, motor |
+| `canales/` | Bot de Telegram; identifica datos simulados y registra decisiones localmente sin aprobar pagos en Belo | `telegram_bot.py` | arranque local, servidor |
 | `servidor/` | FastAPI: webhook de Telegram, OAuth de Belo, avisos y conciliación diarios (APScheduler), ejecutor de operaciones aprobadas | `app.py`, `tareas.py`, `ejecutor.py`, `principal.py` (entrada de producción) | despliegue (`docs/despliegue.md`) |
-| `ui/` | Pantallas Streamlit (demo + Panorama, Cobros, Compromisos y metas, Reglas, Pagos y redes, Escenarios, Bitácora, Reportes y ajustes; leen del almacén vía `datos.py`) | `panorama.py`, `gestion.py`, `redes_escenarios.py`, `ajustes.py`, `datos.py` | `app.py` |
+| `ui/` | Pantallas Streamlit; aísla datos por sesión y bloquea MCP porque aún no hay identidad/OAuth web por usuario | `panorama.py`, `gestion.py`, `redes_escenarios.py`, `ajustes.py`, `datos.py` | `app.py` |
 | `analisis/` | Escenarios del dólar (reutiliza `motor.rutas`) | `escenarios.py` | ui |
 | `viz/` | Gráficos de la UI (evolución, flujo, reparto, rutas) | `estilo.py`, `flujo.py`, `evolucion.py` | ui |
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py`, `contra_agente.py` (ataques al agente) | CLI |
@@ -39,7 +39,7 @@ flowchart TD
 
 ## Flujo de un mensaje de Telegram hasta Belo (objetivo)
 
-Telegram → bot → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → bandeja (aprobación de la persona) → adaptador de banco → Belo MCP. Hoy existen el agente (`agente/agente.py`) y el bot (`canales/telegram_bot.py`, probado con fakes); el servidor (`servidor/app.py`) recibe el webhook y el OAuth de Belo (probado con fakes; el ejecutor `servidor/ejecutor.py` se prueba con el Belo simulado; faltan las credenciales reales).
+Telegram → bot → OAuth de lectura por usuario → agente (elige herramienta propia) → motor (reglas, colchón, verificación) → adaptador MCP de solo lectura. Las operaciones siguen un flujo separado: se preparan en el motor y requieren consentimiento de la persona en Belo; los botones Telegram solo registran una decisión local. El flujo OAuth, incluidos rechazo y expiración, está probado con fakes; la conexión y lectura de cuenta real corresponden a una persona. La UI web no usa MCP hasta contar con identidad y OAuth web por usuario.
 
 ## Real vs simulado
 
@@ -47,6 +47,6 @@ Telegram → bot → agente (elige herramienta propia) → motor (reglas, colch�
 |---|---|
 | Motor, bandeja, UI | Real (sobre datos simulados) |
 | Banco | Simulado (`BANCO_MODO=simulado`) |
-| Belo MCP/API | Esqueleto, pendiente de credenciales |
+| Belo MCP | Adaptador OAuth de solo lectura probado con servidor falso; sin conexión real ni lectura de datos de una cuenta. Consentimiento real pendiente de una persona. |
 | TRM | Real vía Socrata, con caché |
 | LLM | Plantillas; DeepSeek pendiente de llave |

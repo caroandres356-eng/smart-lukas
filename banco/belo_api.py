@@ -118,13 +118,18 @@ def _serializar_operacion(op: Operacion) -> dict[str, Any]:
 
 
 def _parsear_saldos(datos: Any) -> list[Saldo]:
-    items = datos.get("balances", []) if isinstance(datos, Mapping) else datos
+    if isinstance(datos, Mapping):
+        items = _obtener_campo(datos, "balances", "data", default=None)
+        if items is None:
+            raise ValueError(f"Respuesta de saldos sin colección: {datos!r}")
+    else:
+        items = datos
     if not isinstance(items, list):
         raise ValueError(f"Respuesta de saldos inválida: {datos!r}")
     return [
         Saldo(
-            moneda=_obtener_campo(item, "currency", "moneda"),
-            monto=_a_decimal(_obtener_campo(item, "amount", "monto")),
+            moneda=_obtener_campo(item, "currency", "currencyCode", "moneda"),
+            monto=_a_decimal(_obtener_campo(item, "amount", "available", "monto")),
             fuente="belo",
         )
         for item in items
@@ -147,23 +152,34 @@ def _parsear_cotizacion(datos: Any, *, desde: Moneda, hacia: Moneda) -> Cotizaci
 
 def _parsear_rendimiento(datos: Any, *, moneda: Moneda) -> Rendimiento:
     cuerpo = datos
-    if isinstance(datos, Mapping) and "yields" in datos and isinstance(datos["yields"], list):
-        cuerpo = datos["yields"]
+    if isinstance(datos, Mapping):
+        for clave in ("yields", "data", "balances"):
+            if clave in datos and isinstance(datos[clave], list):
+                cuerpo = datos[clave]
+                break
     if isinstance(cuerpo, list):
         encontrado = next(
             (
                 item
                 for item in cuerpo
-                if isinstance(item, Mapping) and _obtener_campo(item, "currency", "moneda", default=None) == moneda
+                if isinstance(item, Mapping)
+                and _obtener_campo(item, "currency", "currencyCode", "moneda", default=None) == moneda
             ),
-            cuerpo[0] if cuerpo else None,
+            None,
         )
         cuerpo = encontrado
     if not isinstance(cuerpo, Mapping):
         raise ValueError(f"Respuesta de rendimiento inválida: {datos!r}")
+    tasa = _obtener_campo(cuerpo, "annual_rate", "tasa_anual", default=None)
+    if tasa is None:
+        rendimiento = cuerpo.get("yield")
+        if isinstance(rendimiento, Mapping):
+            tasa = _obtener_campo(rendimiento, "rate", default=None)
+    if tasa is None:
+        raise ValueError(f"Belo no incluyó la tasa de rendimiento para {moneda}.")
     return Rendimiento(
-        moneda=_obtener_campo(cuerpo, "currency", "moneda", default=moneda),
-        tasa_anual=_a_decimal(_obtener_campo(cuerpo, "annual_rate", "tasa_anual")),
+        moneda=_obtener_campo(cuerpo, "currency", "currencyCode", "moneda", default=moneda),
+        tasa_anual=_a_decimal(tasa),
         fuente="belo",
     )
 
@@ -195,7 +211,12 @@ def _parsear_resultado(datos: Any, operacion_id: str, *, forzar_error: bool = Fa
 
 
 def _parsear_movimientos(datos: Any) -> list[Movimiento]:
-    items = datos.get("transactions", []) if isinstance(datos, Mapping) else datos
+    if isinstance(datos, Mapping):
+        items = _obtener_campo(datos, "transactions", "data", default=None)
+        if items is None:
+            raise ValueError(f"Respuesta de movimientos sin colección: {datos!r}")
+    else:
+        items = datos
     if not isinstance(items, list):
         raise ValueError(f"Respuesta de movimientos inválida: {datos!r}")
 

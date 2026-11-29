@@ -129,7 +129,19 @@ class BeloSimulado:
     # ------------------------------------------------------------------ lectura
 
     def _belo_get_balances(self) -> dict:
-        return {"balances": [{"currency": m, "amount": _s(v)} for m, v in self._saldos.items()], "source": FUENTE}
+        balances = []
+        for moneda, monto in self._saldos.items():
+            saldo = {
+                "currency": moneda,
+                "amount": _s(monto),
+                "currencyCode": moneda,
+                "available": _s(monto),
+            }
+            boveda = next((v for v in self._bovedas if v["currencyCode"] == moneda), None)
+            if boveda:
+                saldo["yield"] = {"rate": boveda["annual_rate"]}
+            balances.append(saldo)
+        return {"balances": balances, "source": FUENTE}
 
     def _belo_get_deposit_addresses(self, currency: str | None = None) -> dict:
         mons = [currency] if currency else list(self._saldos)

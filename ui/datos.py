@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from uuid import uuid4
 
 from core.modelos import CobroEsperado, Compromiso, Meta, RedTransferencia
 
@@ -30,8 +32,8 @@ def monto_valido(texto: str) -> Decimal:
     return v
 
 
-def usuario_id(repo) -> int:
-    return repo.obtener_o_crear_usuario(CHAT_LOCAL, "Local").id
+def usuario_id(repo, identificador_sesion: str = CHAT_LOCAL) -> int:
+    return repo.obtener_o_crear_usuario(identificador_sesion, "Local").id
 
 
 def cobros(repo, uid: int, estado: str | None = "esperado") -> list[CobroEsperado]:
@@ -82,7 +84,8 @@ def repo_sesion():
 
         r = crear_repositorio()
         st.session_state["repo"] = r
-        st.session_state["uid"] = usuario_id(r)
+        st.session_state["identificador_web"] = f"{CHAT_LOCAL}-{uuid4().hex}"
+        st.session_state["uid"] = usuario_id(r, st.session_state["identificador_web"])
     return st.session_state["repo"], st.session_state["uid"]
 
 
@@ -92,14 +95,15 @@ def saldo_seguro_sesion(repo, uid: int, banco, hoy: date, politica, **extra):
 
     return calcular_saldo_seguro(saldos_dict(banco), compromisos(repo, uid), cobros(repo, uid), hoy,
                                  colchon_usd=politica.colchon_usd, impuestos_pct=politica.impuestos_pct,
-                                 tasas_usd=tasas_usd(banco), **extra)
+                                 tasas_usd=tasas_usd(banco), gastos_fijos=politica.gastos_fijos, **extra)
 
 
 def tasas_usd(banco) -> dict[str, Decimal]:
-    """USD por unidad de COP/COLt a partir de la cotización USD->COP del banco (si existe)."""
+    """Devuelve conversión COP/USD solo cuando el modo permite cotizar sin tools de escritura."""
+    if (os.getenv("BANCO_MODO") or "fakes").strip().lower() == "mcp":
+        return {}
     try:
         c = banco.cotizacion("USD", "COP")
-        t = Decimal("1") / Decimal(c.tasa)
-    except Exception:  # sin cotización: el saldo queda "no determinable" y la UI lo avisa
+    except NotImplementedError:
         return {}
-    return {"COP": t, "COLt": t}
+    return {"COP": Decimal("1") / Decimal(c.tasa)}

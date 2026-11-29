@@ -17,6 +17,9 @@ def test_guion_completo_sin_red():
     salida = d.correr(imprimir=lambda *_: None)
     assert len(salida) == len(d.GUION)
     assert all(r["ok"] for _, _, r in salida)
+    redes = next(r["eleccion"] for _, h, r in salida if h == "comparar_redes")
+    assert redes["red"]["fuente"] == "simulado"
+    assert all(r["fuente"] == "simulado" for r in redes["alternativas"])
     estados = [r.get("estado") for _, h, r in salida if h == "preparar_pago"]
     assert estados == ["requiere_aprobacion", "bloqueada"]
 

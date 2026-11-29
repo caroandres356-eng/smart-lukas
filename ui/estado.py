@@ -64,6 +64,10 @@ def inicializar() -> None:
     avisos: dict[str, str] = {}
     try:
         modo = fabrica.modo_actual()
+        if modo == "mcp":
+            raise NotImplementedError(
+                "La UI web aún no tiene autenticación OAuth por usuario; conecta Belo desde Telegram."
+            )
         reloj = fabrica.obtener_reloj()
         mercado = fabrica.obtener_mercado()
         banco = fabrica.obtener_banco(reloj)
