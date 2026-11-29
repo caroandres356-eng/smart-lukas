@@ -12,6 +12,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from html import escape
 
+from aprobaciones.bandeja import clave_operacion
 from core.modelos import Politica, Propuesta, Veredicto
 from motor.rutas import fecha_del_gasto, fmt_cop, fmt_usd
 
@@ -33,15 +34,28 @@ CLASE_MOMENTO = {"hecha": "ok", "hoy": "ok", "prog": "neutral", "nohecha": "bad"
 MESES_CORTOS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
 
-def _nube(v: Veredicto, texto: str, hoy: date) -> str:
+def estado_solicitud(v: Veredicto, resueltas: dict | None) -> str | None:
+    """Estado de la solicitud de la bandeja para una operación que pide permiso (o None si no hay)."""
+    if v.estado != "requiere_aprobacion" or not resueltas:
+        return None
+    return resueltas.get(clave_operacion(v.operacion))
+
+
+def _nube(v: Veredicto, texto: str, hoy: date, sol: str | None = None) -> str:
     """HTML de la nube de detalle (tooltip) de una operación."""
     op = v.operacion
-    clave, cuando = momento(v, hoy)
-    etiqueta, clase = INSIGNIA[v.estado]
+    clave, cuando = momento(v, hoy, sol)
+    etiqueta, clase = ("✓ Aprobada en la bandeja", "ok") if sol == "aprobada" else INSIGNIA[v.estado]
     destino = f" → {op.hacia}" if op.hacia else ""
-    titulo = texto.split(" · espera")[0].split(" · bloqueada")[0]
+    titulo = texto
+    for sufijo in (" · espera", " · bloqueada", " · aprobada", " · venció"):
+        titulo = titulo.split(sufijo)[0]
     accion = ""
-    if v.estado == "requiere_aprobacion" and clave != "nohecha":
+    if sol == "aprobada":
+        accion = "<div class='ac' style='color:#9fd8a6'>Aprobaste esta operación en la Bandeja</div>"
+    elif sol == "vencida":
+        accion = "<div class='ac'>La solicitud venció sin respuesta: no se ejecutó. Puedes volver a pedirla en la Bandeja</div>"
+    elif v.estado == "requiere_aprobacion" and clave != "nohecha":
         accion = "<div class='ac'>Dale permiso en la Bandeja (menú de arriba)</div>"
     return (
         "<div class='tip' role='tooltip'>"
@@ -55,12 +69,16 @@ def _nube(v: Veredicto, texto: str, hoy: date) -> str:
     )
 
 
-def _texto(v: Veredicto, tramo: int | None, total_tramos: int) -> str:
+def _texto(v: Veredicto, tramo: int | None, total_tramos: int, sol: str | None = None) -> str:
     op = v.operacion
     if op.categoria == "escalonado" and tramo is not None:
         base = f"Tramo {tramo} de {total_tramos}" + (" · con intereses" if tramo == total_tramos else "")
     else:
         base = NOMBRES.get(op.categoria, op.categoria.capitalize())
+    if sol == "aprobada":
+        return f"{base} · aprobada"
+    if sol == "vencida":
+        return f"{base} · venció sin respuesta"
     if v.estado == "requiere_aprobacion":
         return f"{base} · espera tu permiso"
     if v.estado == "bloqueada":
@@ -68,13 +86,17 @@ def _texto(v: Veredicto, tramo: int | None, total_tramos: int) -> str:
     return base
 
 
-def momento(v: Veredicto, hoy: date) -> tuple[str, str]:
+def momento(v: Veredicto, hoy: date, sol: str | None = None) -> tuple[str, str]:
     """(clave, texto) del momento de la operación según el reloj de simulación.
 
     No se ejecuta nada en el banco: es lo que PASARÍA con las reglas. Una operación que pide permiso
     y cuya fecha ya pasó sin aprobación no se ejecuta (regla de la bandeja: sin respuesta, nada).
     """
     fecha = v.operacion.fecha_programada
+    if sol == "aprobada":
+        return ("prog", "Aprobada · programada") if fecha > hoy else ("hecha", "Aprobada y hecha")
+    if sol == "vencida":
+        return "nohecha", "Venció · no se ejecutó"
     if fecha > hoy:
         return "prog", "Programada"
     if fecha == hoy:
@@ -86,14 +108,15 @@ def momento(v: Veredicto, hoy: date) -> tuple[str, str]:
     return "nohecha", "No se ejecuta"
 
 
-def resumen(propuesta: Propuesta) -> dict[str, int]:
-    conteo = {"total": len(propuesta.veredictos), "auto": 0, "requiere_aprobacion": 0, "bloqueada": 0}
+def resumen(propuesta: Propuesta, resueltas: dict | None = None) -> dict[str, int]:
+    """Conteo por estado. Con `resueltas` (de la bandeja), lo ya aprobado deja de contar como "espera tu permiso"."""
+    conteo = {"total": len(propuesta.veredictos), "auto": 0, "requiere_aprobacion": 0, "bloqueada": 0, "aprobada": 0}
     for v in propuesta.veredictos:
-        conteo[v.estado] += 1
+        conteo["aprobada" if estado_solicitud(v, resueltas) == "aprobada" else v.estado] += 1
     return conteo
 
 
-def html_calendario(propuesta: Propuesta, politica: Politica, hoy: date) -> str:
+def html_calendario(propuesta: Propuesta, politica: Politica, hoy: date, resueltas: dict | None = None) -> str:
     """HTML del calendario del mes del pago."""
     inicio = propuesta.ingreso.fecha
     anio, mes = inicio.year, inicio.month
@@ -133,14 +156,16 @@ def html_calendario(propuesta: Propuesta, politica: Politica, hoy: date) -> str:
             fichas = []
             for v in ops:
                 op = v.operacion
-                texto = _texto(v, numero_tramo.get(op.fecha_programada), len(tramos))
-                clave, cuando = momento(v, hoy)
+                sol = estado_solicitud(v, resueltas)
+                texto = _texto(v, numero_tramo.get(op.fecha_programada), len(tramos), sol)
+                clave, cuando = momento(v, hoy, sol)
+                clase = "ok" if sol == "aprobada" else CLASE[v.estado]
                 # En los últimos días de la semana la nube se abre hacia la izquierda para no salirse de la pantalla.
                 lado = " der" if dia.weekday() >= 4 else ""
                 fichas.append(
-                    f"<div class='chip {CLASE[v.estado]} m-{clave}{lado}' tabindex='0'><i class='dot'></i>"
+                    f"<div class='chip {clase} m-{clave}{lado}' tabindex='0'><i class='dot'></i>"
                     f"<div><b>{fmt_usd(op.monto)} {op.desde} → {op.hacia or ''}</b><span>{escape(texto)}</span>"
-                    f"<em>{escape(cuando)}</em></div>{_nube(v, texto, hoy)}</div>"
+                    f"<em>{escape(cuando)}</em></div>{_nube(v, texto, hoy, sol)}</div>"
                 )
             partes.append(f"<div class='{clases}'>{cab}{''.join(fichas)}{''.join(gastos.get(dia, []))}</div>")
         dia += timedelta(days=1)

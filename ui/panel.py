@@ -10,7 +10,6 @@ from html import escape
 
 import streamlit as st
 
-from fakes import fakes
 from motor.rutas import RUTA_A
 from ui import bandeja, calendario, estado
 from ui import componentes as c
@@ -74,67 +73,6 @@ def _kpis(prop, conteo, historico) -> None:
     )
 
 
-def _solicitudes() -> tuple[list, bool]:
-    """(solicitudes, son_de_ejemplo). Sin los avisos grandes de estado.intentar: en el Panel basta una nota."""
-    b = st.session_state["bandeja"]
-    try:
-        b.actualizar_vencidas()
-    except NotImplementedError:
-        pass
-    try:
-        return b.historial(), False
-    except NotImplementedError:
-        return fakes.cargar_solicitudes_ejemplo(), True
-
-
-def _bandeja() -> None:
-    reloj = st.session_state["reloj"]
-    pol = estado.politica()
-    solicitudes, de_ejemplo = _solicitudes()
-    pendientes = [s for s in solicitudes if s.estado == "pendiente"]
-
-    cab_izq, cab_der = st.columns([1, 1], vertical_alignment="center")
-    cab_izq.markdown("<div class='sl-ct'><h2>Bandeja</h2></div>", unsafe_allow_html=True)
-    if not pendientes:
-        st.caption("No hay nada esperando tu permiso. El agente sigue solo dentro de tus reglas.")
-        return
-    cab_der.markdown(f"<div style='text-align:right'>{c.insignia_estado('requiere_aprobacion')}</div>", unsafe_allow_html=True)
-
-    sol = pendientes[0]
-    op = sol.operacion
-    quedan = max(int((sol.vence - reloj.ahora()).total_seconds()), 0)
-    _html(
-        f"<div style='font-size:2rem;font-weight:800;letter-spacing:-.02em;margin-top:4px'>{c.dolares(op.monto)}</div>"
-        f"<div style='color:#4d5a53;font-size:.9rem'>a {escape(op.hacia or '')} para <b style='color:#17201b'>{escape(op.categoria)}</b></div>"
-        f"<div style='background:#f7f9f8;border:1px solid #e2e8e4;border-radius:12px;padding:11px 13px;margin:12px 0;"
-        f"font-size:.88rem;color:#33403a;line-height:1.5'>{escape(sol.motivo)}</div>"
-        f"<div style='display:flex;justify-content:space-between;font-size:.82rem;color:#4d5a53'>"
-        f"<span>Vence en</span><b style='color:#7a4a00'>{quedan} s</b></div>"
-    )
-    st.progress(min(quedan / max(pol.vence_en_segundos, 1), 1.0))
-    st.caption("Si no respondes, no se ejecuta nada.")
-    if st.button("Aprobar solo esta vez", key=f"panel-{sol.id}-una", type="primary", width="stretch",
-                 help=bandeja.AYUDAS["solo_esta_vez"]):
-        bandeja._responder(sol.id, "solo_esta_vez")
-    b1, b2 = st.columns(2)
-    if b1.button("Siempre en este rango", key=f"panel-{sol.id}-siempre", width="stretch", help=bandeja.AYUDAS["siempre"]):
-        bandeja._responder(sol.id, "siempre")
-    if b2.button("Nunca", key=f"panel-{sol.id}-nunca", width="stretch", help=bandeja.AYUDAS["nunca"]):
-        bandeja._responder(sol.id, "nunca")
-    otros = {e: sum(1 for s in solicitudes if s.estado == e) for e in ("en_cola", "vencida")}
-    extras = []
-    if len(pendientes) > 1:
-        extras.append(f"{len(pendientes) - 1} pendientes más")
-    if otros["en_cola"]:
-        extras.append(f"{otros['en_cola']} en cola")
-    if otros["vencida"]:
-        extras.append(f"{otros['vencida']} vencida{'s' if otros['vencida'] > 1 else ''} · no se ejecutó")
-    if extras:
-        _html("<div class='sl-chips' style='margin-top:10px'>" + "".join(f"<span class='sl-chip'>{escape(t)}</span>" for t in extras) + "</div>")
-    if de_ejemplo:
-        st.caption("Solicitudes de ejemplo: la bandeja (aprobaciones/) aún no está conectada.")
-
-
 def al_cierre(prop) -> str:
     todo_hoy = next((r for r in prop.rutas if r.nombre == RUTA_A), None)
     base = todo_hoy.cop_final if todo_hoy else Decimal(0)
@@ -186,10 +124,12 @@ def _rutas(prop) -> None:
 
 def render() -> None:
     prop = estado.propuesta()
+    estado.sincronizar_bandeja(prop)
+    resueltas = estado.estados_bandeja()
     pol = estado.politica()
     reloj = st.session_state["reloj"]
     historico = st.session_state["mercado"].historico("USD", "COP", 30)
-    conteo = calendario.resumen(prop)
+    conteo = calendario.resumen(prop, resueltas)
     mes = MESES[prop.ingreso.fecha.month - 1]
     letra = LETRAS.get(prop.elegida, "")
 
@@ -209,7 +149,7 @@ def render() -> None:
                 "Del pago se apartan impuestos y colchón; del disponible, hoy se convierte lo justo para tus gastos.")
         c.echarts(opciones_flujo(prop, pol), alto=420, clave="flujo")
     with der.container(border=True, key="card_bandeja", height="stretch"):
-        _bandeja()
+        bandeja.tarjeta_compacta()
 
     izq, der = st.columns([2, 1], gap="medium")
     with izq.container(border=True, key="card_evolucion", height="stretch"):
@@ -242,7 +182,7 @@ def render() -> None:
             "<div class='txt'>El día del pago se separan las reservas y se convierte lo de los gastos fijos; "
             "luego, cada semana, sale un tramo del USDT a pesos.</div></div>"
         )
-        _html(calendario.html_calendario(prop, pol, reloj.hoy()))
+        _html(calendario.html_calendario(prop, pol, reloj.hoy(), resueltas))
 
     from motor.explicador import explicar
 

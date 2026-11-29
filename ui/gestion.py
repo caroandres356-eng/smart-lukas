@@ -10,7 +10,13 @@ import streamlit as st
 
 from core.modelos import GastoFijo
 from motor.metas import CAMPOS_EDITABLES, ReglaInvalida, cambiar_gastos_fijos, cambiar_regla
-from ui import datos
+from ui import componentes, datos
+from ui.estado import MODOS_SIMULADOS, es_simulado  # noqa: F401 (MODOS_SIMULADOS se reexporta)
+
+
+def _encabezado(titulo: str, subtitulo: str = "") -> None:
+    """Mismo encabezado que el resto de pantallas; la insignia "Datos simulados" solo si el banco no es real."""
+    componentes.encabezado(titulo, subtitulo, simulado=es_simulado())
 
 
 def _form_monto(clave: str, etiqueta: str):
@@ -25,8 +31,7 @@ def _form_monto(clave: str, etiqueta: str):
 
 def render_cobros() -> None:
     repo, uid = datos.repo_sesion()
-    st.title("Cobros")
-    st.caption("Lo que esperas recibir. Es estimado hasta que llegue a Belo.")
+    _encabezado("Cobros", "Lo que esperas recibir. Es estimado hasta que llegue a Belo.")
     texto, monto, activo, fecha, ok = _form_monto("f_cobro", "Cliente")
     if ok:
         try:
@@ -47,7 +52,7 @@ def render_cobros() -> None:
 
 def render_compromisos() -> None:
     repo, uid = datos.repo_sesion()
-    st.title("Compromisos y metas")
+    _encabezado("Compromisos y metas", "Lo que ya tienes comprometido y lo que quieres apartar.")
     t1, t2 = st.tabs(["Compromisos", "Metas"])
     with t1:
         texto, monto, activo, fecha, ok = _form_monto("f_comp", "Descripción")
@@ -87,8 +92,7 @@ def render_compromisos() -> None:
 
 def render_reglas() -> None:
     repo, uid = datos.repo_sesion()
-    st.title("Reglas")
-    st.caption("Las mismas reglas y la misma validación que en el bot. Cada cambio guarda una versión nueva.")
+    _encabezado("Reglas", "Las mismas reglas y la misma validación que en el bot. Cada cambio guarda una versión nueva.")
     pol = st.session_state["politica"]
     campo = st.selectbox("Regla", sorted(CAMPOS_EDITABLES), format_func=lambda c: f"{c} (hoy: {getattr(pol, c)})")
     valor = st.text_input("Valor nuevo")
@@ -148,8 +152,11 @@ def render_reglas() -> None:
 
 def render_bitacora() -> None:
     repo, uid = datos.repo_sesion()
-    st.title("Bitácora")
-    filas = repo.listar_bitacora(uid)
+    _encabezado("Bitácora", "Lo que hiciste tú y lo que preparó el agente, del más reciente al más antiguo.")
+    filas = repo.listar_bitacora(uid)  # solo la actividad de quien mira, nunca la de otros usuarios
+    if not filas:
+        st.info("Aún no hay actividad registrada.")
+        return
     st.dataframe([{"Cuándo": str(b.creado)[:19], "Evento": b.evento,
                    "Detalle": json.dumps(json.loads(b.detalle_json), ensure_ascii=False)} for b in reversed(filas)],
                  hide_index=True)

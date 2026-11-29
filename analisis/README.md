@@ -4,7 +4,7 @@ Escenarios del dólar para la UI. No calcula pesos: arma históricos hipotético
 
 | Archivo | Qué hace |
 |---|---|
-| `escenarios.py` | `historico_escenario`, `Escenario`, `escenarios(...)`, `punto_equilibrio(...)` |
+| `escenarios.py` | `historico_escenario`, `Escenario`, `escenarios(...)`, `escenario_en(...)` (un %), `curva(...)` (de −10 % a +10 %), `punto_equilibrio(...)` |
 
-- Depende de: `core`, `motor.rutas`. Lo usan: `ui/rutas.py`, `viz/escenarios.py`.
+- Depende de: `core`, `motor.rutas`. Lo usan: `ui/redes_escenarios.py`, `viz/escenarios_echarts.py`.
 - Tests: `tests/test_analisis.py`. Estado: real (cálculo determinista; es un escenario, nunca una promesa).
