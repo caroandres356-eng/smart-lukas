@@ -36,3 +36,5 @@ Para conservar cambios, `DATABASE_URL` debe apuntar a una base persistente.
 Crear/seleccionar cuentas de despliegue, completar variables secretas en el proveedor y hacer el consentimiento
 OAuth/lectura de la cuenta real. La prueba local de la aplicación usa fakes; la prueba en vivo requiere interacción
 humana con el bot y Belo (ver `PENDIENTES.md`).
+
+Para Google Cloud (Cloud Run + Cloud SQL) sigue `docs/despliegue-gcp.md`.

@@ -219,7 +219,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
   `$PORT`), `Dockerfile.web` (`streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true`),
   `cloudbuild.yaml` que construye `api` y `web` en `${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/<api|web>:${_TAG}`,
   y `.gcloudignore` (sin `.env`, `.venv`, `logs/`, `*.db`). *Hecho:* test que valida el YAML y los nombres.
-- [ ] **8.7 Guía `docs/despliegue-gcp.md`.** Paso a paso con `gcloud` usando `$PROYECTO`/`$REGION`: crear Cloud SQL
+- [x] **8.7 Guía `docs/despliegue-gcp.md`.** Paso a paso con `gcloud` usando `$PROYECTO`/`$REGION`: crear Cloud SQL
   `lukas-db` (Postgres 16, `db-f1-micro`, usuario `lukas` con `DB_PASSWORD`), build con `cloudbuild.yaml`,
   `gcloud run deploy` de `smart-lukas-api` (cuenta `sa-api`, `--add-cloudsql-instances`, `--set-secrets` con los nombres
   fijos, `TELEGRAM_MODO=webhook`, `BANCO_MODO=mcp`, `PROGRAMAR_TAREAS=false`, `LLM_PROVEEDOR=gemini`,

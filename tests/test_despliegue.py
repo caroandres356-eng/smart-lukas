@@ -36,3 +36,14 @@ def test_contenedores_y_cloudbuild():
     ign = (RAIZ / ".gcloudignore").read_text(encoding="utf-8").split()
     for x in (".env", ".venv", "logs/", "*.db"):
         assert x in ign
+
+
+def test_guia_gcp_menciona_secretos_y_endpoints():
+    t = (RAIZ / "docs" / "despliegue-gcp.md").read_text(encoding="utf-8")
+    for x in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRETO", "TAREAS_SECRETO", "CIFRADO_LLAVE", "LLM_API_KEY",
+              "DB_PASSWORD", "DATABASE_URL", "WEB_CLAVE", "X-Tareas-Secreto", "/tareas/conciliar", "/tareas/avisos",
+              "/salud", "/start", "/conectar", "lukas-db", "sa-api", "sa-web", "smart-lukas-api", "smart-lukas-web",
+              "BELO_ESCRITURA_HABILITADA=false", "PROGRAMAR_TAREAS=false", "TELEGRAM_MODO=webhook"):
+        assert x in t, x
+    assert "despliegue-gcp.md" in (RAIZ / "README.md").read_text(encoding="utf-8")
+    assert "despliegue-gcp.md" in (RAIZ / "docs" / "despliegue.md").read_text(encoding="utf-8")

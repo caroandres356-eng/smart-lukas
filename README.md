@@ -29,7 +29,7 @@ python scripts/demo.py               # recorre el caso de Laura (USDC/USDT/COLt 
 pytest -q                            # suite completa, sin red
 ```
 
-- Arranque integrado (FastAPI, Telegram polling, OAuth y tareas): `python scripts/arrancar.py`; despliegue en `docs/despliegue.md`.
+- Arranque integrado (FastAPI, Telegram polling, OAuth y tareas): `python scripts/arrancar.py`; despliegue en `docs/despliegue.md` y guía GCP en `docs/despliegue-gcp.md`.
 - Bot con menú de botones: modo polling (`TELEGRAM_MODO=polling`), ver `canales/README.md`.
 - Variables de entorno: `.env.example`. Nunca se escriben secretos en el repo.
 
