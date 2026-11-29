@@ -52,3 +52,5 @@ Arriba hay 5 secciones; dentro, un selector dibuja **solo** la pestaña elegida 
 - Etiqueta "Datos simulados" visible con banco simulado/fakes (`estado.es_simulado()`); con `api`/`mcp` no aparece, salvo en Pagos y redes (redes de ejemplo). Base: `DATABASE_URL` (SQLite local por defecto).
 - Cada sesión web usa un usuario local aleatorio para no mezclar registros. No hay autenticación de identidad ni persistencia recuperable de sesión; la UI bloquea el uso de MCP y vuelve a fakes, así que no debe publicarse para varias personas ni usarse para cuentas reales hasta implementar autenticación. La conexión real con Belo se prueba desde Telegram.
 - **Tests:** `tests/test_ui_pantallas.py` (AppTest por pantalla y por pestaña de cada sección, aislamiento de sesiones y bloqueo MCP). **Estado:** simulado; redes de ejemplo hasta tener autenticación e integración web por usuario.
+
+**Login:** `app.py` (`acceso_permitido`) pide `WEB_CLAVE` antes de cualquier pantalla (`compare_digest`, recordada en `session_state`). Sin clave solo abre con `BANCO_MODO` fakes/simulado; con `mcp`/`api` avisa y no carga datos. Tests: `tests/test_web_login.py`.

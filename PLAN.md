@@ -212,7 +212,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
 - [x] **8.4 Registro OAuth (DCR) en la base.** Guardar el cliente registrado por DCR en el almacén (cifrado) en vez
   del archivo `BELO_OAUTH_CLIENTE_RUTA`; si existe el archivo y la base está vacía, importarlo una vez.
   *Hecho:* tests de guardar/leer/migrar; reiniciar el servidor no vuelve a registrar el cliente.
-- [ ] **8.5 Login en la web.** Si existe `WEB_CLAVE`, Streamlit pide clave antes de cualquier pantalla
+- [x] **8.5 Login en la web.** Si existe `WEB_CLAVE`, Streamlit pide clave antes de cualquier pantalla
   (`compare_digest`, recordada en `session_state`). Sin `WEB_CLAVE` y con `BANCO_MODO=simulado` funciona como hoy;
   con `BANCO_MODO=mcp` y sin `WEB_CLAVE` muestra un aviso y no carga datos. *Hecho:* tests AppTest de los tres casos.
 - [ ] **8.6 Contenedores y build.** `Dockerfile` (api: `uvicorn servidor.principal:app` en modo webhook, puerto

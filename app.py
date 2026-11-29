@@ -8,6 +8,8 @@ muestra un aviso con el responsable en vez de romperse.
 
 from __future__ import annotations
 
+import os
+import secrets
 from pathlib import Path
 from typing import Callable
 
@@ -50,8 +52,30 @@ def barra_simulacion() -> None:
         st.error(s["avisos"]["fabrica"])
 
 
+def acceso_permitido() -> bool:
+    """Puerta de la web: con WEB_CLAVE pide la clave; sin ella solo deja pasar modos sin datos reales."""
+    clave = os.getenv("WEB_CLAVE", "")
+    if not clave:
+        if os.getenv("BANCO_MODO", "fakes") in ("fakes", "simulado"):
+            return True
+        st.warning("Falta configurar `WEB_CLAVE`: con datos reales la web no se abre sin clave.")
+        return False
+    if st.session_state.get("web_autenticada"):
+        return True
+    with st.form("login"):
+        ingresada = st.text_input("Clave de acceso", type="password")
+        if st.form_submit_button("Entrar"):
+            if secrets.compare_digest(ingresada.encode(), clave.encode()):
+                st.session_state["web_autenticada"] = True
+                st.rerun()
+            st.error("Clave incorrecta.")
+    return False
+
+
 def main() -> None:
     st.set_page_config(page_title="Smart Lukas", page_icon=":material/savings:", layout="wide")
+    if not acceso_permitido():
+        return
     componentes.inyectar_css()
     estado.inicializar()
     estado.avanzar_reloj_vivo()
