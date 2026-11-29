@@ -81,3 +81,26 @@ def test_avisos_al_80_y_100_sin_repetir(tmp_path, monkeypatch):
     assert enviar_avisos(repo, lambda uid: h, envio) == 1
     assert enviar_avisos(repo, lambda uid: h, envio) == 0
     assert "85.0 %" in enviados[0] and "Superaste" in enviados[1]
+
+
+def test_avisos_motor_compromiso_y_quieto_sin_repetir(tmp_path, monkeypatch):
+    from datetime import date
+
+    class _H:
+        def ejecutar(self, nombre, args):
+            if nombre == "ver_panorama":
+                saldo = dict(determinable=True, horizonte_hasta="2026-12-30", libre_usd="900", cobertura_ok=True)
+                comp = dict(id="1", nombre="Arriendo", monto="300", activo="USDC", fecha="2026-12-02")
+                return dict(ok=True, saldo_seguro=saldo, compromisos=[comp])
+            if nombre == "ver_cobros":
+                return dict(ok=True, cobros=[])
+            return dict(ok=True, presupuesto=None)
+
+    _, repo, _u = crear(tmp_path)
+    monkeypatch.setattr(env, "es_chat_telegram", lambda c: True)
+    out = []
+    envio = lambda c, t: out.append(t)  # noqa: E731
+    hoy = date.today().replace(year=2026, month=12, day=1)
+    assert enviar_avisos(repo, lambda uid: _H(), envio, hoy=hoy) == 2
+    assert enviar_avisos(repo, lambda uid: _H(), envio, hoy=hoy) == 0
+    assert any("Arriendo" in t for t in out) and any("quietos" in t for t in out)

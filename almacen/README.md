@@ -14,6 +14,7 @@ repo = crear_repositorio("sqlite:///:memory:", llave=generar_llave())
 u = repo.obtener_o_crear_usuario("123")
 repo.guardar_politica(u.id, dict(colchon="500"))  # versión 1, 2, ...
 repo.marcar_aviso(u.id, "cobro:7")                # True la primera vez
+repo.avisos_enviados(u.id)                  # {clave: fecha} para el tope semanal
 ```
 
 - **Depende de:** `sqlalchemy`, `cryptography`. **La usan:** bot, agente, servidor (futuro).

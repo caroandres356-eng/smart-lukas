@@ -229,6 +229,12 @@ class Repositorio:
                 s.rollback()
                 return False
 
+    def avisos_enviados(self, usuario_id: int) -> dict:
+        """Clave -> fecha (date) de cada aviso ya enviado a la persona."""
+        with self._sesion() as s:
+            filas = s.scalars(select(AvisoEnviado).where(AvisoEnviado.usuario_id == usuario_id)).all()
+            return {f.clave: f.creado.date() for f in filas}
+
     def aviso_enviado(self, usuario_id: int, clave: str) -> bool:
         with self._sesion() as s:
             return s.scalar(select(AvisoEnviado).where(AvisoEnviado.usuario_id == usuario_id,

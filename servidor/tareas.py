@@ -4,7 +4,11 @@
 """
 from __future__ import annotations
 
+from datetime import date
+from decimal import Decimal
 from typing import Callable
+
+UMBRAL_QUIETO_USD = Decimal("500")  # libre por encima de esto se considera "dinero quieto"
 
 
 def avisos_activos(repo, usuario_id: int) -> bool:
@@ -45,8 +49,9 @@ def conciliar_cobros(repo, crear_herramientas: Callable[[int], object]) -> dict[
 
 
 def enviar_avisos(repo, crear_herramientas: Callable[[int], object], enviar: Callable[[str, str], object],
-                  avisos_activos: Callable[[int], bool] = lambda uid: True) -> int:
-    """Manda a cada persona (con avisos activos) los cobros vencidos/parciales, sin repetir."""
+                  avisos_activos: Callable[[int], bool] = lambda uid: True, hoy: date | None = None) -> int:
+    """Manda a cada persona (con avisos activos) cobros vencidos/parciales, compromisos y dinero quieto
+    (``motor/avisos.py``, con tope semanal) y presupuesto, sin repetir."""
     enviados = 0
     from canales.enviador import es_chat_telegram
 
@@ -70,6 +75,7 @@ def enviar_avisos(repo, crear_herramientas: Callable[[int], object], enviar: Cal
                 repo.registrar("avisos:fallo_envio", {"cobro_id": c.get("cobro_id")}, u.id)
                 continue
             enviados += 1
+        enviados += _avisar_motor(repo, u, crear_herramientas, enviar, hoy or date.today())
         enviados += _avisar_presupuesto(repo, u, crear_herramientas, enviar)
     return enviados
 
@@ -93,3 +99,32 @@ def _avisar_presupuesto(repo, u, crear_herramientas, enviar) -> int:
         repo.registrar("avisos:fallo_envio", {"presupuesto": est.mes}, u.id)
         return 0
     return 1
+
+
+def _avisar_motor(repo, u, crear_herramientas, enviar, hoy: date) -> int:
+    """Compromisos por vencer y dinero quieto vía ``motor.avisos`` (tope semanal, sin repetir)."""
+    from core.modelos import Compromiso
+    from motor import avisos as motor_avisos
+    from motor.saldo_seguro import SaldoSeguro
+
+    try:
+        res = crear_herramientas(u.id).ejecutar("ver_panorama", {})
+        if not res.get("ok") or not res.get("saldo_seguro"):
+            return 0
+        saldo =SaldoSeguro.model_validate(res["saldo_seguro"])
+        compromisos = [Compromiso.model_validate(c) for c in res.get("compromisos") or []]
+        nuevos = motor_avisos.generar_avisos(
+            hoy, compromisos=compromisos, saldo=saldo, ya_enviados=repo.avisos_enviados(u.id),
+            umbral_quieto_usd=UMBRAL_QUIETO_USD)
+    except Exception as e:  # noqa: BLE001
+        repo.registrar("avisos:error", {"error": str(e)}, u.id)
+        return 0
+    n = 0
+    for a in nuevos:
+        if not repo.marcar_aviso(u.id, a.clave):
+            continue
+        if enviar(u.chat_id, a.texto + "\n(Fuente: " + a.fuente + ")") is False:
+            repo.registrar("avisos:fallo_envio", {"clave": a.clave}, u.id)
+            continue
+        n += 1
+    return n

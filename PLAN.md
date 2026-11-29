@@ -247,7 +247,7 @@ En el repo nunca va el ID del proyecto ni valores: en docs usar `$PROYECTO` y `$
   `servidor/ejecutor.py`; con `BELO_ESCRITURA_HABILITADA=false` solo registra y lo explica; con `true` hace
   preview → confirm → `awaiting_approval` ("apruébala en la app de Belo") → consulta estado, sin repetir operaciones.
   Solo se prueba con el Belo simulado (NUNCA contra Belo real). *Hecho:* tests incluido timeout e idempotencia.
-- [ ] **9.6 Avisos completos.** `enviar_avisos` usa también `motor/avisos.py` (compromiso no cubierto, dinero
+- [x] **9.6 Avisos completos.** `enviar_avisos` usa también `motor/avisos.py` (compromiso no cubierto, dinero
   quieto, comisiones de más, presupuesto) con el tope semanal y sin repetir. *Hecho:* tests.
 - [ ] **9.8 Web sincronizada con el bot (link mágico `/web`).** Comando `/web` en Telegram: genera un token
   aleatorio de un solo uso (guardado como hash en el almacén con `usuario_id`, vence en 10 min) y responde con
