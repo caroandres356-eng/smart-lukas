@@ -3,6 +3,8 @@
 Orden:
     1) Plantilla (siempre funciona, sin internet). Es el modo por defecto: IA_PROVEEDOR=plantillas.
     2) IA OPCIONAL (IA_PROVEEDOR=gemini|groq + IA_API_KEY en el .env) solo para redactar más natural.
+       Pendiente: conectar IA_PROVEEDOR=deepseek con agente.deepseek_cliente.DeepSeekCliente
+       (hoy "deepseek" cae a la plantilla).
     3) Si la IA falla, tarda más de 5 s o cambia algún número -> se usa la plantilla.
 
 La IA NUNCA cambia montos: recibe el texto con los números ya calculados y formateados, y se

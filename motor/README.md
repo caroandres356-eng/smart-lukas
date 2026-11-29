@@ -1,0 +1,20 @@
+# motor/
+
+Reglas y cuentas deterministas.
+
+| Archivo | Qué hace |
+|---|---|
+| `politica.py` / `politica.yaml` | Carga, guarda y modifica la política del usuario. |
+| `rutas.py` | Calcula las 3 rutas de conversión (A/B/C). |
+| `decisor.py` | Veredicto: `auto`, `requiere_aprobacion` o `bloqueada`. |
+| `explicador.py` | Explicaciones simples (plantillas; IA opcional). |
+| `saldo_seguro.py` | `calcular_saldo_seguro()`: libre vs comprometido por horizonte; cobros solo como estimado; colchón, impuestos, escenarios; indeterminable sin tasa. |
+| `cobrador.py` | `registrar_cobro()`, `conciliar()` (total/parcial/excedente/vencido/pendiente contra `Deposito`), `redactar_recordatorio()` (solo texto, no envía). |
+| `metas.py` | `gastos_por_categoria()`, `evaluar_meta()` (sale del saldo libre o de recortes; imposible con motivo), `cambiar_regla()` validada con `Politica` y versionada en el almacén. |
+| `redes.py` | `elegir_red()` (más barata dentro de límite y redes permitidas), `comision_pagada_de_mas()` sobre el historial. |
+| `verificador.py` | `verificar_destinatario()`: APTO / SOSPECHOSO / BLOQUEADO (nuevo, dirección cambiada, lista negra) con motivo. |
+| `reportes.py` | `generar_excel()` (hojas Resumen, Ingresos por cliente, Gastos, Comisiones, Metas) y `generar_word()` (resumen narrativo) desde `DatosReporte`. |
+| `avisos.py` | `generar_avisos()`: cobro vencido, compromiso cubierto o no, dinero quieto vs bóveda, comisión de más; tope semanal, sin repetir, con fuente. |
+| `backtest.py` | Qué ruta habría ganado cada mes. |
+
+- **Depende de:** `core`. **La usan:** `ui/`, `aprobaciones/`. **Tests:** `tests/test_motor.py`, `tests/test_saldo_seguro.py`, `tests/test_cobrador.py`, `tests/test_metas.py`, `tests/test_redes_verificador.py`, `tests/test_reportes.py`, `tests/test_avisos.py`. **Estado:** real.

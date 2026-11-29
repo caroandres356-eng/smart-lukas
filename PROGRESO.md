@@ -1,0 +1,36 @@
+# Progreso del agente
+
+Una línea por tarea terminada: fecha · tarea · qué quedó.
+
+2026-11-28 · 0.0 Documentación base · docs/arquitectura.md, README en 11 carpetas y tests/test_documentacion.py
+2026-11-28 · 0.1 Dependencias y entorno · .env.example con variables del copiloto (requirements ya estaba)
+2026-11-28 · 0.2 Almacén · almacen/ con 8 tablas, CRUD, tokens cifrados (Fernet) y políticas versionadas
+2026-11-28 · 0.3 Activos reales · tipo Activo validado + 7 modelos nuevos en core/modelos.py, docs/cambios-contrato.md
+2026-11-28 · 1.1 Cliente MCP con OAuth · banco/mcp_cliente.py (PKCE, cliente público, tokens cifrados) probado con servidor MCP falso
+2026-11-28 · 1.2 BeloMcpBanco real · banco/belo_mcp.py sobre mcp_cliente con tools belo_* (escritura tras bandera), test_belo_mcp.py
+2026-11-28 · 1.3 Simulado alineado · banco/belo_simulado.py (18 tools, preview→confirm→aprobar, idempotente), test_belo_simulado.py; Moneda admite USDC/COLt
+2026-11-28 · 1.4 Fábrica · RelojReal en api/mcp y obtener_banco_belo() (BeloMcpBanco sobre BeloSimulado o MCP real), test_fabrica.py
+2026-11-28 · 2.1 Saldo seguro · motor/saldo_seguro.py (libre/comprometido por fecha, cobros estimados, escenarios, indeterminable sin tasa), test_saldo_seguro.py
+2.2 Cobrador: registro, conciliación (total/parcial/excedente/vencido) y recordatorio en texto, con tests
+2026-11-28 · 2.3 Metas y reglas · motor/metas.py (gastos por categoría, evaluar_meta libre/recortes/imposible, cambiar_regla validada y versionada), test_metas.py
+- 2.4 Redes y verificación: `motor/redes.py` y `motor/verificador.py` con tests (dirección cambiada → BLOQUEADO).
+2026-11-28 · 2.5 Reportes · motor/reportes.py (Excel 5 hojas y Word narrativo desde DatosReporte), test_reportes.py
+2026-11-28 · 2.6 Avisos · motor/avisos.py (4 reglas, tope semanal, sin repetir, con fuente), test_avisos.py
+2026-11-28 · 3.1 Herramientas propias · agente/herramientas.py (17 herramientas, schemas, bitácora, preparar_* sin ejecutar), test_herramientas.py
+2026-11-28 · 3.2 Cliente LLM agnóstico · agente/llm.py (OpenAI-compatible, Anthropic, ninguno con comandos fijos; timeout), test_llm.py
+2026-11-28 · 3.3 Bucle del agente · agente/agente.py (herramientas propias, verificación de números, tope de pasos, fallback sin IA), test_agente.py
+
+2026-11-28 · 3.4 Bot de Telegram · canales/telegram_bot.py (comandos, texto libre→agente, botones sin ejecución, reporte, avisos, polling/webhook), test_telegram_bot.py
+- 3.5 Bandeja: `aprobaciones/bandeja.py` implementada en memoria (pendiente/en_cola/vencida, siempre→centena, nunca→bloquear), skips quitados de test_bandeja (autorizado tocar código de Persona 3).
+- 4.1 FastAPI: `servidor/app.py` (salud, webhook, OAuth con state de un solo uso, APScheduler) y `tareas.py` (avisos, conciliación), `repo.listar_usuarios`, `test_servidor.py`.
+
+- 4.2 Ejecutor (`servidor/ejecutor.py`): preview→confirm→estado con reintentos, bandera de escritura, idempotente y con bitácora; probado con BeloSimulado (incl. timeout).
+- 5.1 Merge de origin/visualizacion sin conflictos (ui/panel, viz/, analisis/); README y arquitectura de analisis/ y viz/. La UI ya toma banco/mercado/reloj de banco/fabrica.py; conectar la UI al almacén queda para 5.2.
+- 5.2 Pantallas nuevas (panorama, cobros, compromisos/metas, reglas, redes, escenarios, bitácora, reportes/ajustes) sobre el almacén, con AppTest; fix en saldo_seguro: activos con saldo 0 sin tasa ya no rompen.
+- 6.1 Contenedor: Dockerfile, Procfile, render.yaml, servidor/principal.py, docs/despliegue.md, test_despliegue.py; fix de arranque del scheduler (lifespan) en servidor/app.py.
+- 6.2 Auditor Rojo contra el agente: auditor_rojo/contra_agente.py (4 ataques con LLM atacante falso), tests/test_auditor_agente.py.
+- 6.3 Datos de demo: scripts/demo.py (caso Laura, USDC/USDT/COLt simulados, guion de 8 pasos vía herramientas del agente), tests/test_demo.py.
+- 6.4 README final: propuesta, cómo correr, real vs simulado, seguridad y mapa del repo.
+- 7.1 Arranque: scripts/arrancar.py (validación de .env sin imprimir valores, servidor + bot), docs/como-conectar.md, tests/test_arrancar.py.
+- 7.2 Verificación final: scripts/probar_sin_credenciales.py (OK/FALLA por paso), docs/PR_RESUMEN.md, tests/test_verificacion_final.py.
+2026-11-28 · Entrega · 29/29 tareas, 406 tests en verde, prueba sin credenciales OK (4/4); listo para llenar .env y conectar.
