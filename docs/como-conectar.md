@@ -13,7 +13,7 @@ Smart Lukas: la aplicación tiene su propio OAuth y necesita su propia configura
 | `BANCO_MODO` | `mcp`. |
 | `BELO_MCP_URL` | `https://b2b.belo.app/mcp`. |
 | `BELO_OAUTH_CLIENT_ID` | Opcional. Déjalo vacío: el SDK registra automáticamente un cliente OAuth público por DCR con el callback de Smart Lukas. Si ya tienes un ID público registrado con ese callback, puedes configurarlo. No uses el de VS Code. |
-| `BELO_OAUTH_CLIENTE_RUTA` | Opcional. Metadata DCR persistente; localmente usa `~/.smart-lukas/oauth_cliente.json`. En Render el blueprint la ubica en `/var/data/oauth_cliente.json`. |
+| `BELO_OAUTH_CLIENTE_RUTA` | Opcional. Metadata DCR persistente; localmente usa `~/.smart-lukas/oauth_cliente.json`. En Google Cloud el registro se guarda cifrado en la base de datos. |
 | `PUBLIC_BASE_URL` | En desarrollo local: `http://127.0.0.1:8080`; el callback exacto que debe admitir el cliente OAuth es `http://127.0.0.1:8080/oauth/belo/callback`. Abre el enlace de Telegram en un navegador de la misma computadora. Si se prueba desde otro dispositivo, hace falta una URL HTTPS accesible desde ese dispositivo y registrar su callback exacto. |
 | `CIFRADO_LLAVE` | Una clave Fernet generada localmente. En la raíz del proyecto y con `.venv` activo, ejecuta `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` y pega la salida solo en `.env`. Si se pierde, los tokens guardados no se podrán descifrar. |
 | `BELO_ESCRITURA_HABILITADA` | `false`. No habilitar escrituras para estas pruebas. |

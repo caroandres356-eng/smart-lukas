@@ -1,4 +1,4 @@
-"""Explicaciones en lenguaje simple (Persona 2).
+"""Explicaciones en lenguaje simple.
 
 Orden:
     1) Plantilla (siempre funciona, sin internet). Es el modo por defecto: IA_PROVEEDOR=plantillas.

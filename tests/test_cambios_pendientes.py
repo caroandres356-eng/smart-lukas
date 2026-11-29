@@ -1,4 +1,4 @@
-"""Cambios de reglas con confirmación (9.3): sin red."""
+"""Cambios de reglas con confirmación: sin red."""
 import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal

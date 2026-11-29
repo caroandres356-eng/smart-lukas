@@ -1,4 +1,4 @@
-"""Comportamiento esperado de la bandeja (Persona 3) con el caso de demo."""
+"""Comportamiento esperado de la bandeja con el caso de demo."""
 
 from datetime import date, timedelta
 from decimal import Decimal

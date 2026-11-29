@@ -1,4 +1,4 @@
-"""Carga, guarda y modifica la política del usuario (Persona 2).
+"""Carga, guarda y modifica la política del usuario.
 
 La política vive en motor/politica.yaml con campos planos iguales a core.modelos.Politica.
 """

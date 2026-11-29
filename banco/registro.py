@@ -1,4 +1,4 @@
-"""Registro persistente de operaciones en SQLite (Persona 1).
+"""Registro persistente de operaciones en SQLite.
 
 Sirve para la idempotencia entre reinicios y para la pantalla de Operaciones.
 Tabla: operaciones(id, json, ok, mensaje, creada, mandato_id, mandato_firma).

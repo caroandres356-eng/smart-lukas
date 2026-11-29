@@ -1,4 +1,4 @@
-"""Estado de la app en st.session_state + utilidades comunes de la interfaz (Persona 3).
+"""Estado de la app en st.session_state + utilidades comunes de la interfaz.
 
 Claves en st.session_state:
     banco, mercado, reloj   -> adaptadores (desde banco.fabrica; si fallan, fakes)
@@ -67,10 +67,6 @@ def aviso_error(e: Exception) -> None:
         st.error("Algo falló al cargar esta pantalla. Reintenta en un momento.")
     with st.expander("Detalle técnico"):
         st.code(f"{type(e).__name__}: {str(e)[:300]}", language=None)
-
-
-def pendiente_diseno() -> None:
-    st.info("Persona 3: pendiente diseño final")
 
 
 MODOS_SIMULADOS = ("fakes", "simulado")
@@ -168,7 +164,7 @@ def politica() -> Politica:
 
 
 def propuesta() -> Propuesta:
-    """Propuesta del motor (Persona 2); si aún no existe, la de ejemplo."""
+    """Propuesta del motor; si aún no existe, la de ejemplo."""
     from motor.decisor import proponer
 
     s = st.session_state
@@ -180,7 +176,7 @@ def propuesta() -> Propuesta:
 
 
 def solicitudes() -> list[Solicitud]:
-    """Historial de la bandeja (Persona 3); si aún no existe, las de ejemplo."""
+    """Historial de la bandeja; si aún no existe, las de ejemplo."""
     return intentar(st.session_state["bandeja"].historial, respaldo=fakes.cargar_solicitudes_ejemplo)
 
 

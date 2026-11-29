@@ -1,4 +1,4 @@
-"""Pruebas del análisis (Persona 3): escenarios del dólar y punto de equilibrio, siempre con el motor."""
+"""Pruebas del análisis: escenarios del dólar y punto de equilibrio, siempre con el motor."""
 
 import subprocess
 import sys

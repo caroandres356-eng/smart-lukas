@@ -11,14 +11,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 def test_archivos_de_despliegue():
     assert "uvicorn servidor.principal:app" in (RAIZ / "Dockerfile").read_text(encoding="utf-8")
-    assert "web: python scripts/arrancar.py" in (RAIZ / "Procfile").read_text(encoding="utf-8")
-    render = yaml.safe_load((RAIZ / "render.yaml").read_text(encoding="utf-8"))["services"][0]
-    entorno = {v["key"]: v.get("value") for v in render["envVars"]}
-    assert render["disk"]["mountPath"] == "/var/data"
-    assert entorno["DATABASE_URL"] == "sqlite:////var/data/lukas.db"
-    assert entorno["BELO_OAUTH_CLIENTE_RUTA"] == "/var/data/oauth_cliente.json"
-    assert entorno["TELEGRAM_MODO"] == "polling"
     assert (RAIZ / "docs" / "despliegue.md").exists()
+    assert (RAIZ / "docs" / "desarrollo-local.md").exists()
 
 
 def test_app_desde_entorno_responde_salud():
@@ -39,11 +33,10 @@ def test_contenedores_y_cloudbuild():
 
 
 def test_guia_gcp_menciona_secretos_y_endpoints():
-    t = (RAIZ / "docs" / "despliegue-gcp.md").read_text(encoding="utf-8")
+    t = (RAIZ / "docs" / "despliegue.md").read_text(encoding="utf-8")
     for x in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRETO", "TAREAS_SECRETO", "CIFRADO_LLAVE", "LLM_API_KEY",
               "DB_PASSWORD", "DATABASE_URL", "WEB_CLAVE", "X-Tareas-Secreto", "/tareas/conciliar", "/tareas/avisos",
               "/salud", "/start", "/conectar", "lukas-db", "sa-api", "sa-web", "smart-lukas-api", "smart-lukas-web",
               "BELO_ESCRITURA_HABILITADA=false", "PROGRAMAR_TAREAS=false", "TELEGRAM_MODO=webhook"):
         assert x in t, x
-    assert "despliegue-gcp.md" in (RAIZ / "README.md").read_text(encoding="utf-8")
-    assert "despliegue-gcp.md" in (RAIZ / "docs" / "despliegue.md").read_text(encoding="utf-8")
+    assert "docs/despliegue.md" in (RAIZ / "README.md").read_text(encoding="utf-8")

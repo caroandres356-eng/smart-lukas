@@ -1,7 +1,7 @@
 """Dobles de prueba que cumplen los puertos leyendo fixtures/.
 
-Sirven para que la Persona 2 (motor) y la Persona 3 (bandeja e interfaz) trabajen
-sin esperar al banco de la Persona 1. Compartido: no se cambia sin avisar.
+Permiten probar el motor, la bandeja y la interfaz sin depender del banco real.
+Son compartidos por varias suites de tests: cambiarlos con cuidado.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ class BancoFalso:
 
     - ejecutar() siempre devuelve ok=True y guarda la operación en memoria.
     - Rechaza (ok=False) un id repetido: idempotencia.
-    - NO mueve saldos: eso es trabajo del BancoSimulado (Persona 1).
+    - NO mueve saldos: eso lo hace el BancoSimulado.
     """
 
     def __init__(self) -> None:

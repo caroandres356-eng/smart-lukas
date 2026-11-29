@@ -7,7 +7,7 @@ redirect de Smart Lukas y se persiste una sola vez en `banco/datos/oauth_cliente
 crear clientes duplicados. Scopes de lectura por defecto: las escrituras requieren pedir scopes
 adicionales de forma explícita.
 
-No se prueba contra Belo real (ver PENDIENTES.md): los tests inyectan un servidor MCP falso.
+Los tests no llaman a Belo real: inyectan un servidor MCP falso.
 """
 
 from __future__ import annotations

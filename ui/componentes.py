@@ -1,4 +1,4 @@
-"""Componentes visuales de la interfaz (Persona 3): tarjetas, cifra principal, insignias y formato.
+"""Componentes visuales de la interfaz: tarjetas, cifra principal, insignias y formato.
 
 Todo es HTML + CSS propio dentro de st.markdown. Los números NO se calculan aquí: llegan ya hechos
 del motor/estado y aquí solo se presentan.

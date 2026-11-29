@@ -1,4 +1,4 @@
-"""Calendario del mes con las operaciones del agente (Persona 3).
+"""Calendario del mes con las operaciones del agente.
 
 Cada ficha es un veredicto de la propuesta. Al pasar el cursor (o llegar con Tab) se abre una nube con
 el detalle: estado, momento según el reloj, monto, fecha y la regla aplicada (motivo del motor).

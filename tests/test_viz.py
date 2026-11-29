@@ -1,4 +1,4 @@
-"""Pruebas de las gráficas (Persona 3): datos de ejemplo de fakes/, sin Streamlit."""
+"""Pruebas de las gráficas: datos de ejemplo de fakes/, sin Streamlit."""
 
 import subprocess
 import sys

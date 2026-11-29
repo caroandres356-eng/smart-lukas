@@ -1,4 +1,4 @@
-"""Decisor determinista (Persona 2): cada operación sale auto, requiere_aprobacion o bloqueada.
+"""Decisor determinista: cada operación sale auto, requiere_aprobacion o bloqueada.
 
 Antes de todo: USD -> USDT es un movimiento interno entre saldos de la persona -> auto
 (no cuenta para los límites).

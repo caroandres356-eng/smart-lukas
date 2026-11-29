@@ -19,8 +19,3 @@ def test_recorrido_sin_credenciales(monkeypatch, tmp_path):
     assert os.environ["IA_API_KEY"] == "no-imprimir"
     assert os.environ["LLM_API_KEY"] == "no-imprimir"
     assert os.environ["DATABASE_URL"] == f"sqlite:///{tmp_path / 't.db'}"
-
-
-def test_resumen_pr_existe():
-    texto = (RAIZ / "docs" / "PR_RESUMEN.md").read_text(encoding="utf-8")
-    assert "PENDIENTES.md" in texto and len(texto) > 500

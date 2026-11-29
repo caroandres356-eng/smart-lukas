@@ -273,8 +273,8 @@ pytest -q                                  # más de 570 tests, sin red
 
 3. En Telegram: `/start` → `/conectar` → autoriza **solo lectura** en Belo → `/saldo`.
 
-Guía completa: `docs/como-conectar.md` · Despliegue: `docs/despliegue.md` y Google Cloud (Cloud Run +
-Cloud SQL + Scheduler) en `docs/despliegue-gcp.md`.
+Guía completa: `docs/como-conectar.md` · Desarrollo local paso a paso: `docs/desarrollo-local.md` ·
+Despliegue en Google Cloud (Cloud Run + Cloud SQL + Scheduler): `docs/despliegue.md`.
 
 </details>
 
@@ -291,7 +291,15 @@ Cloud SQL + Scheduler) en `docs/despliegue-gcp.md`.
 | IA | `ninguno` por defecto; con llave en `.env` entiende, elige herramientas y redacta. |
 | Datos de la demo | Caso Laura, rotulados como **"Datos simulados"**. |
 
-Lo que depende de una persona (credenciales, prueba con cuenta real) está en `PENDIENTES.md`.
+**Pendientes conocidos**
+
+- **Retorno automático de OAuth:** Belo solo acepta URLs de retorno de su lista permitida. Mientras agregan el
+  dominio del servidor, `/conectar` usa el modo manual (la persona pega en el bot la dirección de retorno, o usa
+  `scripts/conectar_local.py` desde un computador).
+- **Pagos reales:** requieren que Belo habilite los permisos de escritura (`transfers:initiate`, `swaps:execute`) y un
+  sandbox para probarlos. Hasta entonces Smart Lukas prepara y valida, y el pago se hace en Belo.
+- **IA con datos reales:** con un plan gratuito, el proveedor de IA puede usar los datos para entrenar. Para usuarios
+  reales se debe usar un plan que no lo haga (`LLM_DATOS_REALES` documenta esa decisión).
 
 </details>
 
@@ -321,16 +329,16 @@ Cada carpeta tiene su `README.md`; el flujo de un mensaje de Telegram hasta Belo
 | | |
 |---|---|
 | **Enchufable** | Puertos y adaptadores: de simulado a Belo real cambiando una variable. |
-| **Desplegable** | Docker, Render y Google Cloud (Cloud Run, Cloud SQL Postgres, Scheduler para avisos y conciliación diaria). |
+| **Desplegable** | Docker y Google Cloud (Cloud Run, Cloud SQL Postgres, Scheduler para avisos y conciliación diaria). |
 | **Seguro por diseño** | Tokens cifrados, dinero en `Decimal`, escritura apagada por defecto y aprobación humana antes de cada operación. |
 | **Probado** | Más de 570 tests sin red (MCP, IA y Telegram falsos) y documentación en cada carpeta. |
 
 <details>
 <summary><b>Cómo trabajamos</b></summary>
 
-- Commits pequeños, uno por tarea, con la suite en verde.
-- Reglas para agentes de código en `CLAUDE.md`; avance en `PROGRESO.md`; bloqueos en `PENDIENTES.md`.
-- Cambios al contrato compartido: `docs/cambios-contrato.md`.
+- Ramas por funcionalidad e integración a `develop` con la suite en verde; `main` recibe versiones estables.
+- Commits pequeños y descriptivos; sin secretos en el repositorio (todo sale de variables de entorno).
+- Cambios al contrato compartido (`core/`): solo se agregan campos, y se registran en `docs/cambios-contrato.md`.
 
 </details>
 

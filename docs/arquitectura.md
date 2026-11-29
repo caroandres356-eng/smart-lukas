@@ -37,8 +37,8 @@ flowchart TD
 | `auditor_rojo/` | Pruebas adversarias | `corredor.py`, `contra_agente.py` (ataques al agente) | CLI |
 | `fakes/` | Dobles de prueba | `fakes.py` | tests, banco |
 | `fixtures/` | Datos JSON de ejemplo | `saldos.json`, … | fakes |
-| `scripts/` | Utilidades del loop y arranque con credenciales | `loop_agente.sh`, `arrancar.py` | humano |
-| `tests/` | Suite pytest sin red | `test_*.py` | loop |
+| `scripts/` | Arranque local, demo, prueba sin credenciales y conector local de OAuth | `arrancar.py`, `demo.py`, `conectar_local.py` | desarrollo |
+| `tests/` | Suite pytest sin red | `test_*.py` | CI y desarrollo |
 
 ## Flujo de un mensaje de Telegram hasta Belo (objetivo)
 

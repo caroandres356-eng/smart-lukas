@@ -199,7 +199,7 @@ class Politica(_Base):
     presupuesto_mensual_usd: Optional[Decimal] = Field(default=None, ge=0, description="0 o vacío = sin presupuesto.")
 
 
-# --------------------------------------------------------------------------- copiloto (0.3)
+# --------------------------------------------------------------------------- copiloto
 
 
 class CobroEsperado(_Base):

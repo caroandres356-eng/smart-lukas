@@ -1,4 +1,4 @@
-"""Navegación de la web (Persona 3): 5 secciones arriba y, dentro de cada una, pestañas.
+"""Navegación de la web: 5 secciones arriba y, dentro de cada una, pestañas.
 
 Reúne las 15 pantallas en 5 secciones. Cada pestaña es una `render()` que ya existía; el selector
 dibuja SOLO la pestaña elegida (no se repiten widgets ni se corren pantallas pesadas de más) y la

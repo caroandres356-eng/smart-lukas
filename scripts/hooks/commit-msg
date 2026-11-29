@@ -1,7 +1,0 @@
-#!/bin/sh
-# Rechaza commits con atribución a IA. Lo instala scripts/loop_agente.sh en .git/hooks/.
-if grep -qiE 'co-authored-by|anthropic|claude\.com|claude (code|opus|sonnet|haiku|fable)|generated with' "$1"; then
-  echo "commit rechazado: el mensaje trae atribución a IA (Co-Authored-By / Claude / Anthropic). Quítala." >&2
-  exit 1
-fi
-exit 0

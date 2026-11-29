@@ -1,4 +1,4 @@
-"""Banco simulado (Persona 1). Cumple core.puertos.BancoPort.
+"""Banco simulado. Cumple core.puertos.BancoPort.
 
 Imita a Belo mientras no tengamos acceso a su API/MCP.
 

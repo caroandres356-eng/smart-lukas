@@ -99,7 +99,7 @@ Si no creas el `.env`, la app usa `fakes` igual, por defecto.
 | `BANCO_MODO` | Qué usa | Estado |
 |---|---|---|
 | `fakes` | Datos de ejemplo de `fixtures/` | Funciona |
-| `simulado` | Banco simulado (`banco/simulado.py`) | Pendiente (Persona 1) |
+| `simulado` | Banco simulado (`banco/simulado.py`) | Pendiente |
 | `api` / `mcp` | Belo real | Cuando lleguen las credenciales |
 
 `IA_PROVEEDOR=plantillas` (por defecto) redacta las explicaciones sin internet.

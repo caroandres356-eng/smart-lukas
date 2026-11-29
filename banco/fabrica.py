@@ -1,7 +1,7 @@
-"""Selector de adaptadores según BANCO_MODO en el .env (Persona 1).
+"""Selector de adaptadores según BANCO_MODO en el .env.
 
     BANCO_MODO=fakes      -> fakes (funciona hoy, por defecto)
-    BANCO_MODO=simulado   -> banco.simulado + banco.mercado + banco.reloj (Persona 1)
+    BANCO_MODO=simulado   -> banco.simulado + banco.mercado + banco.reloj
     BANCO_MODO=api        -> banco.belo_api (cuando lleguen credenciales)
     BANCO_MODO=mcp        -> banco.belo_mcp (cuando lleguen credenciales)
 
@@ -32,7 +32,7 @@ def modo_actual() -> str:
 
 
 def _pendiente(modo: str, que: str) -> NotImplementedError:
-    quien = "Persona 1 (banco)" if modo == "simulado" else "Persona 1 (banco) - pendiente credenciales de Belo"
+    quien = "Banco simulado" if modo == "simulado" else "Belo (pendiente credenciales de Belo)"
     return NotImplementedError(f"{quien}: {que} para BANCO_MODO={modo}")
 
 

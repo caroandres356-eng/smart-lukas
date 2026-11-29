@@ -1,4 +1,4 @@
-"""Comportamiento esperado del motor (Persona 2) con el caso de demo de Laura.
+"""Comportamiento esperado del motor con el caso de demo de Laura.
 
 Quitar el @pytest.mark.skip de cada test a medida que se implemente.
 """

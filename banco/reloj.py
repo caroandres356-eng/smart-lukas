@@ -1,4 +1,4 @@
-"""Reloj simulado para la demo (Persona 1). Cumple core.puertos.Reloj."""
+"""Reloj simulado para la demo. Cumple core.puertos.Reloj."""
 
 from __future__ import annotations
 

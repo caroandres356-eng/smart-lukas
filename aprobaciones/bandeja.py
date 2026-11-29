@@ -1,4 +1,4 @@
-"""Bandeja de aprobaciones (Persona 3): control humano antes de operaciones importantes.
+"""Bandeja de aprobaciones: control humano antes de operaciones importantes.
 
 REGLAS DE LA BANDEJA:
 

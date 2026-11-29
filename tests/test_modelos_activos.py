@@ -1,4 +1,4 @@
-"""Tests de los modelos del copiloto (tarea 0.3)."""
+"""Tests de los modelos del copiloto."""
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
