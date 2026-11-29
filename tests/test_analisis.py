@@ -4,14 +4,11 @@ import subprocess
 import sys
 from decimal import Decimal
 
-import plotly.graph_objects as go
 import pytest
 
 from analisis.escenarios import escenarios, historico_escenario, punto_equilibrio
 from fakes import fakes
 from motor.rutas import RUTA_A, RUTA_B, calcular_rutas
-from viz import estilo
-from viz.escenarios import grafica_escenarios
 
 
 @pytest.fixture
@@ -61,21 +58,8 @@ def test_punto_de_equilibrio_es_donde_todo_hoy_alcanza_a_la_elegida(datos):
     assert punto_equilibrio(ingreso, historico, rendimiento, politica, RUTA_A) is None
 
 
-def test_grafica_de_escenarios(datos):
-    ingreso, historico, rendimiento, politica = datos
-    escs = escenarios(ingreso, historico, rendimiento, politica, Decimal("3"))
-    eq = punto_equilibrio(ingreso, historico, rendimiento, politica, RUTA_B)
-    fig = grafica_escenarios(escs, RUTA_B, eq)
-    assert isinstance(fig, go.Figure)
-    assert estilo.ROTULO_SIMULADO in fig.layout.title.text
-    assert "no es una promesa" in fig.layout.title.text
-    assert [t.marker.color for t in fig.data] == [estilo.color_ruta(r.nombre) for r in escs[0].rutas if r.nombre != RUTA_A]
-    b = next(t for t in fig.data if RUTA_B in t.name)
-    assert b.y[1] == pytest.approx(float(escs[1].ruta(RUTA_B).cop_final - escs[1].ruta(RUTA_A).cop_final))
-
-
 def test_analisis_no_importa_streamlit():
-    codigo = "import sys; import analisis.escenarios, viz.escenarios; sys.exit(1 if 'streamlit' in sys.modules else 0)"
+    codigo = "import sys; import analisis.escenarios, viz.escenarios_echarts; sys.exit(1 if 'streamlit' in sys.modules else 0)"
     assert subprocess.run([sys.executable, "-c", codigo]).returncode == 0
 
 
