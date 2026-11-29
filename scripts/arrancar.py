@@ -51,9 +51,14 @@ def validar_env(env: dict) -> tuple[list[str], list[str]]:
     elif llm != "ninguno" and not g("LLM_API_KEY"):
         errores.append("Falta LLM_API_KEY (LLM_PROVEEDOR pide una llave).")
     if llm != "ninguno" and modo in ("api", "mcp"):
-        errores.append(
-            "LLM_PROVEEDOR solo puede usarse con BANCO_MODO=fakes|simulado: no se envían datos "
-            "reales de Belo al modelo. Pon LLM_PROVEEDOR=ninguno o BANCO_MODO=simulado.")
+        if (g("LLM_DATOS_REALES") or "").strip().lower() in ("true", "1", "si", "sí"):
+            avisos.append(
+                "LLM_DATOS_REALES=true: saldos y movimientos reales de Belo llegan al proveedor de IA. "
+                "Con un plan gratuito pueden usarse para entrenar; para usuarios reales usa un plan que no entrene.")
+        else:
+            errores.append(
+                "LLM_PROVEEDOR con BANCO_MODO=api|mcp requiere LLM_DATOS_REALES=true (autoriza enviar datos "
+                "reales de Belo al modelo). Si no, pon LLM_PROVEEDOR=ninguno o BANCO_MODO=simulado.")
     if llm == "anthropic" and not g("LLM_MODELO"):
         errores.append("Falta LLM_MODELO (Anthropic requiere el identificador de un modelo habilitado).")
 
@@ -111,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
 
     import uvicorn
 
-    from agente.llm import crear_cliente
+    from agente.llm import crear_cliente_seguro as crear_cliente
     from almacen.repositorio import Repositorio
     from canales.telegram_bot import BotLukas, crear_aplicacion, ejecutar
     from servidor.app import crear_app

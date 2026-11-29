@@ -103,3 +103,25 @@ def test_crear_cliente_rechaza_datos_reales():
         crear_cliente({"LLM_PROVEEDOR": "deepseek", "LLM_API_KEY": "k", "BANCO_MODO": "api"})
     # En simulado/fakes sí arranca (los datos no son reales).
     assert isinstance(crear_cliente({"LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k"}), ClienteOpenAI)
+
+
+@pytest.mark.parametrize("valor", ["false", "0", "", "no", "verdadero"])
+def test_datos_reales_solo_con_autorizacion_explicita(valor):
+    with pytest.raises(ErrorLLM, match="LLM_DATOS_REALES"):
+        crear_cliente({"LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k", "BANCO_MODO": "mcp",
+                       "LLM_DATOS_REALES": valor})
+
+
+@pytest.mark.parametrize("valor", ["true", "TRUE", "1", "si", "sí"])
+def test_datos_reales_autorizados_crea_cliente(valor):
+    env = {"LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k", "BANCO_MODO": "mcp", "LLM_DATOS_REALES": valor}
+    assert isinstance(crear_cliente(env), ClienteOpenAI)
+
+
+def test_crear_cliente_seguro_no_se_cae(caplog):
+    from agente.llm import crear_cliente_seguro
+
+    env = {"LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "secreta-123", "BANCO_MODO": "mcp"}
+    assert isinstance(crear_cliente_seguro(env), ClienteNinguno)  # sin autorización: sin IA, sin caerse
+    assert "IA desactivada" in caplog.text and "secreta-123" not in caplog.text
+    assert isinstance(crear_cliente_seguro(dict(env, LLM_DATOS_REALES="true")), ClienteOpenAI)

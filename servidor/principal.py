@@ -40,7 +40,7 @@ def crear_desde_entorno(env: dict | None = None):
 
     extra: dict = {}
     if es_modo_webhook(e) and (e.get("TELEGRAM_BOT_TOKEN") or "").strip():
-        from agente.llm import crear_cliente
+        from agente.llm import crear_cliente_seguro as crear_cliente
         from servidor.conectar import armar_conexion_belo
 
         conexion_bot = armar_conexion_belo(e, repo)

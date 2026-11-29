@@ -57,12 +57,15 @@ gcloud run deploy smart-lukas-api \
   --add-cloudsql-instances=$PROYECTO:$REGION:lukas-db \
   --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=512Mi \
   --set-secrets=TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRETO=TELEGRAM_WEBHOOK_SECRETO:latest,TAREAS_SECRETO=TAREAS_SECRETO:latest,CIFRADO_LLAVE=CIFRADO_LLAVE:latest,LLM_API_KEY=LLM_API_KEY:latest,DATABASE_URL=DATABASE_URL:latest \
-  --set-env-vars=TELEGRAM_MODO=webhook,BANCO_MODO=mcp,PROGRAMAR_TAREAS=false,LLM_PROVEEDOR=gemini,BELO_ESCRITURA_HABILITADA=false,PUBLIC_BASE_URL=$URL_API,WEB_PUBLIC_URL=$URL_WEB
+  --set-env-vars=TELEGRAM_MODO=webhook,BANCO_MODO=mcp,PROGRAMAR_TAREAS=false,LLM_PROVEEDOR=gemini,LLM_DATOS_REALES=true,BELO_ESCRITURA_HABILITADA=false,PUBLIC_BASE_URL=$URL_API,WEB_PUBLIC_URL=$URL_WEB
 ```
 
 - `--allow-unauthenticated`: Telegram, Belo y Cloud Scheduler deben poder llamarla; la protegen
   `TELEGRAM_WEBHOOK_SECRETO` y `TAREAS_SECRETO` (sin el secreto del webhook el bot no se conecta).
 - `--max-instances=1`: evita procesar mensajes dos veces y limita el gasto.
+- `LLM_DATOS_REALES=true`: autoriza enviar saldos y movimientos reales de Belo a Gemini para responder en
+  lenguaje natural. Con la llave gratuita de AI Studio, Google puede usarlos para entrenar: para usuarios reales usa
+  un plan de pago. Sin esta variable (o en `false`) el bot arranca sin IA, solo con comandos y botones.
 - `PROGRAMAR_TAREAS=false`: las tareas diarias las dispara Cloud Scheduler, no el proceso.
 - `BELO_ESCRITURA_HABILITADA=false`: Smart Lukas solo lee y prepara; los pagos se hacen en Belo.
 - `BELO_OAUTH_CLIENT_ID` es opcional: el servidor se registra solo (DCR) y guarda el registro en la base.

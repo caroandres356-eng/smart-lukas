@@ -53,3 +53,4 @@ Una línea por tarea terminada: fecha · tarea · qué quedó.
 - 9.8 Web sincronizada: /web genera token de un solo uso (hash en tokens_web, 10 min); la web lo canjea, fija uid del usuario (sesión 12 h) y con BANCO_MODO=mcp usa su banco; WEB_PUBLIC_URL en .env.example/arrancar/despliegue; tests/test_web_sincronizada.py.
 - 9.7 Verificación final v2: probar_sin_credenciales.py ahora tiene 6 pasos (webhook simulado, /tareas/* con secreto, envío con Telegram falso); docs (PR_RESUMEN, como-conectar, funcionalidades.tex) actualizados; el PDF no se regeneró (sin LaTeX local).
 2026-11-29 · Revisión final: webhook exige TELEGRAM_WEBHOOK_SECRETO; guía GCP corregida (edition ENTERPRISE, WEB_PUBLIC_URL, comando web completo, WEB_CLAVE, sin ID de proyecto).
+2026-11-29 · IA + Belo real con autorización explícita (LLM_DATOS_REALES=true); el servidor ya no se cae si la IA está mal configurada.

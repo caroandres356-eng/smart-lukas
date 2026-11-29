@@ -115,3 +115,15 @@ def test_principal_cablea_enviador_solo_con_token(tmp_path, monkeypatch):
     assert llamadas == []
     crear_desde_entorno(dict(base, TELEGRAM_BOT_TOKEN=TOKEN))
     assert llamadas == [TOKEN]
+
+
+def test_principal_no_se_cae_con_ia_y_banco_real_sin_autorizacion(tmp_path):
+    """IA + BANCO_MODO=mcp sin LLM_DATOS_REALES: el servidor arranca sin IA en vez de caerse."""
+    from fastapi.testclient import TestClient
+
+    env = {"DATABASE_URL": f"sqlite:///{tmp_path / 'p.db'}", "CIFRADO_LLAVE": "a" * 43 + "=",
+           "PROGRAMAR_TAREAS": "false", "BANCO_MODO": "mcp", "PUBLIC_BASE_URL": "https://x.test",
+           "LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k", "TELEGRAM_MODO": "webhook",
+           "TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_WEBHOOK_SECRETO": "s"}
+    app = crear_desde_entorno(env)
+    assert TestClient(app).get("/salud").json() == {"ok": True}

@@ -35,6 +35,14 @@ def test_llm_prohibido_con_datos_reales():
     assert any("LLM_PROVEEDOR" in e and "BANCO_MODO" in e for e in errores)
 
 
+def test_llm_con_datos_reales_autorizado_avisa():
+    errores, avisos = validar_env({"BANCO_MODO": "mcp", "LLM_PROVEEDOR": "gemini", "LLM_API_KEY": "k",
+                                   "LLM_DATOS_REALES": "true", "PUBLIC_BASE_URL": "http://127.0.0.1:8080",
+                                   "CIFRADO_LLAVE": "llave"})
+    assert not any("LLM_PROVEEDOR" in e for e in errores)
+    assert any("LLM_DATOS_REALES=true" in a for a in avisos)
+
+
 def test_llm_sin_llave_y_webhook_exige_secreto_y_url():
     errores, _ = validar_env({"LLM_PROVEEDOR": "groq", "TELEGRAM_MODO": "webhook"})
     assert any("LLM_API_KEY" in e for e in errores)

@@ -11,6 +11,7 @@ El LLM solo elige herramientas propias (``agente/herramientas.py``); nunca ``bel
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -160,21 +161,42 @@ def _post(url: str, headers: dict, cuerpo: dict, timeout: float, transport) -> d
         raise ErrorLLM(f"Error llamando al proveedor de IA: {type(e).__name__}") from e
 
 
+def datos_reales_autorizados(env: dict) -> bool:
+    """True solo si ``LLM_DATOS_REALES`` está explícitamente en true/1/si."""
+    return (env.get("LLM_DATOS_REALES") or "").strip().lower() in ("true", "1", "si", "sí")
+
+
+def crear_cliente_seguro(env: dict | None = None, transport: httpx.BaseTransport | None = None) -> ClienteLLM:
+    """Como ``crear_cliente``, pero si la configuración de IA no es válida arranca sin IA en vez de caerse.
+
+    Lo usan los puntos de entrada (servidor y arranque): un error de configuración del LLM no debe tumbar
+    ``/salud``, el OAuth ni los comandos del bot.
+    """
+    try:
+        return crear_cliente(env, transport=transport)
+    except ErrorLLM as e:
+        logging.getLogger(__name__).warning("IA desactivada (el bot sigue con comandos): %s", e)
+        return ClienteNinguno()
+
+
 def crear_cliente(env: dict | None = None, transport: httpx.BaseTransport | None = None) -> ClienteLLM:
     """Elige el cliente según ``LLM_PROVEEDOR``. Sin proveedor o sin llave → ``ClienteNinguno``.
 
-    Con ``BANCO_MODO`` real (``api``/``mcp``) se rehúsa (fail-closed): los datos de la cuenta de
-    Belo nunca se envían al modelo. El bot responde con comandos fijos o degrada a simulado.
+    Con ``BANCO_MODO`` real (``api``/``mcp``) se rehúsa (fail-closed) salvo que la persona lo autorice
+    explícitamente con ``LLM_DATOS_REALES=true``: en ese caso los resultados de las herramientas (saldos,
+    movimientos) sí llegan al proveedor de IA. Con un plan gratuito el proveedor puede usarlos para
+    entrenar; para usuarios reales usar un plan que no entrene con los datos.
     """
     e = os.environ if env is None else env
     proveedor = (e.get("LLM_PROVEEDOR") or "ninguno").strip().lower()
     llave = (e.get("LLM_API_KEY") or "").strip()
     modelo = (e.get("LLM_MODELO") or "").strip()
     modo_banco = (e.get("BANCO_MODO") or "simulado").strip().lower()
-    if proveedor != "ninguno" and modo_banco in ("api", "mcp"):
+    if proveedor != "ninguno" and modo_banco in ("api", "mcp") and not datos_reales_autorizados(e):
         raise ErrorLLM(
-            "LLM_PROVEEDOR no puede usarse con BANCO_MODO=api|mcp: no se envían datos reales de "
-            "Belo al modelo. Usa BANCO_MODO=simulado o LLM_PROVEEDOR=ninguno."
+            "LLM_PROVEEDOR no puede usarse con BANCO_MODO=api|mcp sin LLM_DATOS_REALES=true: por defecto "
+            "no se envían datos reales de Belo al modelo. Usa BANCO_MODO=simulado, LLM_PROVEEDOR=ninguno "
+            "o autoriza explícitamente con LLM_DATOS_REALES=true."
         )
     if proveedor == "ninguno" or not llave:
         return ClienteNinguno()
