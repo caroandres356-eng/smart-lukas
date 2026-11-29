@@ -1,8 +1,10 @@
-"""Explicaciones en lenguaje simple (Persona 2).
+"""Explicaciones en lenguaje simple.
 
 Orden:
     1) Plantilla (siempre funciona, sin internet). Es el modo por defecto: IA_PROVEEDOR=plantillas.
     2) IA OPCIONAL (IA_PROVEEDOR=gemini|groq + IA_API_KEY en el .env) solo para redactar más natural.
+       Pendiente: conectar IA_PROVEEDOR=deepseek con agente.deepseek_cliente.DeepSeekCliente
+       (hoy "deepseek" cae a la plantilla).
     3) Si la IA falla, tarda más de 5 s o cambia algún número -> se usa la plantilla.
 
 La IA NUNCA cambia montos: recibe el texto con los números ya calculados y formateados, y se
@@ -14,19 +16,24 @@ from __future__ import annotations
 import os
 import re
 from decimal import Decimal
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 from core.modelos import Propuesta, Veredicto
 from motor.rutas import RUTA_A, fmt_cop, fmt_usd
 
-load_dotenv()  # una sola vez al importar; no pisa variables que ya existan
+# Una sola vez al importar; no pisa variables que ya existan. Ruta explícita del repo para no
+# levantar por accidente un .env de un directorio padre (p. ej. al correr dentro de otra carpeta).
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
 TIMEOUT_IA_S = 5.0
 PROVEEDORES_IA = ("gemini", "groq")
 MODELO_POR_DEFECTO = {"gemini": "gemini-2.5-flash", "groq": "llama-3.3-70b-versatile"}
 
-_NUMERO = re.compile(r"\d+(?:[.,]\d+)*")
+_NUMERO = re.compile(
+    r"(?<![\w-])[-−]?(?:\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?![\w])"
+)
 
 
 # --------------------------------------------------------------------------- plantilla
@@ -110,7 +117,17 @@ def plantilla(propuesta: Propuesta) -> str:
 
 def numeros(texto: str) -> list[str]:
     """Los números tal como aparecen en el texto (ej. '1.000', '454,55', '5')."""
-    return _NUMERO.findall(texto)
+    texto = re.sub(r"\bfilas?\s+\d+(?:\s*,\s*\d+)*", "", texto, flags=re.IGNORECASE)
+    encontrados = []
+    for coincidencia in _NUMERO.finditer(texto):
+        anterior = texto[:coincidencia.start()].rsplit("\n", 1)[-1]
+        posterior = texto[coincidencia.end():]
+        if not anterior.strip() and re.match(r"[.)]\s+", posterior):
+            continue
+        if posterior.startswith(("\ufe0f\u20e3", "\u20e3")):
+            continue
+        encontrados.append(coincidencia.group())
+    return encontrados
 
 
 def _mismos_numeros(original: str, reescrito: str) -> bool:
@@ -153,6 +170,9 @@ def _pedir_a_ia(proveedor: str, llave: str, texto: str) -> str:
 def explicar(propuesta: Propuesta) -> str:
     """Texto en lenguaje simple: qué llegó, qué se reservó, qué ruta y por qué, qué necesita aprobación y cuánto se gana."""
     texto = plantilla(propuesta)
+    modo_banco = (os.getenv("BANCO_MODO") or "fakes").strip().lower()
+    if modo_banco not in ("fakes", "simulado"):
+        return texto
     proveedor = (os.getenv("IA_PROVEEDOR") or "plantillas").strip().lower()
     llave = (os.getenv("IA_API_KEY") or "").strip()
     if proveedor not in PROVEEDORES_IA or not llave:

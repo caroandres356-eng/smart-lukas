@@ -1,0 +1,9 @@
+.venv
+.git
+.env
+__pycache__
+almacen/*.db
+banco/datos/oauth_cliente.json
+reportes
+logs
+.pytest_cache

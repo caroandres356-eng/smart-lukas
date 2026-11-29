@@ -15,7 +15,7 @@ from core.modelos import (
     nuevo_id,
 )
 from core.puertos import BancoPort, MercadoPort, Reloj
-from fakes import fakes
+from banco import fakes
 
 
 def politica_valida(**cambios):

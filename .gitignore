@@ -24,9 +24,26 @@ env/
 *.sqlite
 *.sqlite3
 *.db
+banco/datos/trm_cache.json
+banco/datos/oauth_cliente.json
+reportes/
 
 # Editores / SO
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Configuración personal de Claude Code
+.claude/settings.local.json
+
+# Loop del agente
+logs/
+DETENER
+
+*.db
+
+# Herramientas locales de asistentes de código (no se versionan)
+CLAUDE.md
+.claude/
+DETENER

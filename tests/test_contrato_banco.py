@@ -1,7 +1,7 @@
-"""Contrato que CUALQUIER BancoPort debe cumplir.
+"""Contrato de BancoPort completo para los adaptadores que implementan toda la interfaz.
 
-Corre contra BancoFalso (debe pasar). Para BancoSimulado, BeloApiBanco y BeloMcpBanco
-quitar el skip de su línea en ADAPTADORES cuando se implementen.
+Los adaptadores de Belo tienen pruebas propias con transportes/callers falsos; el MCP no ejecuta
+operaciones por BancoPort porque cada operación requiere el flujo explícito de aprobación en Belo.
 """
 
 from datetime import date
@@ -9,23 +9,18 @@ from decimal import Decimal
 
 import pytest
 
-from banco.belo_api import BeloApiBanco
-from banco.belo_mcp import BeloMcpBanco
 from banco.reloj import RelojSimulado
 from banco.simulado import BancoSimulado
 from core.modelos import Operacion
 from core.puertos import BancoPort
-from fakes.fakes import BancoFalso
+from banco.fakes import BancoFalso
 
 ADAPTADORES = [
     pytest.param(BancoFalso, id="fakes"),
     pytest.param(
         lambda: BancoSimulado(RelojSimulado(date(2026, 11, 1))),
         id="simulado",
-        marks=pytest.mark.skip(reason="Persona 1: pendiente BancoSimulado"),
     ),
-    pytest.param(BeloApiBanco, id="belo_api", marks=pytest.mark.skip(reason="pendiente credenciales de Belo")),
-    pytest.param(BeloMcpBanco, id="belo_mcp", marks=pytest.mark.skip(reason="pendiente credenciales de Belo")),
 ]
 
 

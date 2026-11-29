@@ -1,4 +1,4 @@
-"""Backtest (Persona 2): ¿qué ruta habría ganado cada mes con un histórico largo?
+"""Backtest: ¿qué ruta habría ganado cada mes con un histórico largo?
 
 Parte el histórico en ventanas consecutivas de 30 días (una por "mes"), y en cada una
 llama a calcular_rutas como si el pago llegara el primer día de la ventana.

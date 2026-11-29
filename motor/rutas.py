@@ -1,4 +1,4 @@
-"""Cálculo de las 3 rutas de conversión (Persona 2). Código 100 % determinista.
+"""Cálculo de las 3 rutas de conversión. Código 100 % determinista.
 
 Día 0 = fecha del primer elemento del histórico. El periodo es de 30 días (días 0 a 29).
 

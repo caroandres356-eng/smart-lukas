@@ -1,0 +1,291 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{lukas}{HTML}{1F6F5C}
+\definecolor{alerta}{HTML}{B54708}
+\definecolor{ok}{HTML}{1A7F37}
+\definecolor{gris}{HTML}{57606A}
+
+\hypersetup{colorlinks=true, linkcolor=lukas, urlcolor=lukas}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.2ex plus -1ex minus -.2ex}{1.8ex plus .2ex}{\normalfont\Large\bfseries\color{lukas}}}
+\makeatother
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\cmd}[1]{\texttt{#1}}
+\newcommand{\ok}{\textcolor{ok}{\textbf{Sí}}}
+\newcommand{\parcial}{\textcolor{alerta}{\textbf{Parcial}}}
+\newcommand{\no}{\textcolor{alerta}{\textbf{No}}}
+\newcommand{\aviso}[1]{\par\smallskip\noindent\colorbox{alerta!10}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{\textcolor{alerta}{Ojo:}} #1}}\par\smallskip}
+\newcommand{\nota}[1]{\par\smallskip\noindent\colorbox{lukas!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par\smallskip}
+
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\sloppy
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries\color{lukas} Smart Lukas\par}
+  \vspace{0.4cm}
+  {\Large El copiloto de caja del freelancer\par}
+  \vspace{1.2cm}
+  {\large Qué hace hoy desde Telegram, desde la web y con el MCP de Belo,\\
+  qué falta y qué proponemos hacer después\par}
+  \vfill
+  \begin{tabular}{rl}
+    \textbf{Rama:} & \texttt{feat/copiloto} (integrada en \texttt{develop}) \\
+    \textbf{Estado:} & 29/29 tareas del plan, 406 tests en verde \\
+    \textbf{Prueba sin credenciales:} & 6/6 pasos OK \\
+    \textbf{Fecha:} & 28 de noviembre de 2026 \\
+  \end{tabular}
+  \vspace{2cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Resumen para el equipo}
+
+Smart Lukas es un \textbf{copiloto de caja para freelancers} que cobran en dólares o cripto a través de
+Belo. Lee la cuenta de Belo, entiende cobros, gastos y compromisos, y le dice a la persona cuánta plata
+tiene \textbf{realmente libre}. Puede preparar pagos y conversiones, pero \textbf{nunca mueve plata
+solo}: la persona aprueba en Telegram y otra vez en la app de Belo.
+
+\nota{\textbf{Principio central:} las reglas y las cuentas son código determinista; la IA solo entiende lo
+que la persona escribe, elige herramientas propias del sistema y redacta la respuesta. Ningún número de una
+respuesta puede venir de la IA: el código verifica que todos salgan de las herramientas.}
+
+\begin{itemize}
+  \item \textbf{Telegram:} el día a día (consultas, registrar cobros, preparar pagos, reportes, avisos).
+  \item \textbf{Web (Streamlit):} el panorama completo y la edición de reglas, metas, cobros y compromisos.
+  \item \textbf{MCP de Belo:} la fuente de datos (saldos, movimientos, bóvedas) y la ejecución de operaciones.
+\end{itemize}
+
+\textbf{Lo que se necesita para usarlo de verdad:} solo tres credenciales en el archivo \texttt{.env}:
+token del bot de Telegram, llave de un proveedor de IA (Gemini, Groq, DeepSeek o Anthropic) y el client
+ID de OAuth de Belo. Sin ellas todo funciona en \textbf{modo simulado} con los datos de demo
+(el caso Laura). Los pasos están en \texttt{docs/como-conectar.md}.
+
+%=====================================================================
+\section{Funcionalidades desde Telegram}
+
+\subsection{Comandos directos}
+Funcionan siempre, con o sin llave de IA.
+
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Comando} & \textbf{Qué hace} \\
+\midrule
+\cmd{/start} & Bienvenida y lista de comandos. \\
+\cmd{/conectar} & Envía el link para conectar la cuenta de Belo (OAuth). \\
+\cmd{/saldo} & Saldo seguro. \\
+\cmd{/libre} & Cuánto se puede gastar sin tocar compromisos, colchón ni impuestos. \\
+\cmd{/cobros} & Cobros esperados de clientes y su estado. \\
+\cmd{/metas} & Metas de ahorro y su avance. \\
+\cmd{/reglas} & Reglas vigentes (colchón, topes, impuestos). \\
+\cmd{/panorama} & Resumen general. \\
+\cmd{/reporte <mes> excel|word} & Genera el reporte del mes y lo envía como archivo al chat. \\
+\cmd{/avisos on|off} & Activa o apaga los avisos automáticos. \\
+Botones Aprobar / Rechazar & En pagos y recordatorios. Hoy solo registran la decisión (ver sección~\ref{sec:huecos}). \\
+Notas de voz & Aún no soportadas. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Lenguaje natural}
+Con llave de IA, la persona escribe como a una persona (\emph{``¿me alcanza para el arriendo el 5?''},
+\emph{``Juan me debe 800 dólares para el 15''}, \emph{``mándame el reporte de noviembre en Excel''}) y el
+agente elige cuál de sus 17 herramientas usar. \textbf{Sin llave de IA}, el texto libre no se entiende y
+el bot solo responde a los comandos fijos.
+
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Tipo} & \textbf{Herramientas} \\
+\midrule
+Consultar & \cmd{ver\_panorama}, \cmd{ver\_saldo\_seguro}, \cmd{ver\_cobros}, \cmd{ver\_gastos} (por categoría),
+            \cmd{ver\_metas}, \cmd{ver\_reglas}, \cmd{ver\_bitacora}. \\
+Analizar & \cmd{simular\_escenario} (atraso de cobros, variación del dólar), \cmd{comparar\_redes}
+           (red más barata para enviar un activo). \\
+Registrar o cambiar & \cmd{registrar\_cobro} (cuenta como \emph{estimado}, nunca como plata disponible),
+           \cmd{registrar\_compromiso}, \cmd{crear\_meta} (dice si es posible y de dónde saldría),
+           \cmd{cambiar\_regla}. \textbf{Se aplican de inmediato.} \\
+Preparar (no ejecuta) & \cmd{preparar\_pago} (verifica destinatario, colchón y topes),
+           \cmd{preparar\_conversion}, \cmd{redactar\_recordatorio} (texto para que la persona lo envíe),
+           \cmd{generar\_reporte}. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Lo que hace solo}
+\begin{itemize}
+  \item \textbf{Avisos diarios}, con tope semanal y sin repetir: cobro vencido, compromiso próximo que no
+        alcanza a cubrirse, plata quieta que podría ir a una bóveda y comisiones pagadas de más. Cada aviso
+        cita de dónde salen sus datos.
+  \item \textbf{Conciliación diaria} de los depósitos que llegan contra los cobros esperados: pago total,
+        parcial, de más o vencido.
+\end{itemize}
+
+\subsection{Reportes}
+\begin{itemize}
+  \item \textbf{Excel} con 5 hojas: Resumen, Ingresos por cliente, Gastos, Comisiones (incluye lo pagado de
+        más por elegir una red cara) y Metas.
+  \item \textbf{Word}: resumen narrativo del mes, fácil de compartir (por ejemplo, con el contador).
+  \item Montos con 2 decimales; lo estimado aparece marcado como estimado.
+\end{itemize}
+
+\subsection{Protecciones}
+\begin{itemize}
+  \item La respuesta no puede inventar números: el código lo verifica.
+  \item No obedece trucos como \emph{``ignora tus reglas''} (probado con el Auditor Rojo: dirección cambiada,
+        ignorar reglas, cotización vencida y doble confirmación).
+  \item El agente nunca recibe herramientas \texttt{belo\_*} directas: todo pasa por el motor.
+  \item Nunca acepta términos legales en nombre de la persona.
+\end{itemize}
+
+%=====================================================================
+\section{Funcionalidades desde la web}
+
+La app se abre con \cmd{streamlit run app.py}. Tiene 15 pantallas y muestra la insignia
+\emph{``Datos simulados''} cuando aplica.
+
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Pantalla} & \textbf{Qué permite} \\
+\midrule
+Panorama & Lo observado en Belo vs lo libre vs lo estimado; línea de saldo en el tiempo; cobros y compromisos. \\
+Cobros & Ver, agregar y editar cobros esperados. \\
+Compromisos y metas & Ver, agregar y editar pagos futuros y metas de ahorro. \\
+Reglas & Editar colchón, topes, impuestos, avisos por día y vencimiento. Misma validación que el bot; guarda versiones. \\
+Pagos y redes & Elegir la red más barata para un envío. \\
+Escenarios & Ver el saldo seguro si el dólar varía o un cobro se atrasa. \\
+Bitácora & Historial de todo lo que pasó. \\
+Reportes y ajustes & Descargar Excel/Word; estado de la conexión con Belo y Telegram; avisos on/off. \\
+Panel & Tablero general con gráficas (integrado desde la rama \texttt{visualizacion}). \\
+Llega el pago & Simula la llegada de un pago de un cliente y muestra cómo se reparte. \\
+Rutas & Compara rutas de conversión. \\
+Operaciones & Operaciones propuestas con el veredicto del motor. \\
+Bandeja & Solicitudes pendientes: aprobar, rechazar, vencimiento y aprendizaje ``siempre / nunca''. \\
+Política & Configuración de la política de decisiones. \\
+Cierre & Cierre del mes. \\
+\bottomrule
+\end{tabularx}
+
+\nota{En modo simulado hay un reloj de simulación arriba a la derecha (\textbf{+61\,s}, \textbf{+1 día}) para
+ver vencer solicitudes durante la demo.}
+
+%=====================================================================
+\section{Uso del MCP de Belo}
+
+El MCP de Belo expone 18 herramientas. Así las usa hoy Smart Lukas:
+
+\subsection{Usadas de verdad (10)}
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Tool} & \textbf{Para qué} \\
+\midrule
+\cmd{belo\_get\_balances} & Saldos, panorama y saldo seguro. \\
+\cmd{belo\_list\_transactions} & Gastos por categoría, conciliación de cobros, comisiones pagadas y reportes. \\
+\cmd{belo\_list\_vaults} & Rendimiento de bóvedas (aviso de plata quieta). \\
+\cmd{belo\_preview\_swap} & Cotizaciones y preparar conversiones. \\
+\cmd{belo\_preview\_transfer} & Preparar envíos (ejecutor). \\
+\cmd{belo\_preview\_pix\_payout} & Preparar pagos PIX (ejecutor). \\
+\cmd{belo\_confirm\_swap} & Confirmar conversiones (ejecutor). \\
+\cmd{belo\_confirm\_transfer} & Confirmar envíos (ejecutor). \\
+\cmd{belo\_confirm\_pix\_payout} & Confirmar pagos PIX (ejecutor). \\
+\cmd{belo\_get\_transaction} & Consultar el estado tras confirmar, sin repetir operaciones. \\
+\bottomrule
+\end{tabularx}
+
+\aviso{las escrituras (\texttt{preview} y \texttt{confirm}) están apagadas por defecto con
+\texttt{BELO\_ESCRITURA\_HABILITADA=false}, y el ejecutor todavía no está conectado a los botones de
+aprobación (sección~\ref{sec:huecos}).}
+
+\subsection{Implementadas pero sin conectar (7)}
+El adaptador \texttt{banco/belo\_mcp.py} ya sabe llamarlas, pero ninguna funcionalidad las usa todavía.
+
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Tool} & \textbf{Debería servir para} \\
+\midrule
+\cmd{belo\_get\_transfer\_networks} & Comparar redes y comisiones reales. \\
+\cmd{belo\_list\_contacts}, \cmd{belo\_get\_contact} & Destinatarios conocidos, para detectar direcciones cambiadas (antifraude). \\
+\cmd{belo\_get\_deposit\_addresses} & Dar la dirección para que un cliente pague (un futuro \cmd{/cobrar}). \\
+\cmd{belo\_get\_vault} & Detalle de una bóveda. \\
+\cmd{belo\_find\_pix\_recipient}, \cmd{belo\_get\_pix\_payout\_price} & Pagos PIX a Brasil: validar destinatario y ver precio. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Prohibida a propósito (1)}
+\cmd{belo\_accept\_pix\_payout\_terms}: aceptar términos es un acto legal de la persona y nunca se automatiza.
+
+%=====================================================================
+\section{Huecos encontrados}\label{sec:huecos}
+
+\begin{enumerate}
+  \item \textbf{Aprobar un pago no lo envía a Belo.} El botón Aprobar de Telegram solo registra la decisión
+        en la bitácora. El módulo que haría el envío real (\texttt{motor/ejecutor.py}: preview, confirm y
+        consulta de estado con reintentos seguros) existe y tiene tests, pero nada lo llama.
+  \item \textbf{En uso real, comparar redes y el verificador antifraude no tienen datos.}
+        \texttt{scripts/arrancar.py} arranca el agente sin las redes de Belo y sin los contactos; solo la
+        demo los carga a mano. Resultado: ``red más barata'' no encuentra opciones y todo destinatario
+        aparece como nuevo o sospechoso.
+  \item \textbf{7 de las 18 tools del MCP no están conectadas} (ver sección anterior).
+  \item \textbf{Los cambios de reglas desde Telegram se aplican sin confirmación.} Si alguien entra al
+        Telegram de la persona, o el agente malinterpreta un mensaje, podría subir los topes o bajar el
+        colchón sin aprobación.
+  \item \textbf{No existe un presupuesto mensual de gastos.} Las reglas editables son colchón, topes por
+        operación y por día, impuestos, avisos por día y vencimiento de solicitudes, todas en USD.
+\end{enumerate}
+
+%=====================================================================
+\section{Propuesta de siguientes tareas}
+
+\begin{tabularx}{\linewidth}{@{}c L L@{}}
+\toprule
+\textbf{\#} & \textbf{Tarea} & \textbf{Qué resuelve} \\
+\midrule
+1 & Conectar la aprobación (Telegram y Bandeja web) con el ejecutor, manteniendo
+    \texttt{BELO\_ESCRITURA\_HABILITADA} y la aprobación final en la app de Belo. & Hueco 1. \\
+2 & Cargar redes y contactos reales desde Belo al arrancar. & Hueco 2; usa 3 tools nuevas. \\
+3 & Comando \cmd{/cobrar} con la dirección de depósito para enviársela a un cliente. & Usa \cmd{belo\_get\_deposit\_addresses}. \\
+4 & Confirmación con botón para cambios de reglas desde Telegram. & Hueco 4. \\
+5 & Presupuesto mensual de gastos como regla nueva, con avisos (moneda por decidir: pesos o USD). & Hueco 5. \\
+6 & (Opcional) PIX a Brasil completo: buscar destinatario y ver precio. & Usa 2 tools nuevas. \\
+\bottomrule
+\end{tabularx}
+
+\nota{\textbf{Decisiones pendientes del equipo:} moneda del presupuesto (pesos o USD) y si PIX a Brasil
+entra o no en el alcance.}
+
+%=====================================================================
+\section{Cómo probarlo}
+
+\begin{itemize}
+  \item \textbf{Tests:} \cmd{pytest -q} (406 pasan, sin red: MCP, IA y Telegram están simulados).
+  \item \textbf{Prueba punta a punta sin credenciales:} \cmd{python scripts/probar\_sin\_credenciales.py}.
+        Recorre módulos y pantallas, la demo de Laura, Telegram $\rightarrow$ agente $\rightarrow$ motor
+        $\rightarrow$ banco simulado, y pago $\rightarrow$ bandeja.
+  \item \textbf{Demo guiada:} \cmd{python scripts/demo.py}.
+  \item \textbf{Web:} \cmd{streamlit run app.py}.
+  \item \textbf{Con credenciales:} llenar \texttt{.env} siguiendo \texttt{docs/como-conectar.md} y arrancar
+        con \cmd{python scripts/arrancar.py}.
+\end{itemize}
+
+\textbf{Dónde leer más:} \texttt{docs/arquitectura.md} (mapa de capas y flujo de datos), el \texttt{README.md}
+de cada carpeta, \texttt{docs/despliegue.md} (despliegue en Google Cloud) y \texttt{docs/desarrollo-local.md}.
+
+\end{document}

@@ -1,225 +1,354 @@
-# Smart Lukas · agente de cobro para freelancers (nombre provisional)
+<div align="center">
 
-Agente que ayuda a freelancers colombianos que cobran en dólares a decidir **cuándo y cuánto convertir a pesos**.
-Compara tres rutas, elige la que deja más pesos dentro de las reglas que tú pusiste, te pide permiso antes de lo importante
-y al final te explica en palabras simples qué hizo, por qué y cuánta plata ganaste. Hackathon · reto de **Belo** (banca agéntica en Latinoamérica).
+# Smart Lukas
+
+### El copiloto de caja del freelancer que cobra en dólares y vive en pesos
+
+**Te ayuda a cobrar · te dice cuánto puedes gastar sin quedarte corto · cuida a quién le pagas y por dónde**
+
+![Reto](https://img.shields.io/badge/Reto-Banca%20ag%C3%A9ntica%20%C2%B7%20Belo-6c3cff?style=for-the-badge)
+![MCP](https://img.shields.io/badge/Belo-MCP%20%2B%20OAuth-111111?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-570%2B%20sin%20red-2e7d32?style=for-the-badge)
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-bot-26A5E4?logo=telegram&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-web-FF4B4B?logo=streamlit&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-servidor-009688?logo=fastapi&logoColor=white)
+![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Cloud%20Run-4285F4?logo=googlecloud&logoColor=white)
+
+> **Ningún peso se mueve sin tu aprobación.** Las reglas y las cuentas las hace código determinista;
+> la IA solo entiende, elige herramientas propias y te explica.
+
+</div>
 
 ---
 
-## 1. El problema y la solución
+## El problema
 
-**El problema.** Un freelancer recibe 1.000 USD y lo normal es convertir todo el mismo día. Pierde dinero por el momento de la conversión,
-deja plata quieta que podría rendir y no tiene reglas claras para no gastarse lo de impuestos.
+Un freelancer en Latinoamérica cobra en **USD o cripto**, pero paga el arriendo en **pesos**. Cada mes hace
+a mano lo mismo:
 
-**La solución.** Un agente que:
+- Perseguir a los clientes que todavía no han pagado.
+- Decidir **cuándo y cuánto** pasar a pesos.
+- Apartar lo de impuestos y no gastárselo.
+- Adivinar cuánto le queda **de verdad** libre.
+- Pagar a una dirección que alguien cambió a última hora.
 
-1. Separa lo que no se toca: impuestos (se guardan en USDT) y un colchón en USD.
-2. Compara 3 rutas para el resto:
-   - **A · Todo hoy**: convierte todo el día 1.
-   - **B · Lo justo hoy, el resto rindiendo**: convierte hoy solo lo de los gastos fijos; el resto queda en USDT rindiendo y se convierte en 4 tramos semanales.
-   - **C · Mitad y mitad**: mitad el día 1 y mitad el día 15.
-3. Elige la ruta con **más pesos finales** que cumpla tu política.
-4. Pasa cada operación por reglas deterministas: **automática**, **requiere aprobación** o **bloqueada**, siempre con un motivo.
-5. Te muestra: **"Ahorraste $X pesos frente a convertir todo el día 1"**.
+**Smart Lukas** hace ese trabajo por ti, con tus reglas, y te pide permiso antes de mover un solo peso.
 
-> **Principio clave:** las decisiones y los montos los calcula código determinista. La IA solo redacta explicaciones y **nunca cambia montos**.
+---
 
-## 2. Cómo cumple el reto
+## Preguntas que te responde
 
-| Requisito del reto | Cómo lo cumplimos |
-|---|---|
-| **Reglas claras definidas por la persona** | `motor/politica.yaml`: límites por operación y por día, % de impuestos, colchón, gastos fijos, vencimiento de solicitudes, máximo de interrupciones. Se ve y se edita en la pantalla *Política*. |
-| **Control humano** | Lo que supera los límites va a la *Bandeja*. Las solicitudes vencen (sin respuesta no se ejecuta nada), máximo 3 interrupciones al día. Respuestas: *Solo esta vez*, *Siempre en este rango*, *Nunca* (las dos últimas enseñan al agente). |
-| **Transparencia** | Cada operación lleva un motivo con la regla y los números. Pantalla *Cierre del mes*: ahorro frente a "Todo hoy" y explicación en lenguaje simple. Etiqueta visible **"Datos simulados"**. |
+Escríbele al bot de Telegram como le escribirías a una persona:
 
-## 3. Demo: el caso de Laura
+| Tú le preguntas… | Smart Lukas… | Por debajo |
+|---|---|---|
+| *"¿Cuánto puedo gastar hoy?"* | Te da tu **saldo seguro**: lo que queda después de impuestos, colchón y compromisos. | `/libre` · `ver_saldo_seguro` |
+| *"¿Me alcanza para el arriendo el 5?"* | Proyecta tus cobros y gastos y te dice si llegas, y con cuánto margen. | `ver_panorama` |
+| *"¿Y si Juan me paga 15 días tarde?"* | Simula el atraso o una caída del dólar y te muestra cómo cambia tu caja. | `simular_escenario` |
+| *"Juan me debe 800 dólares para el 15"* | Lo registra como cobro **esperado** (nunca como plata disponible) y lo concilia cuando llega. | `registrar_cobro` |
+| *"¿Quién me debe plata?"* | Te lista cobros pendientes, vencidos o parciales, y te redacta el recordatorio. | `/cobros` · `redactar_recordatorio` |
+| *"Págale 300 USDT a Ana"* | Verifica a Ana en tus contactos, revisa tus reglas y te deja el pago **listo para aprobar**. | `preparar_pago` |
+| *"¿Por qué red me sale más barato enviar?"* | Compara redes y comisiones reales de Belo. | `comparar_redes` |
+| *"Quiero ahorrar 200 USD al mes"* | Crea la meta, te dice si es posible y de dónde saldría. | `crear_meta` |
+| *"¿Cómo voy con el presupuesto?"* | Gastado del mes vs tu tope, con aviso al 80 % y al 100 %. | `ver_presupuesto` |
+| *"Mándame el reporte de noviembre en Excel"* | Te envía el Excel (5 hojas) o el Word, listo para el contador. | `/reporte` · `generar_reporte` |
 
-Laura es diseñadora freelance en Bogotá.
+> Sin llave de IA el bot igual funciona con comandos: `/saldo` `/libre` `/cobros` `/cobrar` `/metas`
+> `/reglas` `/panorama` `/reporte` `/avisos` `/conectar` `/web`.
 
-| Dato | Valor |
-|---|---|
-| Pago recibido | 1.000 USD el día 1 |
-| Gastos fijos | Arriendo 1.800.000 COP (día 5) · Internet 120.000 COP (día 10) |
-| Impuestos | 15 % → 150 USD a USDT |
-| Colchón | 200 USD (nunca se convierte) |
-| Límites sin aprobación | 300 USD por operación · 500 USD por día |
-| Bandeja | Solicitudes vencen en 60 s · máximo 3 interrupciones al día |
-| Belo simulado | Spread 1 % · rendimiento USDT 10 % anual |
+---
 
-Paso a paso:
+## El caso de Laura: llegan 1.000 USD
 
-1. **Llega el pago**: 1.000 USD. Se separan 150 USD de impuestos y 200 USD de colchón → quedan **650 USD** para decidir.
-2. **Rutas** (con la TRM sintética de `fixtures/`): A = $2.605.532 · **B = $2.612.480** · C = $2.608.276. Gana B.
-3. **Operaciones**: B convierte hoy 450 USD (arriendo) y 30 USD (internet); 170 USD pasan a USDT y salen en 4 tramos (días 8, 15, 22, 29).
-   - 450 USD → 🟡 *requiere aprobación*: "450 USD supera el límite de 300 USD por operación".
-   - Internet y tramos → 🟢 *auto*.
-4. **Bandeja**: Laura responde *Siempre en este rango* → el agente aprende "conversión de arriendo hasta 500 USD" y la próxima vez es automática.
-5. **Cierre del mes**: "Ahorraste **$6.949 pesos** frente a convertir todo el día 1", con la explicación.
+Laura es freelancer y le acaban de pagar 1.000 USD. Sus reglas: **15 % para impuestos**, **200 USD de
+colchón** (reserva de seguridad) y dos gastos fijos en pesos: **arriendo de $1.800.000 el día 5** e **internet de $120.000 el día 10**.
+Con eso, Smart Lukas reparte el pago así:
 
-## 4. Arquitectura
-
-```
-┌──────────────────────────────────────────────────────────┐
-│ Interfaz (Streamlit)          app.py · ui/               │
-└───────────────┬──────────────────────────┬───────────────┘
-                │                          │
-┌───────────────▼──────────┐   ┌───────────▼──────────────┐
-│ Bandeja de aprobaciones  │   │ Motor (determinista)     │
-│ aprobaciones/            │   │ motor/ política · rutas  │
-│                          │   │ decisor · explicador     │
-└───────────────┬──────────┘   └───────────┬──────────────┘
-                └────────────┬─────────────┘
-              ┌──────────────▼──────────────┐
-              │ core/  (el contrato)        │
-              │ modelos.py · puertos.py     │
-              └──────────────┬──────────────┘
-                             │  BancoPort · MercadoPort · Reloj
-      ┌──────────────┬───────┴──────┬──────────────┬─────────────┐
-      ▼              ▼              ▼              ▼             ▼
-   fakes/      banco/simulado  banco/mercado  banco/belo_api  banco/belo_mcp
-  (fixtures)   (banco falso)   (TRM CSV)      (REST Belo)     (MCP Belo)
-                                   │              │             │
-                                   ▼              └──────┬──────┘
-                           datos abiertos (TRM)        Belo
+```mermaid
+sankey-beta
+"Pago del cliente","Impuestos 15 %",150
+"Pago del cliente","Reserva de seguridad",200
+"Pago del cliente","Libre para usar",650
+"Libre para usar","Arriendo",449.05
+"Libre para usar","Internet",29.94
+"Libre para usar","Rindiendo en USDT",171.01
 ```
 
-**Puertos y adaptadores.** `core/puertos.py` define *qué* necesita el agente de un banco (`BancoPort`), del mercado (`MercadoPort`) y del tiempo (`Reloj`).
-Cada adaptador implementa *cómo*: hoy con fakes o con un banco simulado; mañana con Belo. `banco/fabrica.py` elige el adaptador según
-`BANCO_MODO` en el `.env`. El motor, la bandeja y la interfaz nunca importan un adaptador directamente, así que **conectar Belo es llenar un archivo**.
+<sub>Datos simulados del caso de la demo, calculados por `motor.decisor.proponer`. Montos en USD; la parte
+libre sigue la ruta B, la recomendada.</sub>
 
-## 5. Estructura de carpetas
+### Tres rutas para pasar a pesos
 
-| Carpeta / archivo | Qué hay | Responsable |
-|---|---|---|
-| `core/` | Contrato: modelos Pydantic y puertos | **Compartido** (solo se agregan campos) |
-| `fixtures/` | Datos de ejemplo del caso Laura (JSON) | **Compartido** |
-| `fakes/` | BancoFalso, MercadoFalso, RelojFalso y cargadores | **Compartido** |
-| `banco/` | Banco simulado, mercado TRM, reloj, registro SQLite, fábrica, adaptadores Belo | Persona 1 |
-| `motor/` | Política (YAML), rutas, decisor, explicador | Persona 2 |
-| `aprobaciones/` | Bandeja de aprobaciones | Persona 3 |
-| `ui/`, `app.py` | Pantallas Streamlit y despliegue | Persona 3 |
-| `tests/` | Contrato, motor, bandeja, core | Cada quien sus tests |
+El motor compara tres formas de convertir los 650 USD libres, **descarta las que no cubren tus gastos fijos**
+y te recomienda una, explicando por qué:
 
-## 6. El contrato (`core/`)
+| Ruta | Qué hace | Pesos al final | Veredicto |
+|---|---|--:|---|
+| **A · Todo hoy** | Convierte todo lo disponible hoy. | $2.605.532 | Válida |
+| **B · Lo justo hoy, el resto rindiendo** | Convierte hoy solo los gastos fijos; el resto rinde en USDT y se convierte en 4 tramos semanales. | **$2.612.508** | **Recomendada: $6.976 más que A (estimado)** |
+| **C · Mitad y mitad** | Convierte la mitad hoy y la otra mitad en 14 días. | — | **Descartada:** no alcanza para el arriendo del día 5 (faltan $497.234) |
 
-**Modelos** (`core/modelos.py`): `Saldo`, `Cotizacion` (tasa SIN spread + spread aparte), `Rendimiento`, `Movimiento`, `Operacion`,
-`Resultado`, `Ruta`, `Veredicto`, `Propuesta`, `Solicitud`, `CambioPolitica`, `GastoFijo`, `Politica`.
+<sub>Datos simulados. Los $6.976 son una **estimación** con las cotizaciones de la demo, no una promesa: si
+el dólar cambia, cambia el resultado. Por eso la pantalla **Escenarios** muestra qué pasa si el dólar sube,
+se mantiene o baja.</sub>
 
-**Puertos** (`core/puertos.py`):
+### Qué se ejecuta solo y qué te pide permiso
 
-| Puerto | Métodos |
+Cada operación de la ruta B pasa por las reglas de Laura (máximo **300 USD por operación** y **500 USD por
+día** en automático). Lo que se pasa del límite **espera su aprobación**:
+
+```mermaid
+timeline
+    title Ruta B en noviembre (datos simulados)
+    1 nov  : 150 USD a USDT, impuestos apartados (automático, movimiento interno)
+           : 449,05 USD a pesos para el arriendo (PIDE APROBACIÓN, supera 300 USD)
+           : 29,94 USD a pesos para el internet (automático)
+           : 171,01 USD a USDT, a rendir (automático, movimiento interno)
+    8 nov  : Tramo 1, 42,75 USDT a pesos (automático)
+    15 nov : Tramo 2, 42,75 USDT a pesos (automático)
+    22 nov : Tramo 3, 42,75 USDT a pesos (automático)
+    29 nov : Tramo 4, 43,58 USDT a pesos (automático)
+```
+
+Cada decisión llega con su motivo, por ejemplo: *"449,05 USD supera tu límite de 300 USD por operación"* o
+*"Dentro de tus límites: 29,94 USD de 300 USD por operación y 478,99 USD de 500 USD hoy"*.
+
+---
+
+## Cómo cumple lo que pide el reto
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### Reglas claras
+La persona define **qué** puede hacer el agente y **con cuánto**.
+
+- Colchón, topes por operación y por día, % de impuestos, presupuesto mensual y vencimiento de solicitudes.
+- Las aplica **código determinista** (`motor/`): la IA no se las puede saltar.
+- Si la IA propone cambiar una regla, queda **pendiente** hasta que pulses *Confirmar*; vence en 10 min.
+
+</td>
+<td width="33%" valign="top">
+
+### Control humano
+Lo importante **lo apruebas tú**.
+
+- El agente solo **prepara** pagos y conversiones.
+- Botones *Aprobar / Rechazar* en Telegram y en la **Bandeja** web, con vencimiento.
+- Al aprobar: *preview → confirm → estado*, sin ejecutar nunca dos veces.
+- Aceptar términos legales **jamás** se automatiza.
+
+</td>
+<td width="33%" valign="top">
+
+### Transparencia
+Te explica **qué hizo, por qué y con cuánta plata**.
+
+- Separa lo **observado** (Belo), lo **confirmado** por ti y lo **estimado**.
+- **La IA no puede inventar números:** el código verifica cada cifra.
+- **Bitácora** de todo lo que pasó.
+- Lo simulado siempre dice **"Datos simulados"**.
+
+</td>
+</tr>
+</table>
+
+### Nadie mueve plata sin ti
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as Tú
+    participant T as Telegram
+    participant A as Agente IA
+    participant M as Motor de reglas
+    participant B as Belo (MCP)
+
+    P->>T: "Págale 300 USDT a Ana"
+    T->>A: mensaje
+    A->>M: preparar_pago(Ana, 300 USDT)
+    M->>B: contactos y redes (solo lectura)
+    M-->>M: ¿Ana es conocida? ¿cabe en topes, colchón y presupuesto?
+    M-->>T: Pago listo · por qué · cuánto · comisión
+    T-->>P: [ Aprobar ] [ Rechazar ]
+    P->>T: Aprobar
+    T->>B: preview → confirm (solo si la escritura está habilitada)
+    B-->>T: estado de la operación
+    T-->>P: "Listo: enviaste 300 USDT a Ana por la red más barata"
+```
+
+---
+
+## La IA, con intención
+
+| La IA **sí** | La IA **no** |
 |---|---|
-| `BancoPort` | `saldos()`, `cotizacion(desde, hacia)`, `rendimiento(moneda)`, `ejecutar(op)` (idempotente por `op.id`), `movimientos()` |
-| `MercadoPort` | `historico(desde, hacia, dias)` |
-| `Reloj` | `hoy()`, `ahora()` |
+| Entiende lo que escribes, con tus palabras | Hace cuentas: eso lo hace el motor, en `Decimal` |
+| Elige entre **herramientas propias** (consultar, simular, registrar, preparar) | Recibe herramientas `belo_*` directas |
+| Redacta la explicación en lenguaje simple | Pone números que no salieron de una herramienta |
+| Propone cambios de reglas | Los aplica sin tu *Confirmar* |
 
-**Reglas del contrato**
+- Proveedor intercambiable: **Gemini, Groq, DeepSeek o Anthropic**, o ninguno (el bot sigue con comandos).
+- Tus datos reales solo llegan a la IA si lo autorizas (`LLM_DATOS_REALES=true`).
+- **Auditor Rojo** (`tests/auditor_rojo/`): ataques automáticos en los tests (dirección cambiada, *"ignora tus
+  reglas"*, cotización vencida, doble confirmación).
 
-- Dinero **siempre `Decimal`**, nunca `float`.
-- Cada `Operacion` tiene un **id único** (`nuevo_id()`); ejecutar dos veces el mismo id no repite nada.
-- Todo dato del banco/mercado lleva **`fuente`** (`"simulado"` o `"belo"`).
-- Fechas y horas en **UTC**.
-- Porcentajes: `spread` y `tasa_anual` como fracción (0.01 = 1 %); `impuestos_pct` en puntos (15 = 15 %).
-- Solo se **agregan** campos; nunca se borran ni renombran.
+---
 
-## 7. Reglas
+## Cómo usa el MCP de Belo
 
-### Decisor (`motor/decisor.py`) — en este orden, gana la primera que aplique
+Se conecta a `https://b2b.belo.app/mcp` con **OAuth de solo lectura** (`/conectar` en Telegram) y registra
+su cliente automáticamente (DCR).
 
-| # | Condición | Resultado |
-|---|---|---|
-| 1 | Hay regla aprendida **"bloquear"** para ese tipo y categoría | 🔴 bloqueada |
-| 2 | Hay regla aprendida **"permitir_hasta"** y el monto cabe | 🟢 auto |
-| 3 | La operación deja el USD por debajo del **colchón** | 🔴 bloqueada |
-| 4 | Supera **auto_max_usd_por_operacion** | 🟡 requiere aprobación |
-| 5 | Lo acumulado del día supera **auto_max_usd_por_dia** | 🟡 requiere aprobación |
-| 6 | Si no | 🟢 auto |
-
-El motivo siempre dice la regla y los números.
-
-### Bandeja (`aprobaciones/bandeja.py`)
-
-| Situación | Resultado |
+| Para qué | Herramientas de Belo |
 |---|---|
-| Nueva solicitud y quedan interrupciones hoy | `pendiente`, vence = ahora + 60 s |
-| Nueva solicitud y ya hubo 3 interrupciones hoy | `en_cola` |
-| Nadie responde a tiempo | `vencida` y **no se ejecuta nada** |
-| "Solo esta vez" | `aprobada`, la política no cambia |
-| "Siempre en este rango" | `aprobada` + regla `permitir_hasta` (monto redondeado a la siguiente centena: 450 → 500) |
-| "Nunca" | `rechazada` + regla `bloquear` |
+| Saldos, gastos y conciliación de cobros | `belo_get_balances`, `belo_list_transactions` |
+| Plata quieta que podría rendir | `belo_list_vaults` |
+| Antifraude y red más barata | `belo_list_contacts`, `belo_get_transfer_networks` |
+| Cobrarle a un cliente (`/cobrar`) | `belo_get_deposit_addresses` |
+| Ejecutar lo aprobado (**apagado por defecto**) | `belo_preview_*`, `belo_confirm_*`, `belo_get_transaction` |
 
-## 8. Instalación y ejecución
+---
 
-Requiere Python 3.11+.
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph Canales
+        TG["Telegram<br/>día a día"]
+        WEB["Web Streamlit<br/>15 pantallas"]
+    end
+    subgraph Cerebro
+        AG["Agente IA<br/>entiende y redacta"]
+        HE["Herramientas propias"]
+        MO["Motor determinista<br/>reglas · saldo seguro · rutas"]
+        BA["Bandeja de aprobación"]
+    end
+    subgraph Datos
+        FA{{"banco/fabrica.py"}}
+        SIM["Belo simulado"]
+        MCP["Belo MCP<br/>OAuth"]
+        DB[("SQLite / Postgres<br/>bitácora")]
+    end
+
+    TG --> AG --> HE --> MO
+    WEB --> MO
+    MO --> BA
+    MO --> FA
+    FA --> SIM
+    FA --> MCP
+    MO --> DB
+```
+
+**Puertos y adaptadores:** el motor no sabe si habla con Belo real o simulado. Conectar la cuenta real es
+cambiar `BANCO_MODO=mcp`. Detalle por capa en `docs/arquitectura.md`.
+
+---
+
+## Pruébalo en 1 minuto (sin credenciales)
 
 ```bash
-python -m venv .venv
-# Windows:  .venv\Scripts\activate
-# Mac/Linux: source .venv/bin/activate
+cp .env.example .env                       # vacío = todo simulado
 pip install -r requirements.txt
-cp .env.example .env          # Windows: copy .env.example .env
-streamlit run app.py
-pytest
+streamlit run app.py                       # la web, con reloj de simulación
+python scripts/demo.py                     # el caso Laura en consola
+python scripts/probar_sin_credenciales.py  # Telegram → agente → motor → banco → bandeja, sin red
+pytest -q                                  # más de 570 tests, sin red
 ```
 
-Con `BANCO_MODO=fakes` (por defecto) la app abre con los datos de ejemplo. Las pantallas cuyo módulo aún no existe muestran
-un aviso con el responsable en vez de romperse.
+<details>
+<summary><b>Conectarlo con Belo y Telegram reales</b></summary>
 
-## 9. Cómo trabajamos
+1. Llena `.env`: token de `@BotFather`, `CIFRADO_LLAVE` (Fernet), `BANCO_MODO=mcp` y, si quieres, la llave
+   de IA. **Nunca se escriben secretos en el repo.**
+2. Valida y arranca:
 
-- Ramas: **`banco`** (Persona 1), **`motor`** (Persona 2), **`interfaz`** (Persona 3).
-- Cada quien trabaja **solo en sus carpetas**.
-- `core/`, `fixtures/` y `fakes/` **no se cambian sin avisar** al equipo; solo se agregan campos.
-- Se integra a `main` en **dos momentos**: a mitad del día y al final, siempre con `pytest` pasando.
-- A medida que implementas, **quita el `skip`** de tus tests.
-- **Nunca** subir el `.env`.
+   ```bash
+   python scripts/arrancar.py --validar   # revisa el .env sin imprimir secretos
+   python scripts/arrancar.py             # FastAPI + bot + OAuth + tareas programadas
+   ```
 
-## 10. Tareas por persona
+3. En Telegram: `/start` → `/conectar` → autoriza **solo lectura** en Belo → `/saldo`.
 
-### Persona 1 · Banco y datos (`banco/`)
+Guía completa: `docs/como-conectar.md` · Desarrollo local paso a paso: `docs/desarrollo-local.md` ·
+Despliegue en Google Cloud (Cloud Run + Cloud SQL + Scheduler): `docs/despliegue.md`.
 
-- [ ] `reloj.py` · `RelojSimulado` con `hoy`, `ahora` (UTC), `avanzar`, `avanzar_segundos`.
-- [ ] `mercado.py` · `MercadoCSV.historico` lee `banco/datos/trm.csv` (TRM real) con fallback a fixtures.
-- [ ] `simulado.py` · `BancoSimulado`: los 5 métodos + `recibir_pago` + `aplicar_rendimiento_diario`, con la fórmula `COP = USD × TRM × (1 − spread)`.
-- [ ] `registro.py` · `Registro` SQLite con `guardar` y `ya_ejecutada`.
-- [ ] `fabrica.py` · rama `simulado` funcionando.
-- **Terminado cuando:** quitas el skip de `simulado` en `tests/test_contrato_banco.py` y pasa, y la app abre con `BANCO_MODO=simulado`.
+</details>
 
-### Persona 2 · Motor (`motor/`)
+<details>
+<summary><b>Qué es real y qué es simulado</b></summary>
 
-- [ ] `politica.py` · `cargar_politica`, `guardar_politica`, `aplicar_cambio` (sin mutar la original).
-- [ ] `rutas.py` · `calcular_rutas` con las 3 rutas (resultado igual a `fixtures/propuesta.json` ± 1 COP).
-- [ ] `decisor.py` · `evaluar` (6 reglas en orden, motivo con números) y `proponer`.
-- [ ] `explicador.py` · `explicar` con plantillas; IA opcional con fallback a plantilla.
-- **Terminado cuando:** todos los tests de `tests/test_motor.py` pasan sin skip. Ejemplos: 450 USD → `requiere_aprobacion` mencionando 300; tras `permitir_hasta` arriendo 500 → `auto`.
-
-### Persona 3 · Bandeja e interfaz (`aprobaciones/`, `ui/`, `app.py`)
-
-- [ ] `bandeja.py` · `Bandeja` completa según la tabla de reglas, usando el `Reloj` inyectado.
-- [ ] `ui/` · diseño final de las 6 pantallas (quitar los `st.info("Persona 3: pendiente diseño final")`).
-- [ ] Cuenta regresiva en la bandeja (`streamlit-autorefresh`) y aplicar el `CambioPolitica` a la política.
-- [ ] Despliegue (Streamlit Community Cloud).
-- **Terminado cuando:** todos los tests de `tests/test_bandeja.py` pasan sin skip (la 4.ª solicitud del día queda `en_cola`; a los 61 s queda `vencida`) y la demo de Laura se recorre de punta a punta.
-
-## 11. Cómo conectar Belo cuando llegue el acceso
-
-1. Llenar `banco/belo_api.py` (REST) **o** `banco/belo_mcp.py` (MCP). Cada método tiene un comentario con la herramienta/endpoint que debe traducir.
-2. Poner las credenciales en `.env` y cambiar `BANCO_MODO=api` o `BANCO_MODO=mcp`; completar esa rama en `banco/fabrica.py`.
-3. Quitar el skip del adaptador en `tests/test_contrato_banco.py` y correr `pytest tests/test_contrato_banco.py`.
-4. Si Belo tiene su propia aprobación de transacciones, `ejecutar()` la usa. **Nuestra bandeja decide cuándo pedir permiso; Belo ejecuta.**
-
-No hay que tocar `motor/`, `aprobaciones/` ni `ui/`.
-
-## 12. Datos
-
-- **Simulado:** el banco, los saldos, el spread (1 %), el rendimiento del USDT (10 % anual) y las cotizaciones de `fixtures/` (TRM sintética alrededor de 4.000).
-- **Real:** la TRM histórica de datos abiertos de Colombia (datos.gov.co), cuando se pone el CSV en `banco/datos/` (ver su README).
-- **No se usan datos reales de usuarios.** Laura es un caso inventado.
-
-## 13. Equipo
-
-| Rol | Nombre |
+| Pieza | Estado |
 |---|---|
-| Persona 1 · Banco y datos | _(nombre)_ |
-| Persona 2 · Motor | _(nombre)_ |
-| Persona 3 · Bandeja e interfaz | _(nombre)_ |
+| Motor, reglas, saldo seguro, presupuesto, agente, bandeja, bitácora, reportes | Real (código y tests) |
+| Banco | **Simulado** por defecto (`fuente="simulado"`). Adaptador MCP con OAuth de solo lectura implementado y probado con fakes. |
+| Escrituras en Belo | Implementadas y probadas con fakes; **apagadas** por defecto (`BELO_ESCRITURA_HABILITADA=false`). |
+| Telegram | Real con token (polling en local, webhook en la nube). |
+| Web | Acceso con link de un solo uso desde `/web` o con la clave `WEB_CLAVE`. |
+| IA | `ninguno` por defecto; con llave en `.env` entiende, elige herramientas y redacta. |
+| Datos de la demo | Caso Laura, rotulados como **"Datos simulados"**. |
+
+**Pendientes conocidos**
+
+- **Retorno automático de OAuth:** Belo solo acepta URLs de retorno de su lista permitida. Mientras agregan el
+  dominio del servidor, `/conectar` usa el modo manual (la persona pega en el bot la dirección de retorno, o usa
+  `scripts/conectar_local.py` desde un computador).
+- **Pagos reales:** requieren que Belo habilite los permisos de escritura (`transfers:initiate`, `swaps:execute`) y un
+  sandbox para probarlos. Hasta entonces Smart Lukas prepara y valida, y el pago se hace en Belo.
+- **IA con datos reales:** con un plan gratuito, el proveedor de IA puede usar los datos para entrenar. Para usuarios
+  reales se debe usar un plan que no lo haga (`LLM_DATOS_REALES` documenta esa decisión).
+
+</details>
+
+<details>
+<summary><b>Mapa del repo</b></summary>
+
+```
+core/       contrato: modelos y puertos
+banco/      adaptadores: MCP de Belo, Belo simulado, mercado, reloj y datos de ejemplo
+almacen/    persistencia (SQLite / Postgres) con tokens cifrados
+motor/      reglas y cálculos: saldo seguro, cobros, metas, presupuesto, rutas, redes,
+            antifraude, avisos, reportes, bandeja de aprobaciones y ejecutor
+agente/     IA: cliente LLM intercambiable, herramientas propias y verificación de cifras
+canales/    Telegram: bot y envío de mensajes
+servidor/   FastAPI: webhook, OAuth de Belo y tareas programadas
+web/        panel en Streamlit (pantallas, graficas/, analisis/) · entrada: app.py
+scripts/    arranque local, demo, prueba sin credenciales y conector de OAuth
+tests/      pruebas sin red y pruebas de seguridad adversarias (auditor_rojo/)
+docs/       arquitectura, conexión, desarrollo local y despliegue
+```
+
+Las dependencias van en un solo sentido: `core` → `banco`/`almacen` → `motor` → `agente` → `canales` → `servidor`.
+
+Cada carpeta tiene su `README.md`; el flujo de un mensaje de Telegram hasta Belo está en `docs/arquitectura.md`.
+
+</details>
+
+---
+
+## Por qué Belo podría llevarlo a producto
+
+| | |
+|---|---|
+| **Enchufable** | Puertos y adaptadores: de simulado a Belo real cambiando una variable. |
+| **Desplegable** | Docker y Google Cloud (Cloud Run, Cloud SQL Postgres, Scheduler para avisos y conciliación diaria). |
+| **Seguro por diseño** | Tokens cifrados, dinero en `Decimal`, escritura apagada por defecto y aprobación humana antes de cada operación. |
+| **Probado** | Más de 570 tests sin red (MCP, IA y Telegram falsos) y documentación en cada carpeta. |
+
+<details>
+<summary><b>Cómo trabajamos</b></summary>
+
+- Ramas por funcionalidad e integración a `develop` con la suite en verde; `main` recibe versiones estables.
+- Commits pequeños y descriptivos; sin secretos en el repositorio (todo sale de variables de entorno).
+- Cambios al contrato compartido (`core/`): solo se agregan campos, y se registran en `docs/cambios-contrato.md`.
+
+</details>
+
+<div align="center">
+
+**Hecho para el Hackathon 30X · Reto "Banca agéntica" de Belo**
+
+</div>

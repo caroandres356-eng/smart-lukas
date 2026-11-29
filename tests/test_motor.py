@@ -1,4 +1,4 @@
-"""Comportamiento esperado del motor (Persona 2) con el caso de demo de Laura.
+"""Comportamiento esperado del motor con el caso de demo de Laura.
 
 Quitar el @pytest.mark.skip de cada test a medida que se implemente.
 """
@@ -10,7 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import pytest
 
 from core.modelos import CambioPolitica, Cotizacion, Movimiento, Operacion
-from fakes import fakes
+from banco import fakes
 
 HOY = date(2026, 11, 1)
 
@@ -303,7 +303,7 @@ def test_con_tasa_subiendo_b_gana_por_mas(politica):
 
 
 def test_calcular_rutas_con_fixtures(politica):
-    """A y C coinciden con fixtures/propuesta.json (±1 COP). B NO: el fixture usa otra regla
+    """A y C coinciden con banco/fixtures/propuesta.json (±1 COP). B NO: el fixture usa otra regla
     (USD enteros para los gastos y tramos saldo/restantes). B se verificó a mano: 2.612.508."""
     from motor.rutas import calcular_rutas
 
@@ -441,6 +441,21 @@ def test_sin_llave_de_ia_devuelve_la_plantilla(monkeypatch):
     assert explicador.explicar(p) == explicador.plantilla(p)
 
 
+@pytest.mark.parametrize("modo", ["api", "mcp"])
+def test_explicador_no_envia_datos_reales_a_ia(monkeypatch, modo):
+    from motor import explicador
+
+    monkeypatch.setenv("BANCO_MODO", modo)
+    monkeypatch.setenv("IA_PROVEEDOR", "gemini")
+    monkeypatch.setenv("IA_API_KEY", "llave-de-prueba")
+    monkeypatch.setattr(
+        explicador, "_pedir_a_ia",
+        lambda *_: pytest.fail("no debe enviar datos reales del banco a la IA"),
+    )
+    p = fakes.cargar_propuesta_ejemplo()
+    assert explicador.explicar(p) == explicador.plantilla(p)
+
+
 def test_ia_que_cambia_un_numero_se_descarta(monkeypatch):
     from motor import explicador
 
@@ -455,6 +470,7 @@ def test_ia_que_cambia_un_numero_se_descarta(monkeypatch):
 def test_ia_que_respeta_los_numeros_se_usa(monkeypatch):
     from motor import explicador
 
+    monkeypatch.setenv("BANCO_MODO", "simulado")
     monkeypatch.setenv("IA_PROVEEDOR", "gemini")
     monkeypatch.setenv("IA_API_KEY", "llave-de-prueba")
     p = fakes.cargar_propuesta_ejemplo()
