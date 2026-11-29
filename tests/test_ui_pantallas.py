@@ -51,6 +51,33 @@ def test_regla_invalida_muestra_error():
     assert at.error and not at.exception
 
 
+def test_bitacora_muestra_solo_la_actividad_del_usuario():
+    repo = crear_repositorio()  # misma base temporal que la pantalla (DATABASE_URL del fixture)
+    repo.registrar("evento_web", {"de": "web"}, datos.usuario_id(repo))
+    otro = repo.obtener_o_crear_usuario("chat-123", "Telegram")
+    repo.registrar("evento_telegram", {"direccion": "0xPRUEBA"}, otro.id)
+
+    def script():
+        from ui import gestion
+        gestion.render_bitacora()
+
+    at = AppTest.from_function(script, default_timeout=30).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    eventos = list(at.dataframe[0].value["Evento"])
+    assert "evento_web" in eventos
+    assert "evento_telegram" not in eventos
+
+
+def test_bitacora_vacia_muestra_aviso():
+    def script():
+        from ui import gestion
+        gestion.render_bitacora()
+
+    at = AppTest.from_function(script, default_timeout=30).run()
+    assert not at.exception
+    assert any("Aún no hay actividad" in i.value for i in at.info)
+
+
 def test_datos_agregar_y_leer(tmp_path):
     repo = crear_repositorio(f"sqlite:///{tmp_path / 'd.db'}")
     uid = datos.usuario_id(repo)

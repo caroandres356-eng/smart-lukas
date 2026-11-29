@@ -106,9 +106,12 @@ def render_reglas() -> None:
 
 
 def render_bitacora() -> None:
-    repo, _uid = datos.repo_sesion()
+    repo, uid = datos.repo_sesion()
     st.title("Bitácora")
-    filas = repo.listar_bitacora()
+    filas = repo.listar_bitacora(uid)  # solo la actividad de quien mira, nunca la de otros usuarios
+    if not filas:
+        st.info("Aún no hay actividad registrada.")
+        return
     st.dataframe([{"Cuándo": str(b.creado)[:19], "Evento": b.evento,
                    "Detalle": json.dumps(json.loads(b.detalle_json), ensure_ascii=False)} for b in reversed(filas)],
                  hide_index=True)
