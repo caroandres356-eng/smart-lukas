@@ -336,3 +336,18 @@ def test_saldo_libre_kpis_en_una_sola_fila_sin_mayusculas():
     import re
     assert len(filas) == 1 and len(re.findall(r"class='sl-kpi( on)?'", filas[0])) == 4  # misma cuadrícula = misma altura
     assert "sl-card" not in " ".join(m.value for m in at.markdown)  # sl-card pone el título en mayúsculas
+
+
+def test_politica_usa_filas_de_kpis_y_la_barra_de_limite():
+    def script():
+        from ui import estado, politica
+        estado.inicializar()
+        politica.render()
+
+    at = AppTest.from_function(script, default_timeout=60).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    textos = " ".join(m.value for m in at.markdown)
+    assert "sl-card" not in textos  # sin títulos en mayúsculas
+    filas = [m.value for m in at.markdown if "sl-kpis" in m.value]
+    assert len(filas) == 4  # límites, reservas, bandeja y gastos fijos
+    assert "La mayor del plan" in filas[0] and "border-radius:999px" in filas[0]  # la barra va como HTML, sin escapar
