@@ -1,90 +1,122 @@
-# Despliegue en Google Cloud (Cloud Run + Cloud SQL)
+# Despliegue en Google Cloud (Cloud Run + Cloud SQL + Cloud Scheduler)
 
-Guía paso a paso con `gcloud`. Los secretos ya viven en Secret Manager; nunca los pongas en el repo.
+Guía paso a paso con `gcloud` (Git Bash, desde la raíz del repo). Los secretos ya viven en Secret Manager:
+nunca los pongas en el repo ni en la línea de comandos a mano.
+
+**Ya preparado en GCP:** APIs, cuentas `sa-api`/`sa-web`, Artifact Registry `smart-lukas`, servicios Cloud Run
+`smart-lukas-api` y `smart-lukas-web` (URLs reservadas), secretos `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRETO`,
+`TAREAS_SECRETO`, `CIFRADO_LLAVE`, `LLM_API_KEY`, `DB_PASSWORD`, `DATABASE_URL`, y jobs `lukas-conciliar` /
+`lukas-avisos` en pausa (`POST /tareas/conciliar` y `POST /tareas/avisos` con `X-Tareas-Secreto`).
+
+## 0. Variables (pégalas en cada ventana nueva)
 
 ```bash
-export PROYECTO=smart-luks-dplyd
+export PROYECTO=<tu-id-de-proyecto>
 export REGION=us-central1
 export REPO=smart-lukas
 gcloud config set project $PROYECTO
+URL_API=$(gcloud run services describe smart-lukas-api --region=$REGION --format='value(status.url)')
+URL_WEB=$(gcloud run services describe smart-lukas-web --region=$REGION --format='value(status.url)')
+echo "API: $URL_API  WEB: $URL_WEB"
 ```
 
-## 1. Cloud SQL (cobra 24/7: créala solo al desplegar)
+## 1. Secreto de la web (una sola vez)
+
+Clave de acceso de demo a la web (`WEB_CLAVE`, usuario `web-local`). El acceso normal es con el link de `/web`.
 
 ```bash
-gcloud sql instances create lukas-db --database-version=POSTGRES_16 --tier=db-f1-micro --region=$REGION
+printf '%s' "$(openssl rand -hex 12)" | gcloud secrets create WEB_CLAVE --data-file=- --replication-policy=automatic
+gcloud secrets versions access latest --secret=WEB_CLAVE   # anótala en tu gestor de contraseñas
+```
+
+## 2. Cloud SQL (cobra 24/7: créala solo al desplegar, tarda ~10 min)
+
+```bash
+gcloud sql instances create lukas-db --database-version=POSTGRES_16 --edition=ENTERPRISE \
+  --tier=db-f1-micro --region=$REGION --storage-size=10GB
 gcloud sql databases create lukas --instance=lukas-db
 gcloud sql users create lukas --instance=lukas-db --password="$(gcloud secrets versions access latest --secret=DB_PASSWORD)"
 ```
 
-`DATABASE_URL` (secreto) apunta a `/cloudsql/$PROYECTO:$REGION:lukas-db`.
+`DATABASE_URL` (secreto) ya apunta a `/cloudsql/$PROYECTO:$REGION:lukas-db`. Las tablas se crean solas al arrancar.
 
-## 2. Build de las imágenes
+## 3. Build de las imágenes (~5 min)
 
 ```bash
-gcloud builds submit --config cloudbuild.yaml --substitutions _REGION=$REGION,_REPO=$REPO,_TAG=latest
+gcloud builds submit --config cloudbuild.yaml --substitutions _REGION=$REGION,_REPO=$REPO,_TAG=v1
 ```
 
-## 3. API (`smart-lukas-api`)
+Debe terminar en `STATUS: SUCCESS`. Para versiones nuevas usa `_TAG=v2`, `v3`…
+
+## 4. API (`smart-lukas-api`: webhook, OAuth de Belo, tareas)
 
 ```bash
 gcloud run deploy smart-lukas-api \
-  --image $REGION-docker.pkg.dev/$PROYECTO/$REPO/api:latest --region $REGION \
-  --service-account sa-api@$PROYECTO.iam.gserviceaccount.com \
-  --add-cloudsql-instances $PROYECTO:$REGION:lukas-db --allow-unauthenticated \
-  --set-secrets TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRETO=TELEGRAM_WEBHOOK_SECRETO:latest,TAREAS_SECRETO=TAREAS_SECRETO:latest,CIFRADO_LLAVE=CIFRADO_LLAVE:latest,LLM_API_KEY=LLM_API_KEY:latest,DATABASE_URL=DATABASE_URL:latest \
-  --set-env-vars TELEGRAM_MODO=webhook,BANCO_MODO=mcp,PROGRAMAR_TAREAS=false,LLM_PROVEEDOR=gemini,BELO_ESCRITURA_HABILITADA=false,PUBLIC_BASE_URL=https://<url-de-smart-lukas-api>
+  --image=$REGION-docker.pkg.dev/$PROYECTO/$REPO/api:v1 --region=$REGION \
+  --service-account=sa-api@$PROYECTO.iam.gserviceaccount.com \
+  --add-cloudsql-instances=$PROYECTO:$REGION:lukas-db \
+  --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=512Mi \
+  --set-secrets=TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRETO=TELEGRAM_WEBHOOK_SECRETO:latest,TAREAS_SECRETO=TAREAS_SECRETO:latest,CIFRADO_LLAVE=CIFRADO_LLAVE:latest,LLM_API_KEY=LLM_API_KEY:latest,DATABASE_URL=DATABASE_URL:latest \
+  --set-env-vars=TELEGRAM_MODO=webhook,BANCO_MODO=mcp,PROGRAMAR_TAREAS=false,LLM_PROVEEDOR=gemini,BELO_ESCRITURA_HABILITADA=false,PUBLIC_BASE_URL=$URL_API,WEB_PUBLIC_URL=$URL_WEB
 ```
 
+- `--allow-unauthenticated`: Telegram, Belo y Cloud Scheduler deben poder llamarla; la protegen
+  `TELEGRAM_WEBHOOK_SECRETO` y `TAREAS_SECRETO` (sin el secreto del webhook el bot no se conecta).
+- `--max-instances=1`: evita procesar mensajes dos veces y limita el gasto.
 - `PROGRAMAR_TAREAS=false`: las tareas diarias las dispara Cloud Scheduler, no el proceso.
-- `BELO_ESCRITURA_HABILITADA=false` hasta probar en sandbox con una persona.
-- `BELO_OAUTH_CLIENT_ID` es opcional: el servidor se registra solo (DCR).
-- `DB_PASSWORD` solo se usa al crear el usuario de Cloud SQL (paso 1); la app lee `DATABASE_URL`.
+- `BELO_ESCRITURA_HABILITADA=false`: Smart Lukas solo lee y prepara; los pagos se hacen en Belo.
+- `BELO_OAUTH_CLIENT_ID` es opcional: el servidor se registra solo (DCR) y guarda el registro en la base.
+- Al arrancar, la API registra sola el webhook `$URL_API/telegram/webhook` en Telegram.
 
-## 4. Web (`smart-lukas-web`)
+## 5. Web (`smart-lukas-web`)
 
 ```bash
 gcloud run deploy smart-lukas-web \
-  --image $REGION-docker.pkg.dev/$PROYECTO/$REPO/web:latest --region $REGION \
-  --service-account sa-web@$PROYECTO.iam.gserviceaccount.com \
-  --add-cloudsql-instances $PROYECTO:$REGION:lukas-db \
-  --set-secrets DATABASE_URL=DATABASE_URL:latest,WEB_CLAVE=WEB_CLAVE:latest
+  --image=$REGION-docker.pkg.dev/$PROYECTO/$REPO/web:v1 --region=$REGION \
+  --service-account=sa-web@$PROYECTO.iam.gserviceaccount.com \
+  --add-cloudsql-instances=$PROYECTO:$REGION:lukas-db \
+  --allow-unauthenticated --session-affinity --timeout=3600 \
+  --min-instances=0 --max-instances=2 --memory=1Gi \
+  --set-secrets=DATABASE_URL=DATABASE_URL:latest,CIFRADO_LLAVE=CIFRADO_LLAVE:latest,WEB_CLAVE=WEB_CLAVE:latest \
+  --set-env-vars=BANCO_MODO=mcp,PUBLIC_BASE_URL=$URL_API
 ```
 
-`WEB_CLAVE` es solo acceso de demo (usuario `web-local`): sin ella y sin link de `/web`, la web solo funciona con datos simulados.
+- La web y la API usan los MISMOS `DATABASE_URL` y `CIFRADO_LLAVE`: así `/web` muestra los datos del usuario del bot
+  y lo que cambies en la web lo ve el bot.
+- `--session-affinity` y `--timeout=3600`: Streamlit mantiene una conexión abierta con cada navegador.
+- Acceso: escribe `/web` en Telegram (link de un solo uso, vence en 10 min; la sesión dura 12 h) o usa `WEB_CLAVE`
+  (demo con `web-local`).
 
-**Web sincronizada con el bot (`/web`):** la web y la api deben usar los MISMOS `DATABASE_URL` y `CIFRADO_LLAVE`
-(añade `CIFRADO_LLAVE=CIFRADO_LLAVE:latest` a `--set-secrets` y `BANCO_MODO`, `PUBLIC_BASE_URL` con `--set-env-vars`).
-En la api (y el bot) define `WEB_PUBLIC_URL` = URL de `smart-lukas-web`: `/web` responde `WEB_PUBLIC_URL/?t=<token>`
-(un solo uso, vence en 10 min; la sesión web dura 12 h).
-
-## 5. Webhook de Telegram y jobs
+## 6. Avisos diarios (reanudar los jobs)
 
 ```bash
-curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
-  -d url=https://<url-api>/telegram/webhook -d secret_token=<TELEGRAM_WEBHOOK_SECRETO>
-gcloud scheduler jobs resume lukas-conciliar --location $REGION   # POST /tareas/conciliar, 8am
-gcloud scheduler jobs resume lukas-avisos --location $REGION      # POST /tareas/avisos, 9am
+gcloud scheduler jobs resume lukas-conciliar --location=$REGION   # 8am America/Bogota
+gcloud scheduler jobs resume lukas-avisos --location=$REGION      # 9am America/Bogota
 ```
 
-Ambos jobs envían el header `X-Tareas-Secreto` (valor de `TAREAS_SECRETO`).
+## 7. Verificación
 
-## 6. Verificación
+1. `curl $URL_API/salud` → `{"ok": true}`.
+2. Webhook registrado (sin `last_error_message`):
+   `curl "https://api.telegram.org/bot$(gcloud secrets versions access latest --secret=TELEGRAM_BOT_TOKEN)/getWebhookInfo"`
+3. Telegram: `/start` → `/saldo` → texto libre ("¿cuánto tengo libre?").
+4. `/conectar` → autorizar en Belo → `/saldo` con datos reales. Si falla con error 1010, es Cloudflare de Belo.
+5. `/web` → abrir el link → revisar Panorama y Reglas.
+6. Avisos ya: `gcloud scheduler jobs run lukas-avisos --location=$REGION`.
+7. Logs: `gcloud run services logs read smart-lukas-api --region=$REGION --limit=50`.
 
-1. `GET https://<url-api>/salud` → `{"ok": true}`.
-2. En Telegram: `/start` y luego `/conectar` (abre `/oauth/belo/inicio` y vuelve por `/oauth/belo/callback`).
-3. Dispara un job a mano: `gcloud scheduler jobs run lukas-avisos --location $REGION`.
-
-## 7. Rollback
+## 8. Rollback
 
 ```bash
-gcloud run revisions list --service smart-lukas-api --region $REGION
-gcloud run services update-traffic smart-lukas-api --region $REGION --to-revisions <revision-anterior>=100
-gcloud scheduler jobs pause lukas-conciliar --location $REGION && gcloud scheduler jobs pause lukas-avisos --location $REGION
+gcloud run revisions list --service=smart-lukas-api --region=$REGION
+gcloud run services update-traffic smart-lukas-api --region=$REGION --to-revisions=<revision-anterior>=100
+gcloud scheduler jobs pause lukas-conciliar --location=$REGION && gcloud scheduler jobs pause lukas-avisos --location=$REGION
 ```
 
-## 8. Costos (Free Trial)
+## 9. Costos (Free Trial)
 
-- Cloud SQL `db-f1-micro` es lo único que cobra siempre; bórrala (`gcloud sql instances delete lukas-db`) si no la usas.
+- Cloud SQL `db-f1-micro` es lo único que cobra siempre. Apágala si no la usas:
+  `gcloud sql instances patch lukas-db --activation-policy=NEVER` (`ALWAYS` para prenderla).
 - Cloud Run escala a cero; Scheduler y Secret Manager tienen cuota gratis amplia.
 - Gemini por AI Studio (`LLM_PROVEEDOR=gemini`), no Vertex: el Free Trial no cubre Gemini en Vertex.
+- Ten un presupuesto con alertas en Facturación → Presupuestos y alertas.

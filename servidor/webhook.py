@@ -51,6 +51,10 @@ def cablear_desde_entorno(env: dict, repo, conexion, llm) -> dict:
     token = (env.get("TELEGRAM_BOT_TOKEN") or "").strip()
     if not es_modo_webhook(env) or not token:
         return {}
+    if not (env.get("TELEGRAM_WEBHOOK_SECRETO") or "").strip():
+        # Sin secreto cualquiera podría enviar updates falsos al webhook: no se cablea el bot.
+        print("AVISO: TELEGRAM_MODO=webhook sin TELEGRAM_WEBHOOK_SECRETO; el bot no se conecta (webhook responde 503).")
+        return {}
     from urllib.parse import urlencode
 
     from canales.telegram_bot import BotLukas, crear_aplicacion

@@ -72,6 +72,9 @@ def test_cablear_desde_entorno(tmp_path):
     repo = _repo(tmp_path)
     assert cablear_desde_entorno({"TELEGRAM_MODO": "polling", "TELEGRAM_BOT_TOKEN": "1:A"}, repo, conexion, None) == {}
     assert cablear_desde_entorno({"TELEGRAM_MODO": "webhook"}, repo, conexion, None) == {}
+    # Sin secreto el webhook quedaría abierto a updates falsos: no se cablea el bot.
+    assert cablear_desde_entorno({"TELEGRAM_MODO": "webhook", "TELEGRAM_BOT_TOKEN": "1:A"},
+                                 repo, conexion, None) == {}
     extra = cablear_desde_entorno({"TELEGRAM_MODO": "webhook", "TELEGRAM_BOT_TOKEN": "1:A",
                                    "TELEGRAM_WEBHOOK_SECRETO": "s"}, repo, conexion, None)
     assert set(extra) == {"procesar_update", "al_arrancar", "al_cerrar"}
