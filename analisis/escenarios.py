@@ -96,3 +96,33 @@ def punto_equilibrio(
         else:
             alto = medio
     return alto.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+
+
+def escenario_en(
+    ingreso: Movimiento,
+    historico: list[Cotizacion],
+    rendimiento: Rendimiento,
+    politica: Politica,
+    variacion_pct: Decimal,
+) -> Escenario:
+    """Un solo escenario: el dólar se mueve `variacion_pct` % en el mes (negativo = baja)."""
+    v = Decimal(variacion_pct)
+    if v == 0:
+        nombre, titulo = "igual", "El dólar se mantiene"
+    else:
+        nombre = "sube" if v > 0 else "baja"
+        titulo = f"El dólar {nombre} {_texto_pct(abs(v))} %"
+    return Escenario(nombre, titulo, v, calcular_rutas(ingreso, historico_escenario(historico, v), rendimiento, politica))
+
+
+def curva(
+    ingreso: Movimiento,
+    historico: list[Cotizacion],
+    rendimiento: Rendimiento,
+    politica: Politica,
+    hasta_pct: int = 10,
+    paso_pct: int = 1,
+) -> list[Escenario]:
+    """Escenarios de -hasta_pct % a +hasta_pct % (cada `paso_pct`), todos calculados por el motor."""
+    return [escenario_en(ingreso, historico, rendimiento, politica, Decimal(p))
+            for p in range(-hasta_pct, hasta_pct + 1, paso_pct)]

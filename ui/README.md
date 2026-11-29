@@ -34,10 +34,11 @@ Arriba hay 5 secciones; dentro, un selector dibuja **solo** la pestaña elegida 
 | Archivo | Qué hace |
 |---|---|
 | `datos.py` | Lógica sin Streamlit: repo de sesión, almacén→modelos, altas validadas (`agregar_cobro/compromiso/meta`), `monto_valido`, saldo seguro y redes de ejemplo. |
-| `panorama.py` | Panorama: observado vs libre vs estimado, línea de saldo, cobros y compromisos. |
+| `panorama.py` | Saldo libre: KPIs (observado / comprometido / libre / si cobran), "¿te alcanza hasta fin de mes?" (`viz.saldo`), cobros y compromisos. |
 | `gestion.py` | Cobros, Compromisos y metas (editables), Reglas (`cambiar_regla`, misma validación que el bot, versiona) y Bitácora. |
 | `redes_escenarios.py` | Pagos y redes (`elegir_red`) y Escenarios: ¿y si el dólar cambia? (rutas con `analisis.escenarios` + punto de equilibrio) y ¿y si un cobro se atrasa? (saldo seguro). |
 | `ajustes.py` | Descargas Excel/Word, estado de Belo/Telegram y avisos. |
 
+- `componentes.fila_kpis(items)`: fila de KPIs como la del Panel (misma altura, sin mayúsculas).
 - Etiqueta "Datos simulados" visible con banco simulado/fakes (`estado.es_simulado()`); con `api`/`mcp` no aparece, salvo en Pagos y redes (redes de ejemplo). Base: `DATABASE_URL` (SQLite local por defecto).
 - **Tests:** `tests/test_ui_pantallas.py` (AppTest por pantalla y por pestaña de cada sección). **Estado:** simulado; redes de ejemplo hasta tener MCP real.

@@ -8,9 +8,9 @@ from motor.rutas import RUTA_A
 from ui import componentes as c
 from ui import estado
 from ui.panel import al_cierre
-from viz.estilo import CONFIG, LETRAS, color_ruta
+from viz.estilo import LETRAS, color_ruta
 from viz.evolucion_echarts import opciones_evolucion
-from viz.rutas import grafica_rutas
+from viz.rutas_echarts import opciones_rutas, titulo_rutas
 
 
 def _tarjeta_ruta(prop, ruta, todo_hoy) -> str:
@@ -62,7 +62,9 @@ def render() -> None:
             c._html(al_cierre(prop))
 
     with st.container(border=True, key="card_rutas_comp"):
-        st.plotly_chart(grafica_rutas(prop), width="stretch", config=CONFIG)
+        titulo, sub = titulo_rutas(prop)
+        c._html(f"<div class='sl-ct'><h2>{escape(titulo)}</h2><p>{escape(sub)}</p></div>")
+        c.echarts(opciones_rutas(prop), alto=230, clave="rutas_comp")
 
     st.caption("¿Y si el dólar cambia durante el mes? Míralo en la pestaña **Escenarios**.")
 

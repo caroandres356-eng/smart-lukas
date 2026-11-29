@@ -354,6 +354,22 @@ def tarjeta(titulo: str, valor: str, detalle: str = "", resaltada: bool = False,
     )
 
 
+def fila_kpis(items: list[dict], columnas: int | None = None) -> None:
+    """Fila de KPIs como la del Panel: una sola cuadrícula, todas de la misma altura, títulos sin mayúsculas.
+
+    Cada item: {"titulo", "valor", "unidad"?, "detalle"?, "resaltada"?, "insignia"? (HTML ya escapado)}.
+    """
+    cols = f" style='grid-template-columns:repeat({columnas},minmax(0,1fr))'" if columnas else ""
+    tarjetas = []
+    for it in items:
+        unidad = f" <small>{escape(it['unidad'])}</small>" if it.get("unidad") else ""
+        detalle = f"<div class='d'>{escape(it['detalle'])}</div>" if it.get("detalle") else ""
+        clase = "sl-kpi on" if it.get("resaltada") else "sl-kpi"
+        tarjetas.append(f"<div class='{clase}'><div class='k'>{escape(it['titulo'])}{it.get('insignia', '')}</div>"
+                        f"<div class='v'>{escape(it['valor'])}{unidad}</div>{detalle}</div>")
+    _html(f"<div class='sl-kpis'{cols}>{''.join(tarjetas)}</div>")
+
+
 def chips(pares: list[tuple[str, str]]) -> None:
     _html('<div class="sl-chips">' + "".join(f'<span class="sl-chip">{escape(k)} <b>{escape(v)}</b></span>' for k, v in pares) + "</div>")
 

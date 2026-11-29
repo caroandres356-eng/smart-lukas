@@ -6,13 +6,15 @@ from decimal import Decimal
 
 import streamlit as st
 
-from analisis.escenarios import escenarios, punto_equilibrio
+from analisis.escenarios import curva, punto_equilibrio
 from motor.redes import elegir_red
+from motor.rutas import fmt_usd
 from motor.saldo_seguro import _ESTABLES  # activos que el motor valora siempre 1:1 con el dólar
 from ui import componentes as c
 from ui import datos, estado
-from viz.estilo import CONFIG, LETRAS
-from viz.escenarios import grafica_escenarios
+from viz.escenarios_echarts import diferencias, opciones_curva
+from viz.estilo import LETRAS, pesos_con_signo
+from viz.redes import opciones_atraso, opciones_redes
 
 
 def _delta(nuevo: Decimal, base: Decimal) -> str | None:
@@ -21,10 +23,11 @@ def _delta(nuevo: Decimal, base: Decimal) -> str | None:
 
 
 def render_redes() -> None:
-    st.title("Pagos y redes")
-    estado.etiqueta_fuente("simulado")  # siempre: las redes son de ejemplo (datos.REDES_EJEMPLO)
-    activo = st.selectbox("Activo", ["USDC", "USDT"])
-    tope = st.text_input("Comisión máxima que aceptas (opcional)", value="")
+    # Siempre "Datos simulados": las redes son de ejemplo (datos.REDES_EJEMPLO) hasta tener el MCP real.
+    c.encabezado("Pagos y redes", "Por dónde conviene enviar tu plata. El agente propone la red más barata.", simulado=True)
+    izq, der = st.columns(2)
+    activo = izq.selectbox("Activo", ["USDC", "USDT"])
+    tope = der.text_input("Comisión máxima que aceptas (opcional)", value="")
     try:
         maximo = datos.monto_valido(tope) if tope.strip() else None
     except ValueError as e:
@@ -32,32 +35,38 @@ def render_redes() -> None:
         return
     e = elegir_red(datos.REDES_EJEMPLO, activo, maximo)
     (st.success if e.red else st.warning)(e.motivo)
-    st.dataframe([{"Red": r.nombre, "Comisión": str(r.comision), "Fuente": r.fuente} for r in e.alternativas],
-                 hide_index=True)
+    if e.alternativas:
+        with st.container(border=True, key="card_redes"):
+            c._html(f"<div class='sl-ct'><h2>Comisión por red · {activo}</h2>"
+                    "<p>La más barata va en verde y es la que propone el agente.</p></div>")
+            c.echarts(opciones_redes(e, activo), alto=60 + 44 * len(e.alternativas), clave=f"redes_{activo}")
     st.caption("Antes de enviar a un destinatario nuevo se verifica la dirección; nada sale sin tu aprobación en Belo.")
 
 
+def _lectura_dolar(dif: Decimal, pct: int, letra: str) -> str:
+    """Frase grande sobre la gráfica: cuánto deja la elegida frente a «Todo hoy» en el % del control."""
+    que = "se mantiene" if pct == 0 else f"{'sube' if pct > 0 else 'baja'} {abs(pct)} %"
+    fondo, color = ("#fdeef4", "#9c2a5a") if dif < 0 else ("#e8f3ea", "#1f5f24")
+    return (f"<div style='display:flex;gap:12px;align-items:center;background:{fondo};border-radius:12px;padding:10px 14px'>"
+            f"<span style='font-size:1.35rem;font-weight:800;color:{color};white-space:nowrap'>{pesos_con_signo(dif)}</span>"
+            f"<span>Si el dólar {que}, la ruta <b>{letra}</b> te deja {'menos' if dif < 0 else 'más'} pesos que convertir "
+            "todo hoy.</span></div>")
+
+
 def _escenarios_dolar(prop, pol, historico) -> None:
-    """¿Y si el dólar cambia? El usuario elige cuánto se mueve; el motor recalcula las rutas en cada escenario."""
+    """¿Y si el dólar cambia? Curva del motor de −10 % a +10 % con el punto de equilibrio marcado."""
     with st.container(border=True, key="card_esc_dolar"):
         c._html("<div class='sl-ct'><h2>¿Y si el dólar cambia durante el mes?</h2>"
-                "<p>Mueve el control: el dólar sube o baja poco a poco hasta ese porcentaje el último día. "
-                "Lo calcula el mismo motor con un histórico hipotético; es un escenario, no una promesa.</p></div>")
-        variacion = st.slider("¿Cuánto se mueve el dólar en el mes?", min_value=0.5, max_value=10.0, value=3.0,
-                              step=0.5, format="%.1f %%", key="esc_variacion_dolar")
+                "<p>Arriba de la línea, esperar te deja más pesos que convertir todo hoy. Abajo, habría sido mejor "
+                "convertir hoy. Lo calcula el mismo motor con un dólar hipotético: es un escenario, no una promesa.</p></div>")
+        pct = st.slider("¿Cuánto se mueve el dólar en el mes?", min_value=-10, max_value=10, value=3, step=1,
+                        format="%+d %%", key="esc_variacion_dolar")
         rendimiento = st.session_state["banco"].rendimiento("USDT")
-        escs = escenarios(prop.ingreso, historico, rendimiento, pol, Decimal(str(variacion)))
+        puntos = curva(prop.ingreso, historico, rendimiento, pol)
         equilibrio = punto_equilibrio(prop.ingreso, historico, rendimiento, pol, prop.elegida)
-        st.plotly_chart(grafica_escenarios(escs, prop.elegida, equilibrio), width="stretch", config=CONFIG)
-        letra = LETRAS.get(prop.elegida, "")
-        if equilibrio is not None:
-            c._html(
-                "<div class='sl-stats' style='margin-top:4px'><div class='warn'><div class='n'>"
-                f"{str(equilibrio).replace('.', ',')} %</div><div class='t'>punto de equilibrio</div></div>"
-                f"<div class='txt'>Si el dólar baja más de {str(equilibrio).replace('.', ',')} % de aquí a fin de mes, "
-                f"habría sido mejor convertir todo hoy. Ese es el riesgo de esperar con la ruta {letra}; "
-                "a cambio, si el dólar se mantiene o sube, terminas con más pesos.</div></div>"
-            )
+        dif = dict(diferencias(puntos, prop.elegida))[Decimal(pct)]
+        c._html(_lectura_dolar(dif, pct, LETRAS.get(prop.elegida, "")))
+        c.echarts(opciones_curva(puntos, prop.elegida, equilibrio, Decimal(pct)), alto=400, clave="esc_curva")
 
 
 def _nota_saldos(banco) -> None:
@@ -84,15 +93,15 @@ def _atraso_cobros() -> None:
         if not esc.determinable:
             st.warning(esc.mensaje or "No se puede calcular este escenario con los datos actuales.")
             return
-        # Fila 1: lo disponible hoy (no incluye cobros, así que el atraso no lo mueve).
-        a, b = st.columns(2)
-        a.metric("Libre hoy (base)", estado.fmt_usd(base.libre_usd))
-        b.metric("Libre hoy en el escenario", estado.fmt_usd(esc.libre_usd), delta=_delta(esc.libre_usd, base.libre_usd))
-        # Fila 2: si llegan los cobros dentro del horizonte (aquí sí pesa el atraso).
-        d1, d2 = st.columns(2)
-        d1.metric("Libre si cobran (base, estimado)", estado.fmt_usd(base.libre_si_cobran_usd))
-        d2.metric("Libre si cobran en el escenario", estado.fmt_usd(esc.libre_si_cobran_usd),
-                  delta=_delta(esc.libre_si_cobran_usd, base.libre_si_cobran_usd))
+        # Libre hoy no incluye cobros, así que el atraso no lo mueve; «Libre si cobran» sí.
+        cambio = _delta(esc.libre_si_cobran_usd, base.libre_si_cobran_usd)
+        c.fila_kpis([
+            {"titulo": "Libre hoy", "valor": fmt_usd(esc.libre_usd), "unidad": "USD",
+             "detalle": _delta(esc.libre_usd, base.libre_usd) or "El atraso no lo mueve"},
+            {"titulo": "Libre si cobran (estimado)", "valor": fmt_usd(esc.libre_si_cobran_usd), "unidad": "USD",
+             "detalle": f"{cambio} frente a sin atraso" if cambio else "Igual que sin atraso", "resaltada": cambio is None},
+        ], columnas=2)
+        c.echarts(opciones_atraso(base, esc, atraso), alto=120, clave="esc_atraso")
         st.caption(f"Horizonte hasta {base.horizonte_hasta}. Proyección estimada, no es ahorro.")
         if atraso and esc.cobros_estimados_usd == base.cobros_estimados_usd:
             st.caption(f"Un atraso de {atraso} días no saca ni mete cobros del horizonte, por eso no cambia nada.")

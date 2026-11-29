@@ -77,3 +77,14 @@ def test_grafica_de_escenarios(datos):
 def test_analisis_no_importa_streamlit():
     codigo = "import sys; import analisis.escenarios, viz.escenarios; sys.exit(1 if 'streamlit' in sys.modules else 0)"
     assert subprocess.run([sys.executable, "-c", codigo]).returncode == 0
+
+
+def test_curva_va_de_menos_10_a_mas_10_y_el_cero_es_el_motor(datos):
+    from analisis.escenarios import curva
+    ingreso, historico, rendimiento, politica = datos
+    puntos = curva(ingreso, historico, rendimiento, politica)
+    assert [e.variacion_pct for e in puntos] == [Decimal(p) for p in range(-10, 11)]
+    cero = next(e for e in puntos if e.variacion_pct == 0)
+    resumen = lambda rutas: [(r.nombre, r.cop_final, r.valida) for r in rutas]  # noqa: E731
+    assert cero.nombre == "igual"
+    assert resumen(cero.rutas) == resumen(calcular_rutas(ingreso, historico, rendimiento, politica))

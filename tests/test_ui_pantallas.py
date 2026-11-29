@@ -163,18 +163,22 @@ def _escenarios_con_cobro_a(dias: int):
     return AppTest.from_function(script, args=(dias,), default_timeout=30)
 
 
-def _metrica(at, inicio: str):
-    return next(m for m in at.metric if m.label.startswith(inicio))
+def _tarjeta(at, titulo: str) -> str:
+    """HTML de la tarjeta de componentes.fila_kpis cuyo título es `titulo`."""
+    import re
+    fila = next(m.value for m in at.markdown if "sl-kpis" in m.value and f"class='k'>{titulo}<" in m.value)
+    return next(t for t in re.split(r"(?=<div class='sl-kpi)", fila) if f"class='k'>{titulo}<" in t)
 
 
 def test_escenarios_el_atraso_mueve_libre_si_cobran():
     at = _escenarios_con_cobro_a(25).run()
     assert not at.exception, [e.stack_trace for e in at.exception]
-    antes = _metrica(at, "Libre si cobran en el escenario").value
+    antes = _tarjeta(at, "Libre si cobran (estimado)")
+    assert "Igual que sin atraso" in antes
     at.slider[1].set_value(10).run()  # el cobro sale del horizonte de 30 días
-    despues = _metrica(at, "Libre si cobran en el escenario").value
-    assert antes != despues
-    assert _metrica(at, "Libre hoy en el escenario").value == _metrica(at, "Libre hoy (base)").value
+    despues = _tarjeta(at, "Libre si cobran (estimado)")
+    assert antes != despues and "frente a sin atraso" in despues
+    assert "El atraso no lo mueve" in _tarjeta(at, "Libre hoy")
 
 
 def test_escenarios_explica_que_el_dolar_no_mueve_saldos_estables():
@@ -318,3 +322,17 @@ def test_redes_siempre_rotula_simulado():
     at = AppTest.from_function(script, default_timeout=30).run()
     assert not at.exception
     assert "Datos simulados" in _captions(at)
+
+
+def test_saldo_libre_kpis_en_una_sola_fila_sin_mayusculas():
+    def script():
+        from ui import estado, panorama
+        estado.inicializar()
+        panorama.render()
+
+    at = AppTest.from_function(script, default_timeout=60).run()
+    assert not at.exception, [e.stack_trace for e in at.exception]
+    filas = [m.value for m in at.markdown if "sl-kpis" in m.value]
+    import re
+    assert len(filas) == 1 and len(re.findall(r"class='sl-kpi( on)?'", filas[0])) == 4  # misma cuadrícula = misma altura
+    assert "sl-card" not in " ".join(m.value for m in at.markdown)  # sl-card pone el título en mayúsculas
