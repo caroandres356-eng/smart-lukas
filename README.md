@@ -4,11 +4,11 @@
 
 ### El copiloto de caja del freelancer que cobra en dólares y vive en pesos
 
-**Te ayuda a cobrar · te dice cuánto puedes gastar sin quedarte corto · cuida a quién le pagas y por dónde**
+**Un asistente en Telegram para el día a día y un panel web para verlo y ajustarlo todo, conectados a tu cuenta de Belo**
 
 ![Reto](https://img.shields.io/badge/Reto-Banca%20ag%C3%A9ntica%20%C2%B7%20Belo-6c3cff?style=for-the-badge)
 ![MCP](https://img.shields.io/badge/Belo-MCP%20%2B%20OAuth-111111?style=for-the-badge)
-![Tests](https://img.shields.io/badge/tests-570%2B%20sin%20red-2e7d32?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-580%2B%20sin%20red-2e7d32?style=for-the-badge)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Telegram](https://img.shields.io/badge/Telegram-bot-26A5E4?logo=telegram&logoColor=white)
@@ -38,9 +38,26 @@ a mano lo mismo:
 
 ---
 
+## Dos canales, los mismos datos
+
+Smart Lukas se usa de dos formas que trabajan sobre la misma cuenta y la misma información: lo que haces en una
+se refleja en la otra.
+
+| | **Asistente en Telegram** | **Panel web** |
+|---|---|---|
+| **Para qué** | La operación diaria, desde el celular | Ver el panorama completo y configurar tus reglas |
+| **Cómo se usa** | Escribiendo en lenguaje natural, con botones y comandos | Pantallas visuales con gráficas, tablas y formularios |
+| **Consultar** | Saldo, saldo libre, cobros, metas, presupuesto | Panel de inicio, evolución del saldo, calendario, flujo del dinero |
+| **Decidir** | Simular escenarios, comparar redes, preparar pagos | Comparar rutas de conversión, escenarios del dólar, bandeja de aprobaciones |
+| **Cambiar** | Reglas y presupuesto con confirmación por botón | Cobros, compromisos, metas, reglas y política, con historial de versiones |
+| **Recibir** | Avisos diarios y reportes en Excel o Word en el chat | Descarga de reportes y bitácora de toda la actividad |
+| **Acceso** | [`@smartlukas_bot`](https://t.me/smartlukas_bot) | Enlace personal con `/web` desde el bot |
+
+---
+
 ## Preguntas que te responde
 
-Escríbele al bot de Telegram como le escribirías a una persona:
+En Telegram le escribes como le escribirías a una persona:
 
 | Tú le preguntas… | Smart Lukas… | Por debajo |
 |---|---|---|
@@ -57,6 +74,23 @@ Escríbele al bot de Telegram como le escribirías a una persona:
 
 > Sin llave de IA el bot igual funciona con comandos: `/saldo` `/libre` `/cobros` `/cobrar` `/metas`
 > `/reglas` `/panorama` `/reporte` `/avisos` `/conectar` `/web`.
+
+---
+
+## El panel web
+
+Donde ves todo de un vistazo y ajustas cómo trabaja Smart Lukas. Se organiza en cinco secciones:
+
+| Sección | Pantallas | Qué puedes hacer |
+|---|---|---|
+| **Inicio** | Panel · Saldo libre | Ver tu situación del mes: lo observado en Belo, lo comprometido y lo libre, con su proyección a fin de mes |
+| **Tu pago** | Llega el pago · Rutas · Escenarios | Ver cómo se reparte un pago, comparar las rutas para pasar a pesos y simular atrasos o cambios del dólar |
+| **Agente** | Bandeja · Operaciones · Cierre · Bitácora | Aprobar o rechazar lo que propone el agente, revisar cada operación con su motivo y el cierre del mes |
+| **Tu plata** | Cobros · Compromisos y metas · Pagos y redes | Registrar y editar lo que te deben, lo que debes pagar y tus metas; elegir la red más barata |
+| **Reglas y ajustes** | Política · Reglas · Reportes y ajustes | Cambiar colchón, topes, impuestos, presupuesto y gastos fijos; descargar reportes y gestionar avisos |
+
+Las reglas que cambies aquí son las mismas que usa el bot, con la misma validación, y cada cambio guarda una
+versión nueva. Para entrar, escribe `/web` en el bot y abre el enlace personal que te envía.
 
 ---
 
@@ -250,7 +284,8 @@ cambiar `BANCO_MODO=mcp`. Detalle por capa en `docs/arquitectura.md`.
 
 ## Pruébalo en vivo
 
-Smart Lukas está desplegado en Google Cloud y se usa desde Telegram y desde la web.
+Smart Lukas está desplegado en Google Cloud. Se usa desde Telegram para el día a día y desde el panel web para
+verlo y configurarlo todo.
 
 ### 1. Encuentra el bot en Telegram
 
@@ -301,10 +336,17 @@ O usa el menú de botones y los comandos:
 | `/avisos on\|off` | Activa o apaga los avisos diarios |
 | `/web` | Enlace personal para abrir el panel web |
 
-### 4. Abre el panel web
+### 4. Pide reportes
+
+- `/reporte 2026-11 excel`: Excel con cinco hojas (Resumen, Ingresos por cliente, Gastos, Comisiones y Metas).
+- `/reporte 2026-11 word`: resumen narrativo del mes, listo para compartir con tu contador.
+- También se descargan desde el panel web, en *Reglas y ajustes → Reportes y ajustes*.
+
+### 5. Abre el panel web
 
 Escribe `/web` en el bot: recibes un enlace personal, de un solo uso y válido por 10 minutos, que abre el panel con
-**tus** datos. La sesión dura 12 horas y lo que cambies en la web (reglas, metas, cobros) lo ve el bot, y al revés.
+**tus** datos. La sesión dura 12 horas. Desde ahí ves el panorama completo con gráficas, editas cobros, compromisos,
+metas y reglas, apruebas operaciones en la bandeja y descargas reportes; todo lo que cambies lo ve el bot, y al revés.
 
 - **Panel web:** https://smart-lukas-web-4bsixkaeva-uc.a.run.app
 - Sin el enlace de `/web`, el panel pide una clave de acceso de demostración (solicítala al equipo).
@@ -319,7 +361,7 @@ pip install -r requirements.txt
 streamlit run app.py                       # la web, con reloj de simulación
 python scripts/demo.py                     # el caso Laura en consola
 python scripts/probar_sin_credenciales.py  # Telegram → agente → motor → banco → bandeja, sin red
-pytest -q                                  # más de 570 tests, sin red
+pytest -q                                  # más de 580 tests, sin red
 ```
 
 <details>
@@ -399,7 +441,7 @@ Cada carpeta tiene su `README.md`; el flujo de un mensaje de Telegram hasta Belo
 | **Enchufable** | Puertos y adaptadores: de simulado a Belo real cambiando una variable. |
 | **Desplegable** | Docker y Google Cloud (Cloud Run, Cloud SQL Postgres, Scheduler para avisos y conciliación diaria). |
 | **Seguro por diseño** | Tokens cifrados, dinero en `Decimal`, escritura apagada por defecto y aprobación humana antes de cada operación. |
-| **Probado** | Más de 570 tests sin red (MCP, IA y Telegram falsos) y documentación en cada carpeta. |
+| **Probado** | Más de 580 tests sin red (MCP, IA y Telegram falsos) y documentación en cada carpeta. |
 
 <details>
 <summary><b>Cómo trabajamos</b></summary>
